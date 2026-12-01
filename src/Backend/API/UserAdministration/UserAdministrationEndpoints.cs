@@ -224,6 +224,19 @@ public static class UserAdministrationEndpoints
             return result.Succeeded ? Results.NoContent() : ToResult(result);
         }).AddEndpointFilter<RequireAntiforgeryFilter>();
 
+        // Mục "Chung": công tắc tổng của từng quyền, áp cho mọi vai trò.
+        permissions.MapPut("/permission-switches", async (
+            UpdatePermissionSwitchesRequest request,
+            IUserAdministrationService service,
+            CancellationToken cancellationToken) =>
+        {
+            var switches = request.Switches?
+                .Select(s => new Application.UserAdministration.PermissionSwitchDto(s.PermissionId, s.IsEnabled))
+                .ToList() ?? [];
+            var result = await service.UpdatePermissionSwitchesAsync(switches, cancellationToken);
+            return result.Succeeded ? Results.NoContent() : ToResult(result);
+        }).AddEndpointFilter<RequireAntiforgeryFilter>();
+
         audit.MapGet("/change-audit-logs", async (
             string? tableName,
             string? recordId,
@@ -300,6 +313,10 @@ public static class UserAdministrationEndpoints
     public sealed record UpdateRolePermissionsRequest(IReadOnlyList<PermissionGrantRequest>? Grants);
 
     public sealed record PermissionGrantRequest(Guid PermissionId, bool IsGranted);
+
+    public sealed record UpdatePermissionSwitchesRequest(IReadOnlyList<PermissionSwitchRequest>? Switches);
+
+    public sealed record PermissionSwitchRequest(Guid PermissionId, bool IsEnabled);
 
     /// <summary><paramref name="DataScope"/>: ALL, FACULTY, DEPARTMENT hoặc OWN.</summary>
     public sealed record SaveRoleRequest(

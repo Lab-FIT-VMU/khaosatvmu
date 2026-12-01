@@ -2374,6 +2374,13 @@
   background: var(--ops-primary-soft);
 }
 
+/* Mục "Chung" đứng trên các vai trò, ngăn bằng một đường kẻ. */
+.perm-role-list > li:first-child {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ops-border, #e2e8f0);
+}
+
 .perm-role-item__name {
   font-size: 13px;
   font-weight: 600;

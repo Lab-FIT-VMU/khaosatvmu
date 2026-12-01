@@ -89,6 +89,7 @@ public sealed class EndpointAuthorizationTests
     [InlineData("/api/admin/users/{userId:guid}/profiles", "POST", AuthPolicies.UserAdminPermissions)]
     [InlineData("/api/admin/roles/{roleId:guid}", "PUT", AuthPolicies.UserAdminPermissions)]
     [InlineData("/api/admin/roles/{roleId:guid}/permissions", "PUT", AuthPolicies.UserAdminPermissions)]
+    [InlineData("/api/admin/permission-switches", "PUT", AuthPolicies.UserAdminPermissions)]
     [InlineData("/api/admin/audit-logs", "GET", AuthPolicies.UserAdminAudit)]
     public void AdminEndpoints_RequireTheCorrespondingTabPermission(string route, string method, string policy)
     {

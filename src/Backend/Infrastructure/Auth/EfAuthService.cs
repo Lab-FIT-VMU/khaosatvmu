@@ -302,6 +302,11 @@ public sealed class EfAuthService(AppDbContext db) : IAuthService
         (from rolePermission in db.RolePermissions
          join permission in db.Permissions on rolePermission.PermissionId equals permission.Id
          where rolePermission.RoleId == roleId && rolePermission.IsGranted
+               // Công tắc tổng (mục "Chung"). Hai quyền mở trang Phân quyền luôn tính, để quản
+               // trị không tự khóa mình khỏi chỗ duy nhất bật lại được.
+               && (permission.IsEnabled
+                   || permission.Code == Application.UserAdministration.RequiredRolePermissions.UserAdminPermissionCode
+                   || permission.Code == Application.UserAdministration.RequiredRolePermissions.UserAdminPermissionsTabCode)
          orderby permission.Code
          select permission.Code).ToListAsync();
 

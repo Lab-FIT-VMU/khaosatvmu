@@ -82,13 +82,18 @@ public sealed record PermissionDto(
 
 /// <summary>Trạng thái permission (được cấp hay không) của một role.</summary>
 /// <param name="ParentCode">Quyền cha khi đây là quyền của một tab trong module.</param>
+/// <param name="IsEnabled">Công tắc tổng của quyền (mục "Chung"), giống nhau ở mọi vai trò.</param>
 public sealed record RolePermissionStatusDto(
     Guid PermissionId,
     string PermissionCode,
     string PermissionName,
     string Category,
     bool IsGranted,
-    string? ParentCode);
+    string? ParentCode,
+    bool IsEnabled);
+
+/// <summary>Bật / tắt công tắc tổng của một quyền cho mọi vai trò.</summary>
+public sealed record PermissionSwitchDto(Guid PermissionId, bool IsEnabled);
 
 /// <summary>Toàn bộ permission matrix của một role.</summary>
 public sealed record RolePermissionMatrixDto(
@@ -305,6 +310,14 @@ public interface IUserAdministrationService
     Task<AdminOperationResult<bool>> UpdateRolePermissionsAsync(
         Guid roleId,
         IReadOnlyList<RolePermissionGrantDto> grants,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cập nhật công tắc tổng (mục "Chung"): tắt là không vai trò nào dùng được quyền đó, lựa
+    /// chọn riêng của từng vai trò giữ nguyên. Không tắt được hai quyền mở trang Phân quyền.
+    /// </summary>
+    Task<AdminOperationResult<bool>> UpdatePermissionSwitchesAsync(
+        IReadOnlyList<PermissionSwitchDto> switches,
         CancellationToken cancellationToken = default);
 
     Task<AdminPage<ChangeAuditLogDto>> GetChangeAuditLogsAsync(

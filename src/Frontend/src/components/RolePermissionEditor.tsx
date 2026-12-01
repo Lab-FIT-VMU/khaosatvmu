@@ -51,8 +51,24 @@ const roleSummary = (role: AdminRole) =>
 /** Tắt đi thì Quản trị hệ thống mất màn hình duy nhất cấp lại quyền. */
 const ADMIN_REQUIRED_PERMISSIONS = new Set(['USER_ADMIN_ACCESS', 'USER_ADMIN_TAB_PERMISSIONS']);
 
+/**
+ * Mục "Chung": công tắc tổng của từng quyền cho mọi vai trò. Dùng lại khung soạn của một vai
+ * trò, chỉ khác là bật / tắt đọc và ghi vào isEnabled thay vì isGranted.
+ */
+const GLOBAL_ID = '__chung__';
+const GLOBAL_CODE = '__CHUNG__';
+
 const isRequiredPermission = (roleCode: string | undefined, permissionCode: string | undefined) =>
-  roleCode === 'ADMIN' && permissionCode !== undefined && ADMIN_REQUIRED_PERMISSIONS.has(permissionCode);
+  (roleCode === 'ADMIN' || roleCode === GLOBAL_CODE)
+  && permissionCode !== undefined && ADMIN_REQUIRED_PERMISSIONS.has(permissionCode);
+
+/** Khung soạn của mục Chung, dựng từ ma trận của một vai trò bất kỳ (isEnabled giống nhau ở mọi vai trò). */
+const globalMatrix = (source: RolePermissionMatrix): RolePermissionMatrix => ({
+  roleId: GLOBAL_ID,
+  roleCode: GLOBAL_CODE,
+  roleName: 'Chung',
+  permissions: source.permissions.map((p) => ({ ...p, isGranted: p.isEnabled })),
+});
 
 type PermissionItem = RolePermissionMatrix['permissions'][number];
 
@@ -101,9 +117,10 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
     try {
       const matrices = await adminApi.rolePermissions();
       if (currentReqId !== requestIdRef.current) return;
-      const nextRoleDataById = Object.fromEntries(
+      const nextRoleDataById: Record<string, RolePermissionMatrix> = Object.fromEntries(
         matrices.map((matrix) => [matrix.roleId, matrix]),
       );
+      if (matrices[0]) nextRoleDataById[GLOBAL_ID] = globalMatrix(matrices[0]);
       savedRoleDataByIdRef.current = nextRoleDataById;
       setRoleDataById(nextRoleDataById);
     } catch (err: unknown) {
@@ -115,7 +132,8 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
   }, []);
 
   useEffect(() => {
-    if (roles[0] && (!selectedRoleId || !roles.some((role) => role.id === selectedRoleId))) {
+    if (roles[0] && selectedRoleId !== GLOBAL_ID
+      && (!selectedRoleId || !roles.some((role) => role.id === selectedRoleId))) {
       setSelectedRoleId(roles[0].id);
     }
   }, [roles, selectedRoleId]);
@@ -143,7 +161,9 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
     if (!permission) return;
     if (isRequiredPermission(roleData.roleCode, permission.permissionCode)) {
       toast.warning('Không thể tắt quyền bắt buộc', {
-        description: 'Quản trị hệ thống luôn phải có quyền Người dùng & phân quyền và tab Phân quyền Module.',
+        description: roleData.roleCode === GLOBAL_CODE
+          ? 'Người dùng & phân quyền và tab Phân quyền Module không tắt chung được, nếu không sẽ không còn chỗ bật lại.'
+          : 'Quản trị hệ thống luôn phải có quyền Người dùng & phân quyền và tab Phân quyền Module.',
       });
       return;
     }
@@ -175,6 +195,16 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
     setSaving(true);
     setSaveError(null);
     try {
+      if (roleData.roleId === GLOBAL_ID) {
+        await adminApi.updatePermissionSwitches(roleData.permissions.map((p) => ({
+          permissionId: p.permissionId,
+          isEnabled: p.isGranted,
+        })));
+        // Công tắc tổng hiện ở mọi vai trò: tải lại cả ma trận.
+        await fetchRolePermissions();
+        toast.success('Đã cập nhật mục Chung', { description: 'Áp dụng cho mọi vai trò.' });
+        return true;
+      }
       const grants = roleData.permissions.map((p) => ({
         permissionId: p.permissionId,
         isGranted: p.isGranted,
@@ -262,6 +292,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
     return groups;
   }, [roleData, searchQuery]);
 
+  const isGlobal = selectedRoleId === GLOBAL_ID;
   const selectedRole = roles.find((role) => role.id === selectedRoleId) ?? null;
   const roleLimitReached = roles.length >= MAXIMUM_ROLES;
 
@@ -321,6 +352,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
           value={selectedRoleId ?? ''}
           onChange={(event) => selectRole(event.target.value)}
         >
+          <option value={GLOBAL_ID}>Chung (mọi vai trò)</option>
           {roles.map((role) => (
             <option key={role.id} value={role.id}>
               {roleDisplayName(role.code, role.name)}
@@ -328,6 +360,18 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
           ))}
         </select>
         <ul className="perm-role-list" role="listbox" aria-label="Danh sách vai trò">
+          <li>
+            <button
+              type="button"
+              className={`perm-role-item perm-role-item--global${isGlobal ? ' perm-role-item--active' : ''}`}
+              onClick={() => selectRole(GLOBAL_ID)}
+              role="option"
+              aria-selected={isGlobal}
+            >
+              <div className="perm-role-item__name">Chung</div>
+              <div className="perm-role-item__meta">Bật / tắt module cho mọi vai trò</div>
+            </button>
+          </li>
           {roles.map((role) => (
             <li key={role.id}>
               <button
@@ -356,6 +400,17 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
       </div>
 
       <div className="perm-content">
+        {isGlobal && (
+          <div className="perm-role-card">
+            <div className="perm-role-card__body">
+              <strong>Chung (mọi vai trò)</strong>
+              <span>
+                Tắt một module ở đây thì không vai trò nào dùng được. Lựa chọn riêng của từng vai trò
+                vẫn được giữ: bật lại là mỗi vai trò trở về như trước.
+              </span>
+            </div>
+          </div>
+        )}
         {selectedRole && (
           <div className="perm-role-card">
             <div className="perm-role-card__body">
@@ -453,10 +508,12 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
               {group.items.map(({ perm, depth, parentOff }) => {
                 const inputId = `perm-toggle-${perm.permissionId}`;
                 const isRequired = isRequiredPermission(roleData?.roleCode, perm.permissionCode);
+                // Ở từng vai trò: module đang tắt ở mục Chung thì bật ở đây cũng chưa có tác dụng.
+                const globallyOff = !isGlobal && !perm.isEnabled;
                 const rowClass = [
                   'perm-row',
                   depth > 0 ? 'perm-row--child' : '',
-                  parentOff ? 'perm-row--inactive' : '',
+                  parentOff || globallyOff ? 'perm-row--inactive' : '',
                 ].filter(Boolean).join(' ');
                 return (
                   <li
@@ -468,6 +525,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
                     <div className="perm-row__name">
                       {perm.permissionName}{isRequired ? ' (Bắt buộc)' : ''}
                       {depth > 0 && <small>Tab</small>}
+                      {globallyOff && <small>Đang tắt ở mục Chung</small>}
                     </div>
                     <span className="perm-toggle">
                       <input
@@ -479,7 +537,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
                         disabled={parentOff}
                         aria-disabled={isRequired || parentOff}
                         title={isRequired
-                          ? 'Quản trị hệ thống luôn phải có quyền này.'
+                          ? (isGlobal ? 'Quyền này không tắt chung được.' : 'Quản trị hệ thống luôn phải có quyền này.')
                           : parentOff
                             ? 'Bật quyền của mục cha trước.'
                             : undefined}

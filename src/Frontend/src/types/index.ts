@@ -1059,6 +1059,13 @@ export interface RolePermissionStatus {
   category: string;
   isGranted: boolean;
   parentCode: string | null;
+  /** Công tắc tổng (mục "Chung"): tắt thì không vai trò nào dùng được, giống nhau ở mọi vai trò. */
+  isEnabled: boolean;
+}
+
+export interface PermissionSwitchDto {
+  permissionId: string;
+  isEnabled: boolean;
 }
 
 export interface RolePermissionMatrix {

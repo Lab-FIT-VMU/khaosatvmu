@@ -592,7 +592,8 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
                 permission.Name,
                 permission.Category,
                 grantedSet.Contains((role.Id, permission.Id)),
-                permission.ParentCode
+                permission.ParentCode,
+                permission.IsEnabled
             )).ToList()
         )).ToList();
     }
@@ -628,7 +629,7 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
             allPermissions
                 .Select(p => new RolePermissionStatusDto(
                     p.Id, p.Code, p.Name, p.Category,
-                    grantedIds.Contains(p.Id), p.ParentCode))
+                    grantedIds.Contains(p.Id), p.ParentCode, p.IsEnabled))
                 .ToList()
         );
     }
@@ -693,6 +694,32 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
             {
                 record.IsGranted = grant.IsGranted;
             }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return Success(true);
+    }
+
+    public async Task<AdminOperationResult<bool>> UpdatePermissionSwitchesAsync(
+        IReadOnlyList<PermissionSwitchDto> switches,
+        CancellationToken cancellationToken = default)
+    {
+        var byId = switches
+            .GroupBy(x => x.PermissionId)
+            .ToDictionary(g => g.Key, g => g.Last().IsEnabled);
+        var permissions = await db.Permissions
+            .Where(x => byId.Keys.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+
+        // Tắt hai quyền này là quản trị mất màn hình duy nhất bật lại được.
+        if (permissions.Any(x => !byId[x.Id] && RequiredRolePermissions.IsRequired(RequiredRolePermissions.AdminRoleCode, x.Code)))
+        {
+            return Failure<bool>(UserAdministrationErrorCodes.CannotRevokeRequiredPermission);
+        }
+
+        foreach (var permission in permissions)
+        {
+            permission.IsEnabled = byId[permission.Id];
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -7,6 +7,7 @@ import type {
   AdminUserImportResult,
   ImportAdminUserRow,
   PermissionDto,
+  PermissionSwitchDto,
   RolePermissionGrantDto,
   RolePermissionMatrix,
   SaveAdminProfile,
@@ -73,4 +74,7 @@ export const adminApi = {
     apiRequest<RolePermissionMatrix>(`/api/admin/roles/${roleId}/permissions`),
   updateRolePermissions: (roleId: string, grants: RolePermissionGrantDto[]) =>
     csrfRequest<void>(`/api/admin/roles/${roleId}/permissions`, 'PUT', { grants }),
+  /** Mục "Chung": công tắc tổng của từng quyền, áp cho mọi vai trò. */
+  updatePermissionSwitches: (switches: PermissionSwitchDto[]) =>
+    csrfRequest<void>('/api/admin/permission-switches', 'PUT', { switches }),
 };

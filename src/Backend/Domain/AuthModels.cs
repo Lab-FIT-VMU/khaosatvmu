@@ -108,6 +108,12 @@ public sealed class Permission
     /// chính mục trên thanh điều hướng. Tab chỉ hiện khi cả quyền cha lẫn quyền tab đều bật.
     /// </summary>
     public string? ParentCode { get; set; }
+    /// <summary>
+    /// Công tắc tổng (mục "Chung" ở trang Phân quyền Module). Tắt thì không vai trò nào dùng
+    /// được quyền này, nhưng lựa chọn riêng của từng vai trò (RolePermissions) vẫn giữ nguyên:
+    /// bật lại là mỗi vai trò trở về như trước.
+    /// </summary>
+    public bool IsEnabled { get; set; } = true;
 }
 
 public sealed class RolePermission
