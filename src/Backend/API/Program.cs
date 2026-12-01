@@ -185,7 +185,7 @@ builder.Services.Configure<GradeAnalysisWorkerOptions>(
     builder.Configuration.GetSection(GradeAnalysisWorkerOptions.SectionName));
 builder.Services.AddSingleton<GradeAnalysisWorkerLauncher>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<GradeAnalysisWorkerLauncher>());
-// Module phân tích điểm bản audit: container riêng, API chỉ chuyển tiếp (chỉ ADMIN).
+// Module phân tích điểm bản audit: container riêng, API chuyển tiếp kèm phạm vi người xem.
 builder.Services.AddAuditGradeModule(builder.Configuration);
 builder.Services.AddScoped<ApplicationCookieEvents>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();

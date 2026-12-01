@@ -123,10 +123,12 @@ public static class DatabaseSeeder
             (Code: "COURSE_GRADE_UPLOAD_ACCESS",     Name: "Tải lên dữ liệu điểm",        Description: "Tải lên, nạp lại và gỡ file điểm học phần theo học kỳ", Category: "Phân tích điểm học phần"),
             (Code: "COURSE_GRADE_THRESHOLDS_ACCESS", Name: "Ngưỡng phân tích",            Description: "Sửa và khôi phục ngưỡng phân tích điểm học phần",       Category: "Phân tích điểm học phần"),
             (Code: "COURSE_GRADE_ANALYSIS_ACCESS",   Name: "Báo cáo phân tích",           Description: "Xem báo cáo phân tích điểm học phần",                   Category: "Phân tích điểm học phần"),
-            // Module audit chạy riêng trong container audit-grade: một mục trên thanh điều
-            // hướng, một quyền. Mặc định chỉ cấp cho ADMIN (dữ liệu có tên giảng viên, không lọc
-            // theo khoa / bộ môn).
-            (Code: "AUDIT_GRADE_MODULE_ACCESS",      Name: "Phân tích điểm (bản audit)",  Description: "Mở module phân tích điểm học phần bản audit: xem báo cáo, nạp học kỳ, sửa tham số", Category: "Phân tích điểm (bản audit)"),
+            // Module audit chạy riêng trong container audit-grade, tách quyền như module trong hệ
+            // thống: xem báo cáo (lọc theo phạm vi vai trò), nạp học kỳ, sửa tham số. Hai quyền
+            // ghi còn đòi vai trò toàn trường được ghi (EfAuditGradeAccessResolver).
+            (Code: "AUDIT_GRADE_MODULE_ACCESS",      Name: "Phân tích điểm (bản audit)",  Description: "Mở module phân tích điểm học phần bản audit và xem báo cáo trong phạm vi của vai trò", Category: "Phân tích điểm (bản audit)"),
+            (Code: "AUDIT_GRADE_UPLOAD_ACCESS",      Name: "Nạp & quản lý học kỳ (bản audit)", Description: "Nạp, nạp lại và gỡ học kỳ trong module bản audit",  Category: "Phân tích điểm (bản audit)"),
+            (Code: "AUDIT_GRADE_THRESHOLDS_ACCESS",  Name: "Tham số ngưỡng (bản audit)",  Description: "Sửa và khôi phục tham số ngưỡng của module bản audit",  Category: "Phân tích điểm (bản audit)"),
             (Code: "DESIGN_SYSTEM_ACCESS",       Name: "Design System",                    Description: "Truy cập và tùy chỉnh bộ màu chung trên trình duyệt",     Category: "Design System"),
             (Code: "ACADEMIC_YEARS_ACCESS",       Name: "Năm học & học kỳ",                  Description: "Truy cập module quản lý năm học và học kỳ",            Category: "Danh mục đào tạo"),
             (Code: "FACULTIES_ACCESS",            Name: "Khoa / Viện",                       Description: "Truy cập module quản lý khoa và viện",                  Category: "Danh mục đào tạo"),
@@ -248,6 +250,8 @@ public static class DatabaseSeeder
             (RoleCode: "ADMIN", PermissionCode: "COURSE_GRADE_THRESHOLDS_ACCESS"),
             (RoleCode: "ADMIN", PermissionCode: "COURSE_GRADE_ANALYSIS_ACCESS"),
             (RoleCode: "ADMIN", PermissionCode: "AUDIT_GRADE_MODULE_ACCESS"),
+            (RoleCode: "ADMIN", PermissionCode: "AUDIT_GRADE_UPLOAD_ACCESS"),
+            (RoleCode: "ADMIN", PermissionCode: "AUDIT_GRADE_THRESHOLDS_ACCESS"),
             (RoleCode: "ADMIN", PermissionCode: "DESIGN_SYSTEM_ACCESS"),
             (RoleCode: "ADMIN", PermissionCode: "ACADEMIC_YEARS_ACCESS"),
             (RoleCode: "ADMIN", PermissionCode: "FACULTIES_ACCESS"),
@@ -275,6 +279,9 @@ public static class DatabaseSeeder
             (RoleCode: "SURVEY_ADMIN", PermissionCode: "COURSE_GRADE_UPLOAD_ACCESS"),
             (RoleCode: "SURVEY_ADMIN", PermissionCode: "COURSE_GRADE_THRESHOLDS_ACCESS"),
             (RoleCode: "SURVEY_ADMIN", PermissionCode: "COURSE_GRADE_ANALYSIS_ACCESS"),
+            (RoleCode: "SURVEY_ADMIN", PermissionCode: "AUDIT_GRADE_MODULE_ACCESS"),
+            (RoleCode: "SURVEY_ADMIN", PermissionCode: "AUDIT_GRADE_UPLOAD_ACCESS"),
+            (RoleCode: "SURVEY_ADMIN", PermissionCode: "AUDIT_GRADE_THRESHOLDS_ACCESS"),
             (RoleCode: "SURVEY_ADMIN", PermissionCode: "ACADEMIC_YEARS_ACCESS"),
             (RoleCode: "SURVEY_ADMIN", PermissionCode: "FACULTIES_ACCESS"),
             (RoleCode: "SURVEY_ADMIN", PermissionCode: "DEPARTMENTS_ACCESS"),
@@ -301,6 +308,7 @@ public static class DatabaseSeeder
             (RoleCode: "BOARD_OF_DIRECTORS", PermissionCode: "GRADUATION_ANALYTICS_ACCESS"),
             // Ban giám hiệu xem được hết báo cáo phân tích điểm, như quản trị hệ thống (chốt 09/11/2026).
             (RoleCode: "BOARD_OF_DIRECTORS", PermissionCode: "COURSE_GRADE_ANALYSIS_ACCESS"),
+            (RoleCode: "BOARD_OF_DIRECTORS", PermissionCode: "AUDIT_GRADE_MODULE_ACCESS"),
             // Ban Giám hiệu xem được danh sách năm học; thêm / sửa vẫn bị service chặn.
             (RoleCode: "BOARD_OF_DIRECTORS", PermissionCode: "ACADEMIC_YEARS_ACCESS"),
             (RoleCode: "BOARD_OF_DIRECTORS", PermissionCode: "FACULTIES_ACCESS"),
@@ -321,6 +329,7 @@ public static class DatabaseSeeder
             (RoleCode: "DEPARTMENT_MANAGER", PermissionCode: "SURVEY_ANALYSIS_ACCESS"),
             // Báo cáo cấp bộ môn, lọc theo UserScope.
             (RoleCode: "DEPARTMENT_MANAGER", PermissionCode: "COURSE_GRADE_ANALYSIS_ACCESS"),
+            (RoleCode: "DEPARTMENT_MANAGER", PermissionCode: "AUDIT_GRADE_MODULE_ACCESS"),
 
             // FACULTY_MANAGER: cùng bộ module với trưởng bộ môn, khác ở phạm vi dữ liệu.
             (RoleCode: "FACULTY_MANAGER", PermissionCode: "PROGRESS_ACCESS"),
@@ -330,6 +339,10 @@ public static class DatabaseSeeder
             (RoleCode: "FACULTY_MANAGER", PermissionCode: "SURVEY_ANALYSIS_ACCESS"),
             // Báo cáo cấp khoa, lọc theo UserScope.
             (RoleCode: "FACULTY_MANAGER", PermissionCode: "COURSE_GRADE_ANALYSIS_ACCESS"),
+            (RoleCode: "FACULTY_MANAGER", PermissionCode: "AUDIT_GRADE_MODULE_ACCESS"),
+
+            // LECTURER: bản audit lọc tới lớp của chính giảng viên (so theo email).
+            (RoleCode: "LECTURER", PermissionCode: "AUDIT_GRADE_MODULE_ACCESS"),
         }.ToList();
 
         // Thống kê CTĐT / giảng viên chỉ quản trị toàn trường xem được (service cũng chặn

@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Text;
 using FluentAssertions;
 using global::API.AuditGrades;
+using global::Application.AuditGrades;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -62,9 +63,22 @@ public class AuditGradeModuleEndpointsTests
         return context;
     }
 
+    private sealed class FixedAccess(AuditGradeAccess? access) : IAuditGradeAccessResolver
+    {
+        public Task<AuditGradeAccess?> ResolveAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default) =>
+            Task.FromResult(access);
+    }
+
+    private static readonly AuditGradeAccess Admin = new("ALL", CanUpload: true, CanEditThresholds: true);
+
     // Quyền AUDIT_GRADE_MODULE_ACCESS do RequireAuthorization kiểm trước khi tới hàm này.
-    private static Task Send(DefaultHttpContext context, HttpMessageHandler handler) =>
-        AuditGradeModuleEndpoints.ForwardAsync(context, new Factory(handler), NullLoggerFactory.Instance);
+    private static Task Send(DefaultHttpContext context, HttpMessageHandler handler, AuditGradeAccess? access = null) =>
+        AuditGradeModuleEndpoints.ForwardAsync(
+            context, new Factory(handler), new FixedAccess(access ?? Admin), NullLoggerFactory.Instance);
+
+    private static Task SendOutOfScope(DefaultHttpContext context, HttpMessageHandler handler) =>
+        AuditGradeModuleEndpoints.ForwardAsync(
+            context, new Factory(handler), new FixedAccess(null), NullLoggerFactory.Instance);
 
     private static string ResponseText(DefaultHttpContext context)
     {
@@ -85,6 +99,36 @@ public class AuditGradeModuleEndpointsTests
         context.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
         context.Response.ContentType.Should().StartWith("application/json");
         ResponseText(context).Should().Be("[1,2]");
+    }
+
+    [Theory]
+    [InlineData("ALL", true, true, "nap,tham_so")]
+    [InlineData("ALL", false, false, "")]
+    [InlineData("KHOA:111,112", false, false, "")]
+    [InlineData("GV:gv%40vimaru.edu.vn", false, false, "")]
+    public async Task ScopeAndRights_AreSentAsHeaders(string scope, bool upload, bool thresholds, string rights)
+    {
+        var handler = Ok();
+        var context = Context("GET", "/api/audit-grades/data/danh_muc.json");
+        context.Request.Headers[AuditGradeModuleEndpoints.ScopeHeader] = "ALL";   // trình duyệt không tự đặt được
+
+        await Send(context, handler, new AuditGradeAccess(scope, upload, thresholds));
+
+        handler.Request!.Headers.GetValues(AuditGradeModuleEndpoints.ScopeHeader).Should().Equal(scope);
+        (handler.Request.Headers.TryGetValues(AuditGradeModuleEndpoints.RightsHeader, out var sent) ? string.Join(',', sent) : "")
+            .Should().Be(rights);
+    }
+
+    [Fact]
+    public async Task RoleWithoutScope_IsForbidden_AndNotForwarded()
+    {
+        var handler = Ok();
+        var context = Context("GET", "/api/audit-grades/data/danh_muc.json");
+
+        await SendOutOfScope(context, handler);
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        handler.Request.Should().BeNull();
     }
 
     [Fact]

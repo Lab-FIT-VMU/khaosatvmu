@@ -54,7 +54,7 @@ const pct=(v,d=1)=>v==null?'—':vi(v*100,d);
 const sgn=(v,d=2)=>v==null?'—':(v>0?'+':'')+vi(v,d);
 
 /* ================= DỮ LIỆU ================= */
-const D={ds:[],dm:{khoa:{},bm:{},hp:{}},lk:null,ts:null,ky:{},local:false};
+const D={ds:[],dm:{khoa:{},bm:{},hp:{}},lk:null,ts:null,ky:{},local:false,pv:null,nap:false,suaTs:false};
 const st={ky:null,khoa:null,bm:null,hp:null,f:{}};
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u+': '+r.status);return r.json()}
 async function taiChung(){
@@ -102,13 +102,17 @@ document.addEventListener('click',e=>{const th=e.target.closest('th[data-sort]')
 const th=(label,{unit='',cls='',sort=true}={})=>`<th class="${cls}" ${sort?'data-sort title="Bấm để sắp xếp"':''}>${label}${sort?'<span class="arrow"></span>':''}${unit?`<span class="unit">${unit}</span>`:''}</th>`;
 function toast(msg,ms=4000){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',ms)}
 
-const route=()=>(location.hash||'#bgh').slice(1);
+/* khaosatvmu: trang mở được theo phạm vi người xem (D.pv do API khaosatvmu gửi qua api/trang-thai;
+   null = chạy riêng như bản gốc). Máy chủ đã lọc dữ liệu; ở đây chỉ ẩn trang không có số liệu cho phạm vi đó. */
+const TRANG=()=>{const pv=D.pv,bc=!pv||pv==='ALL'?['bgh','khoa','bomon','truyvet']:pv==='KHOA'?['khoa','bomon','truyvet']:pv==='NONE'?[]:['bomon','truyvet'];
+  return [...(D.nap?['nap']:[]),...(!pv||D.suaTs?['thamso']:[]),...bc,'thuatngu','ds']};
+const route=()=>{const r=(location.hash||'#').slice(1),t=TRANG();return t.includes(r)?r:(t.find(x=>['bgh','khoa','bomon'].includes(x))||'thuatngu')};
 const head=(crumb,title,desc,right='')=>`<div class="page-head"><div><div class="crumb">${crumb}</div><h1>${title}</h1><p>${desc}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${right}</div></div>`;
 const hpCell=(ten,ma)=>`<span class="hp-name">${esc(ten)}</span><span class="hp-code">Mã học phần ${ma}</span>`;
 const sel=(id,label,opts,val)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
 const filters=inner=>`<div class="filters"><span class="ftitle"><svg><use href="#i-filter"/></svg>Bộ lọc</span>${inner}</div>`;
 const trong=(tieu_de,noi_dung,nut='')=>`<div class="empty"><svg><use href="#i-upload"/></svg><h3>${tieu_de}</h3><p>${noi_dung}</p>${nut}</div>`;
-const chuaCoKy=()=>head('Báo cáo','Chưa có dữ liệu','')+`<section class="card">${trong(V('chung.chua_co_ky_tieu_de'),D.local?V('chung.chua_co_ky_tren_may'):V('chung.chua_co_ky_github'),D.local?'<a class="btn btn-primary" href="#nap"><svg><use href="#i-upload"/></svg>Nạp học kỳ đầu tiên</a>':'')}</section>`;
+const chuaCoKy=()=>head('Báo cáo','Chưa có dữ liệu','')+`<section class="card">${trong(V('chung.chua_co_ky_tieu_de'),D.nap?V('chung.chua_co_ky_tren_may'):V('chung.chua_co_ky_github'),D.nap?'<a class="btn btn-primary" href="#nap"><svg><use href="#i-upload"/></svg>Nạp học kỳ đầu tiên</a>':'')}</section>`;
 const lopTen=l=>`${l.ten} (${l.nhom})`;
 
 /* ================= BẢN ĐỒ HỌC PHẦN (dùng chung cấp trường và cấp khoa) ================= */
@@ -344,7 +348,7 @@ async function pollCongViec(id,onTick){
   for(;;){await new Promise(r=>setTimeout(r,1200));const r=await getJSON('api/cong-viec?id='+id);
     if(r.trang_thai==='xong')return r.ket_qua;if(r.trang_thai==='loi')throw new Error(r.loi);onTick&&onTick()}}
 S.nap=async()=>{
-  if(!D.local)return head('Dữ liệu','Nạp và quản lý học kỳ','')+`<section class="card">${trong('Chức năng này chỉ có khi chạy trên máy','Bản xem trên GitHub chỉ để đọc báo cáo. Để nạp dữ liệu, hãy chạy <code>python chay.py</code> trên máy có dữ liệu.')}</section>`;
+  if(!D.nap)return head('Dữ liệu','Nạp và quản lý học kỳ','')+`<section class="card">${trong('Chức năng này chỉ có khi chạy trên máy','Bản xem trên GitHub chỉ để đọc báo cáo. Để nạp dữ liệu, hãy chạy <code>python chay.py</code> trên máy có dữ liệu.')}</section>`;
   const ds=nap.doi_soat,b=nap.buoc;
   const bang=(t,x)=>`<div class="table-wrap" style="max-height:none"><table><thead><tr>${th('Nội dung bị loại khỏi tính toán',{cls:'w-wide',sort:false})}${th('Số dòng',{cls:'r w-num',sort:false})}${th('Tỷ lệ',{cls:'r w-num',unit:'% tổng số dòng',sort:false})}</tr></thead><tbody>${x.loai.map(l=>`<tr><td>${esc(l.mo_ta)}</td><td class="r num">${viInt(l.so)}</td><td class="r num">${vi(l.so/x.goc*100)}</td></tr>`).join('')||'<tr><td colspan="3">Không có dòng nào bị loại.</td></tr>'}<tr style="font-weight:700"><td>Còn lại sau khi lọc</td><td class="r num">${viInt(x.giu)}</td><td class="r num">${vi(x.giu/x.goc*100)}</td></tr></tbody></table></div>`;
   return head('Dữ liệu','Nạp và quản lý học kỳ','Mỗi lần nạp một học kỳ gồm 3 bước: chọn file, kiểm tra kết quả đối soát, rồi xác nhận. Sau khi xác nhận, hệ thống tính toàn bộ chỉ số của học kỳ đó và cập nhật lại phần so sánh qua các học kỳ.')+`
@@ -400,7 +404,7 @@ S.thamso=async()=>{
   if(!D.ts)return head('Dữ liệu','Tham số ngưỡng','')+'<section class="card"><p>Chưa đọc được bộ tham số.</p></section>';
   const md=D.ts.mac_dinh,cur=D.ts.ts,diff=[];
   Object.entries(cur).forEach(([g,ds])=>{if(g.startsWith('_')||g==='mau_sac'||g==='pham_vi')return;Object.entries(ds).forEach(([k,v])=>{if(JSON.stringify(v.gia_tri)!==JSON.stringify(md[g]?.[k]?.gia_tri))diff.push([k,md[g]?.[k]?.gia_tri,v.gia_tri])})});
-  const ro=!D.local;
+  const ro=!D.suaTs;
   return head('Dữ liệu','Tham số ngưỡng',`Giá trị khởi điểm lấy theo bộ quy tắc thống kê. Khi đổi tham số, hệ thống tính lại <b>toàn bộ</b> ${D.ds.length} học kỳ đã nạp để các kỳ luôn so sánh được với nhau. Bộ tham số hiện tại: phiên bản ${D.ts.phien_ban}.`,ro?'':`<button class="btn btn-secondary" id="tsReset">Khôi phục mặc định</button><button class="btn btn-primary" id="tsSave">Lưu và tính lại ${D.ds.length} học kỳ</button>`)+`
   ${ro?'<div class="alert alert-info"><svg><use href="#i-info"/></svg><div>Bản xem trên GitHub chỉ hiển thị tham số; muốn sửa hãy chạy trên máy.</div></div>':''}
   ${diff.length?`<div class="alert alert-info"><svg><use href="#i-info"/></svg><div><b>Có ${diff.length} tham số khác giá trị mặc định:</b> ${diff.map(([k,a,b])=>`${(TS_TEN[k]||[k])[0]} (${a} → ${esc(b)})`).join('; ')}.</div></div>`:''}
@@ -466,10 +470,14 @@ window.addEventListener('hashchange',()=>{const keep=st.f.tab&&route()==='truyve
 
 (async function khoiDong(){
   setMini(store('mini')==='1');
-  try{const t=await fetch('api/trang-thai',{cache:'no-store'});D.local=t.ok&&(await t.json()).tren_may===true}catch(e){D.local=false}
-  document.querySelectorAll('[data-local]').forEach(a=>a.classList.toggle('hide',!D.local&&a.getAttribute('href')==='#nap'));
-  $('#modeTag').textContent=D.local?'Chế độ: trên máy (nạp được dữ liệu)':'Chế độ: chỉ xem';
-  $('#modeTag').setAttribute('data-tip',D.local?'Đang chạy bằng python chay.py: có thể nạp học kỳ và sửa tham số.':'Bản xem (ví dụ trên GitHub Pages): chỉ đọc báo cáo đã tính sẵn.');
+  try{const t=await fetch('api/trang-thai',{cache:'no-store'}),j=t.ok?await t.json():null;D.local=!!j&&j.tren_may===true;D.pv=(j&&j.pham_vi)||null;
+    D.nap=D.local&&(D.pv?!!(j.quyen||{}).nap:true);D.suaTs=D.local&&(D.pv?!!(j.quyen||{}).tham_so:true)}catch(e){D.local=false}
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('hide',!TRANG().includes(a.getAttribute('href').slice(1))));
+  const MUC={ALL:'toàn trường',KHOA:'khoa / viện của bạn',BM:'bộ môn của bạn',GV:'các lớp bạn dạy',NONE:'không có'};
+  if(D.pv){$('#modeTag').textContent=`Phạm vi xem: ${MUC[D.pv]||D.pv}${D.nap||D.suaTs?'':' · chỉ xem'}`;
+    $('#modeTag').setAttribute('data-tip','Phạm vi theo vai trò đang dùng trên hệ thống khảo sát. Nạp học kỳ và sửa tham số cần quyền riêng.')}
+  else{$('#modeTag').textContent=D.local?'Chế độ: trên máy (nạp được dữ liệu)':'Chế độ: chỉ xem';
+    $('#modeTag').setAttribute('data-tip',D.local?'Đang chạy bằng python chay.py: có thể nạp học kỳ và sửa tham số.':'Bản xem (ví dụ trên GitHub Pages): chỉ đọc báo cáo đã tính sẵn.')}
   try{await taiChung()}catch(e){console.error(e)}
   st.ky=KYS().at(-1)||null;                       // mới mở trang: luôn chọn học kỳ mới nhất
   fillSelects();$('#kyFoot').textContent=KYS().length?`Kho có ${KYS().length} học kỳ: ${KYS().map(k=>kyInfo(k).nhan_ngan).join(', ')}.`:'';

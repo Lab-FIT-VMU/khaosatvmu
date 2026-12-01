@@ -19,6 +19,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import pham_vi
 from xu_ly import kho
 
 GOC = Path(__file__).resolve().parent
@@ -79,17 +80,47 @@ class XuLy(SimpleHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         return self.rfile.read(n) if n else b''
 
+    # khaosatvmu: phạm vi người xem do API khaosatvmu gửi kèm (xem pham_vi.py).
+    def _khong_duoc(self, loi='Bạn không có quyền với chức năng này.'):
+        return self._json({'loi': loi}, 403)
+
+    def do_HEAD(self):
+        pv = pham_vi.doc(self.headers)
+        p = urlparse(self.path).path
+        if (p.startswith('/data') or p.startswith('/api/')) and (pv is None or not pv.toan_truong):
+            return self._khong_duoc()
+        return super().do_HEAD()
+
     def do_GET(self):
         u = urlparse(self.path)
+        pv = pham_vi.doc(self.headers)
         if u.path == '/api/trang-thai':
-            return self._json({'tren_may': True, 'dang_xu_ly': khoa_xu_ly.locked()})
+            tt = {'tren_may': True, 'dang_xu_ly': khoa_xu_ly.locked()}
+            if 'X-Audit-Pham-Vi' in self.headers or pv is None:
+                tt['pham_vi'] = pv.muc if pv else 'NONE'
+                tt['quyen'] = {'nap': bool(pv and pv.toan_truong and pv.nap),
+                               'tham_so': bool(pv and pv.toan_truong and pv.tham_so)}
+            return self._json(tt)
         if u.path == '/api/cong-viec':
+            if pv is None or not pv.toan_truong or not (pv.nap or pv.tham_so):
+                return self._khong_duoc()
             ma = parse_qs(u.query).get('id', [''])[0]
             return self._json(cong_viec.get(ma, {'trang_thai': 'loi', 'loi': 'Không tìm thấy tác vụ.'}))
+        if u.path.startswith('/data'):
+            if pv is None:
+                return self._khong_duoc()
+            if not pv.toan_truong:
+                kq = pham_vi.tra_du_lieu(u.path[len('/data'):], pv, WEB / 'data')
+                return self._json(kq) if kq is not None else self._json({'loi': 'Không có dữ liệu.'}, 404)
         return super().do_GET()
 
     def do_POST(self):
         u = urlparse(self.path)
+        pv = pham_vi.doc(self.headers)
+        can = 'tham_so' if u.path.startswith('/api/tham-so') else 'nap'
+        if pv is None or not pv.toan_truong or not getattr(pv, can):
+            return self._khong_duoc('Bạn không có quyền '
+                                    + ('sửa tham số.' if can == 'tham_so' else 'nạp hoặc gỡ học kỳ.'))
         try:
             if u.path == '/api/nap/chuan-bi':
                 msg = message_from_bytes(b'Content-Type: ' + self.headers['Content-Type'].encode() + b'\r\n\r\n'

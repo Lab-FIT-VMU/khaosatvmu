@@ -38,7 +38,7 @@ public static class AuthPolicies
     /// <summary>Sửa ngưỡng của bộ luật D, E. Ai được sửa phương pháp do quyền này quyết định.</summary>
     public const string CourseGradeThresholdsAccess = "PERMISSION_COURSE_GRADE_THRESHOLDS_ACCESS";
     public const string CourseGradeAnalysisAccess = "PERMISSION_COURSE_GRADE_ANALYSIS_ACCESS";
-    /// <summary>Mở module phân tích điểm bản audit (/api/audit-grades). Mặc định chỉ ADMIN.</summary>
+    /// <summary>Mở module phân tích điểm bản audit (/api/audit-grades); dữ liệu lọc theo phạm vi vai trò.</summary>
     public const string AuditGradeModuleAccess = "PERMISSION_AUDIT_GRADE_MODULE_ACCESS";
     /// <summary>Hiệu chỉnh nhãn cảm xúc do model dự đoán. Không nằm trong nhóm mở module.</summary>
     public const string OpenCommentSentimentReview = "PERMISSION_OPEN_COMMENT_SENTIMENT_REVIEW";

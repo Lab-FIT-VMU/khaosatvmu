@@ -1,5 +1,6 @@
 using System.Net;
 using API.Auth;
+using Application.AuditGrades;
 
 namespace API.AuditGrades;
 
@@ -17,23 +18,27 @@ public sealed class AuditGradeModuleOptions
 /// riêng, ĐỘC LẬP với module phân tích điểm của khaosatvmu (dữ liệu, tham số, giao diện riêng).
 /// API chỉ làm cửa vào: chuyển tiếp mọi yêu cầu dưới /api/audit-grades/ tới container, sau khi kiểm
 /// <list type="bullet">
-/// <item>người gọi đã đăng nhập và vai trò đang dùng có quyền AUDIT_GRADE_MODULE_ACCESS (mặc định
-/// chỉ ADMIN) — module không lọc dữ liệu theo khoa / bộ môn và hiện tên giảng viên;</item>
+/// <item>người gọi đã đăng nhập và vai trò đang dùng có quyền AUDIT_GRADE_MODULE_ACCESS;</item>
 /// <item>yêu cầu ghi (POST) xuất phát từ chính trang này (Sec-Fetch-Site: same-origin). Giao diện
 /// audit không gửi mã chống giả mạo của khaosatvmu, nên chặn nguồn khác ở đây.</item>
 /// </list>
-/// Không chuyển cookie hay thông tin người dùng sang container.
+/// Phạm vi dữ liệu và quyền ghi gửi kèm qua hai header <see cref="ScopeHeader"/> và
+/// <see cref="RightsHeader"/> (xem <see cref="IAuditGradeAccessResolver"/>); container lọc file
+/// dữ liệu và chặn nạp kỳ / sửa tham số theo đó. Không chuyển cookie sang container.
 /// </summary>
 public static class AuditGradeModuleEndpoints
 {
     public const string BasePath = "/api/audit-grades";
     public const string HttpClientName = "AuditGradeModule";
+    public const string ScopeHeader = "X-Audit-Pham-Vi";
+    public const string RightsHeader = "X-Audit-Quyen";
 
     private static readonly string[] ForwardedMethods = [HttpMethods.Get, HttpMethods.Head, HttpMethods.Post];
     private static readonly string[] ForwardedResponseHeaders = ["Cache-Control", "Last-Modified"];
 
     public static IServiceCollection AddAuditGradeModule(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<IAuditGradeAccessResolver, Infrastructure.AuditGrades.EfAuditGradeAccessResolver>();
         services.Configure<AuditGradeModuleOptions>(configuration.GetSection(AuditGradeModuleOptions.SectionName));
         services.AddHttpClient(HttpClientName, (sp, client) =>
         {
@@ -58,9 +63,11 @@ public static class AuditGradeModuleEndpoints
     public static async Task ForwardAsync(
         HttpContext context,
         IHttpClientFactory httpClientFactory,
+        IAuditGradeAccessResolver accessResolver,
         ILoggerFactory loggerFactory)
     {
-        // Ai được vào do quyền AUDIT_GRADE_MODULE_ACCESS quyết định (RequireAuthorization ở trên).
+        // Ai được vào do quyền AUDIT_GRADE_MODULE_ACCESS quyết định (RequireAuthorization ở trên);
+        // thấy đến đâu, ghi được gì do phạm vi của vai trò quyết định.
         var cancellationToken = context.RequestAborted;
         var request = context.Request;
         // Giao diện audit dùng đường dẫn tương đối (data/…, api/…, assets/…): trang phải mở ở địa
@@ -80,6 +87,14 @@ public static class AuditGradeModuleEndpoints
             return;
         }
 
+        var access = await accessResolver.ResolveAsync(context.User, cancellationToken);
+        if (access is null)
+        {
+            await Results.Json(new { errorCode = "AUDIT_GRADE_OUT_OF_SCOPE" }, statusCode: StatusCodes.Status403Forbidden)
+                .ExecuteAsync(context);
+            return;
+        }
+
         var client = httpClientFactory.CreateClient(HttpClientName);
         var target = new UriBuilder(client.BaseAddress!)
         {
@@ -88,6 +103,9 @@ public static class AuditGradeModuleEndpoints
         }.Uri;
 
         using var upstreamRequest = new HttpRequestMessage(new HttpMethod(request.Method), target);
+        upstreamRequest.Headers.TryAddWithoutValidation(ScopeHeader, access.Scope);
+        upstreamRequest.Headers.TryAddWithoutValidation(RightsHeader, string.Join(',',
+            new[] { access.CanUpload ? "nap" : null, access.CanEditThresholds ? "tham_so" : null }.OfType<string>()));
         if (HttpMethods.IsPost(request.Method))
         {
             upstreamRequest.Content = new StreamContent(request.Body);

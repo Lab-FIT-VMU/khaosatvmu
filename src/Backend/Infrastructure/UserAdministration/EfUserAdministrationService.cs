@@ -492,6 +492,8 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
         ["COURSE_SECTIONS_ACCESS"] = 8,
         // Phân tích điểm (bản audit)
         ["AUDIT_GRADE_MODULE_ACCESS"] = 1,
+        ["AUDIT_GRADE_UPLOAD_ACCESS"] = 2,
+        ["AUDIT_GRADE_THRESHOLDS_ACCESS"] = 3,
         // Khảo sát
         ["COURSE_QUESTION_SETS_ACCESS"] = 1,
         ["COURSE_CAMPAIGNS_ACCESS"] = 2,

@@ -19,7 +19,10 @@ ENV TZ=Asia/Ho_Chi_Minh
 COPY xu_ly ./xu_ly
 COPY web ./web
 COPY Data ./Data
-COPY chay.py README.md THAY_DOI.md ./
+COPY chay.py pham_vi.py README.md THAY_DOI.md ./
+
+# Chỉ trả dữ liệu khi API khaosatvmu gửi kèm phạm vi người xem (pham_vi.py).
+ENV AUDIT_BAT_BUOC_PHAM_VI=1
 
 # Dữ liệu (kho: dữ liệu sạch, tham số; web/data: kết quả đã xuất) nằm trong volume /data,
 # mã đọc qua đường dẫn cũ kho/ và web/data/ nhờ liên kết, không phải sửa bộ tính.
