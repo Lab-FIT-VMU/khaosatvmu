@@ -192,7 +192,7 @@ export const menuStructure: SidebarMenuEntry[] = [
   },
   // Bộ màu chung của bảng thống kê khảo sát và Phân tích điểm học phần.
   // Quyền DESIGN_SYSTEM_ACCESS quyết định ai được mở trang chỉnh màu trên trình duyệt.
-  { id: 'design-system', label: 'Design System', icon: Palette },
+  { id: 'design-system', label: 'Cài đặt hệ thống', icon: Palette },
 ];
 
 /** Nhãn mục điều hướng theo mã tab — thanh trên cùng dùng để mở đầu đường dẫn. */

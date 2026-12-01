@@ -7,7 +7,7 @@ import '../styles/survey-operations.css';
 import '../styles/design-system.css';
 
 /*
-  Mục "Design System" trên thanh điều hướng: bộ màu chung của hệ thống (bảng thống kê khảo sát
+  Mục "Cài đặt hệ thống" (trước là Design System) trên thanh điều hướng: bộ màu chung của hệ thống (bảng thống kê khảo sát
   và Phân tích điểm học phần), quy tắc màu và các thành phần dùng chung. Trước đây trang này nằm
   trong nhóm Phân tích điểm và chỉ để xem; giờ là mục riêng và đổi được màu.
 */
@@ -18,8 +18,8 @@ export function DesignSystemPage() {
   return (
     <div className="cga-page">
       <PageHead
-        crumb="Design System"
-        title="Design System"
+        crumb="Cài đặt hệ thống"
+        title="Cài đặt hệ thống"
         description="Bộ màu chung của các bảng thống kê khảo sát và Phân tích điểm học phần. Bấm vào ô màu để đổi — mọi trang đổi theo. Màu chỉ lưu trên trình duyệt của bạn, người khác không bị ảnh hưởng."
         actions={(
           <button type="button" className="btn btn-secondary" disabled={!anyCustom} onClick={() => resetDesignTokens()}>

@@ -459,7 +459,7 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
         ["Khảo sát"] = 7,
         ["Danh mục đào tạo"] = 8,
         ["Quản trị"] = 9,
-        ["Design System"] = 10
+        ["Cài đặt hệ thống"] = 10
     };
 
     private static int GetCategoryOrder(string category) =>
@@ -499,7 +499,7 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
         ["COURSE_CAMPAIGNS_ACCESS"] = 2,
         // Quản trị
         ["USER_ADMIN_ACCESS"] = 1,
-        // Design System
+        // Cài đặt hệ thống
         ["DESIGN_SYSTEM_ACCESS"] = 1
     };
 

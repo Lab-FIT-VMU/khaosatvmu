@@ -129,7 +129,7 @@ public static class DatabaseSeeder
             (Code: "AUDIT_GRADE_MODULE_ACCESS",      Name: "Phân tích điểm (bản audit)",  Description: "Mở module phân tích điểm học phần bản audit và xem báo cáo trong phạm vi của vai trò", Category: "Phân tích điểm (bản audit)"),
             (Code: "AUDIT_GRADE_UPLOAD_ACCESS",      Name: "Nạp & quản lý học kỳ (bản audit)", Description: "Nạp, nạp lại và gỡ học kỳ trong module bản audit",  Category: "Phân tích điểm (bản audit)"),
             (Code: "AUDIT_GRADE_THRESHOLDS_ACCESS",  Name: "Tham số ngưỡng (bản audit)",  Description: "Sửa và khôi phục tham số ngưỡng của module bản audit",  Category: "Phân tích điểm (bản audit)"),
-            (Code: "DESIGN_SYSTEM_ACCESS",       Name: "Design System",                    Description: "Truy cập và tùy chỉnh bộ màu chung trên trình duyệt",     Category: "Design System"),
+            (Code: "DESIGN_SYSTEM_ACCESS",       Name: "Cài đặt hệ thống",                 Description: "Truy cập và tùy chỉnh bộ màu chung trên trình duyệt",     Category: "Cài đặt hệ thống"),
             (Code: "ACADEMIC_YEARS_ACCESS",       Name: "Năm học & học kỳ",                  Description: "Truy cập module quản lý năm học và học kỳ",            Category: "Danh mục đào tạo"),
             (Code: "FACULTIES_ACCESS",            Name: "Khoa / Viện",                       Description: "Truy cập module quản lý khoa và viện",                  Category: "Danh mục đào tạo"),
             (Code: "DEPARTMENTS_ACCESS",          Name: "Bộ môn",                            Description: "Truy cập module quản lý bộ môn",                        Category: "Danh mục đào tạo"),
