@@ -272,8 +272,8 @@ export function CourseSectionImportDialog({
             viên tra theo <strong>Email</strong>: chưa có thì tạo mới với chức vụ Giảng viên, bỏ
             trống email thì lớp vẫn được tạo nhưng để trống mã giảng viên. Bộ môn tra theo{' '}
             <strong>Mã BM</strong> trong sheet Danh mục bộ môn của file mẫu. Nếu bỏ trống mã,
-            dùng đúng tên bộ môn trong danh mục. Cột <strong>Khoa</strong> nhận mã hoặc tên
-            khoa / viện trong file mẫu.
+            dùng đúng tên bộ môn trong danh mục. Nếu <strong>Mã BM</strong> đã được gắn khoa / viện
+            trong danh mục, hệ thống tự lấy khoa / viện và có thể để trống cột <strong>Khoa</strong>.
             {' '}Email của giảng viên đã xóa sẽ tự khôi phục hồ sơ và tài khoản cũ.
           </p>
         </div>

@@ -5,13 +5,11 @@ using Domain;
 using Infrastructure.Persistence;
 using Infrastructure.Surveys;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace Infrastructure.Reports;
 
 public sealed class EfReportService(
     AppDbContext db,
-    IMemoryCache cache,
     SchoolOverviewCacheVersion cacheVersion,
     IScoringThresholdProvider scoringThresholds,
     ISurveyPublicationService publication,
@@ -19,9 +17,6 @@ public sealed class EfReportService(
 {
     /// <summary>Prefix key cache cho báo cáo tổng quan toàn trường (theo học kỳ).</summary>
     private const string SchoolOverviewCachePrefix = "school-overview:";
-
-    /// <summary>TTL ngắn vì dữ liệu gộp chỉ tăng khi có phiếu mới, chấp nhận độ trễ nhỏ.</summary>
-    private static readonly TimeSpan SchoolOverviewCacheTtl = TimeSpan.FromSeconds(90);
 
     /// <summary>Số phiếu trả lời tối thiểu để một câu hỏi được xếp vào danh sách "yếu nhất" (tránh nhiễu).</summary>
     private const int WeakQuestionMinAnswers = 10;
@@ -1305,23 +1300,15 @@ public sealed class EfReportService(
             + $":survey:{semesterSurveyId?.ToString() ?? "all"}"
             + $":compare-semester:{comparisonSemesterId?.ToString() ?? "auto"}"
             + $":compare-survey:{comparisonSemesterSurveyId?.ToString() ?? "auto"}";
-        if (cache.TryGetValue(cacheKey, out SchoolSurveyOverviewDto? cached) && cached is not null)
-        {
-            return cached;
-        }
-
-        var overview = await BuildSchoolSurveyOverviewAsync(
-            semesterId,
-            comparisonSemesterId,
-            semesterSurveyId,
-            comparisonSemesterSurveyId,
+        return await cacheVersion.GetOrBuildAsync(
+            cacheKey,
+            () => BuildSchoolSurveyOverviewAsync(
+                semesterId,
+                comparisonSemesterId,
+                semesterSurveyId,
+                comparisonSemesterSurveyId,
+                cancellationToken),
             cancellationToken);
-        if (overview is not null)
-        {
-            cache.Set(cacheKey, overview, SchoolOverviewCacheTtl);
-        }
-
-        return overview;
     }
 
     private async Task<SchoolSurveyOverviewDto?> BuildSchoolSurveyOverviewAsync(

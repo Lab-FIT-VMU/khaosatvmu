@@ -74,6 +74,9 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
   const [responseDetail, setResponseDetail] = useState<SurveyResponseDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
   // Trạng thái hiệu chỉnh nhãn cảm xúc trong modal chi tiết.
   // reviewConfirming giữ HÀNH ĐỘNG đang chờ xác nhận: null là chưa xác nhận gì, chuỗi rỗng là
@@ -221,7 +224,8 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
   const handleCopyComment = (text: string) => {
     void navigator.clipboard.writeText(text);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
   };
 
   const formatDateTime = (isoDate: string) => {

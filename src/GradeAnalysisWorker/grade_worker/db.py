@@ -4,6 +4,7 @@ Worker chỉ đọc điểm qua view GradeAnalysisInputs (không có mã hay h�
 chỉ là một số thứ tự trong lần nạp) và ghi
 vào GradeAnalysisRuns cùng bốn bảng kết quả. Thông điệp lỗi ghi vào CSDL không chứa dữ liệu.
 """
+from contextlib import contextmanager
 import json
 
 import psycopg
@@ -75,11 +76,14 @@ def load_sections(conn, semester_id):
            ORDER BY cs."CourseSectionId\"""", (semester_id,)).fetchall()
 
 
+@contextmanager
 def load_grades(conn, semester_id):
-    return conn.execute(
-        """SELECT "RevisionId", "StudentNumber", "CourseSectionId", "CourseCode", "SourceRowNumber",
-                  "XEnc", "YEnc", "ZEnc", "KeyVersion"
-           FROM "GradeAnalysisInputs" WHERE "SemesterId" = %s""", (semester_id,)).fetchall()
+    with conn.transaction(), conn.cursor(name='term_grades') as cursor:
+        cursor.execute(
+            """SELECT "RevisionId", "StudentNumber", "CourseSectionId", "CourseCode", "SourceRowNumber",
+                      "XEnc", "YEnc", "ZEnc", "KeyVersion"
+               FROM "GradeAnalysisInputs" WHERE "SemesterId" = %s""", (semester_id,))
+        yield cursor
 
 
 def save_results(conn, run_id, term_rows, course_rows, section_rows, lecturer_rows, cross_term, worker_version):

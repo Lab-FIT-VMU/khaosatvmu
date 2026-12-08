@@ -27,8 +27,9 @@ Mã bộ môn của audit trùng `DepartmentId`. Phạm vi hẹp thì không có
 môn, giảng viên không có trang khoa); số liệu toàn trường (tổng của kỳ, xu hướng) bị bỏ khỏi dữ liệu
 trả về. Container đặt `AUDIT_BAT_BUOC_PHAM_VI=1`: thiếu header phạm vi thì không trả dữ liệu.
 
-- Container `khaosatvmu_audit_grade` (dịch vụ `audit-grade` trong `docker-compose.yml`), `restart:
-  unless-stopped` nên tự chạy cùng Docker như CSDL. Cổng 8770 chỉ mở trên `127.0.0.1`.
+- Container `khaosatvmu_audit_grade` dùng mạng Docker riêng cùng API, không công bố cổng ra máy chủ.
+  Đặt `AUDIT_PROXY_SECRET` trong `.env` trước khi dựng cả API và audit. Tạo giá trị riêng bằng
+  `openssl rand -hex 32` hoặc trình sinh số ngẫu nhiên tương đương. Thiếu bí mật thì audit từ chối yêu cầu.
 - Trên web: mục **Phân tích điểm (bản audit)** ở sidebar, cần quyền "Phân tích điểm (bản audit)"
   (`AUDIT_GRADE_MODULE_ACCESS`; bật / tắt cho từng vai trò ở Phân quyền Module). Trang nhúng
   nguyên giao diện audit (Ban giám hiệu, khoa/viện, bộ môn, truy vết, diễn biến, nạp & quản lý học
@@ -39,8 +40,13 @@ trả về. Container đặt `AUDIT_BAT_BUOC_PHAM_VI=1`: thiếu header phạm v
 Lần đầu tạo container (hoặc sau khi đổi mã trong thư mục này):
 
 ```bash
-docker compose up -d --build audit-grade
+docker compose up -d --build api audit-grade
 ```
+
+Khi dùng `dotnet run` trên máy, chạy `chay.py` trên loopback với
+`AUDIT_BAT_BUOC_PHAM_VI=1` và cùng `AUDIT_PROXY_SECRET` như API. API Development đọc biến này
+từ môi trường hoặc tệp `.env` ở gốc repo. Để chạy giao diện audit hoàn toàn độc lập trên máy,
+khởi động `chay.py` ở chế độ loopback mặc định.
 
 ## Khác bản gốc
 

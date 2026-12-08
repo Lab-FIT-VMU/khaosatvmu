@@ -9,6 +9,13 @@ export const AgentMemoryWidget: React.FC = () => {
   const [newMemory, setNewMemory] = useState('');
   const [tags, setTags] = useState('vmu,rules');
   const [message, setMessage] = useState('');
+  const [saveCount, setSaveCount] = useState(0);
+
+  useEffect(() => {
+    if (!saveCount) return;
+    const timer = window.setTimeout(() => setMessage(''), 3000);
+    return () => window.clearTimeout(timer);
+  }, [saveCount]);
 
   useEffect(() => {
     checkStatus();
@@ -37,8 +44,9 @@ export const AgentMemoryWidget: React.FC = () => {
     if (success) {
       setMessage('✅ Đã ghi nhớ thành công!');
       setNewMemory('');
-      setTimeout(() => setMessage(''), 3000);
+      setSaveCount(value => value + 1);
     } else {
+      setSaveCount(0);
       setMessage('❌ Thao tác thất bại. Kiểm tra kết nối AgentMemory (Port 3111)');
     }
   };

@@ -214,6 +214,7 @@ public sealed class OpenCommentAnalysisWorker(
         // ModelVersion như trước là bỏ lọt trường hợp đổi quy tắc, và kết quả cũ nằm im mãi.
         // Nội dung ý kiến không bao giờ bị sửa nên không cần so hash ở đây; trường hợp nội dung
         // đổi phải dùng chức năng chạy lại có ép buộc.
+        // The PostgreSQL partial index IX_SurveyResponses_OpenCommentScan matches these comment predicates.
         var pending = await db.SurveyResponses.AsNoTracking()
             .Where(response => response.AdditionalComments != null
                 && response.AdditionalComments.Trim() != ""

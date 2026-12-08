@@ -35,10 +35,11 @@ export function closestName<T>(typed: string, items: readonly T[], nameOf: (item
 export function facultyNotFoundReason(typed: string, faculties: readonly Faculty[]): string {
   const value = typed.trim();
   if (!value) return catalogErrorMessage('CATALOG_FACULTY_NOT_FOUND');
+  if (/^[+-]?\d+$/.test(value)) return `Không có mã khoa / viện "${value}" trong danh mục.`;
   const suggestion = closestName(value, faculties, (item) => item.facultyName);
   return suggestion
-    ? `Không có khoa / viện "${value}". Tên đúng trong danh mục: "${suggestion.facultyName}".`
-    : `Không có khoa / viện "${value}" trong danh mục.`;
+    ? `Không xác định được khoa / viện "${value}". Kiểm tra tên đầy đủ hoặc mã khoa / viện trong danh mục. Ví dụ gần nhất là "${suggestion.facultyName}".`
+    : `Không xác định được khoa / viện "${value}". Kiểm tra tên đầy đủ hoặc mã khoa / viện trong danh mục.`;
 }
 
 /** Câu "Không có bộ môn …" theo mã hoặc theo tên, kèm mã / tên đúng nếu đoán được. */
@@ -53,6 +54,8 @@ export function departmentNotFoundReason(
   const hint = byName ? ` Bộ môn "${byName.departmentName}" hiện có mã ${byName.departmentId}.` : '';
   if (code) return `Không có bộ môn mã ${code} trong danh mục (mã sai hoặc bộ môn đã bị xoá).${hint}`;
   if (name) {
+    if (departments.filter((item) => foldKey(item.departmentName) === foldKey(name)).length > 1)
+      return `Tên bộ môn "${name}" khớp nhiều bộ môn. Điền mã bộ môn để xác định đúng đơn vị.`;
     return byName && foldKey(byName.departmentName) !== foldKey(name)
       ? `Không có bộ môn "${name}". Tên đúng trong danh mục: "${byName.departmentName}" (mã ${byName.departmentId}).`
       : `Không có bộ môn "${name}" trong danh mục.`;

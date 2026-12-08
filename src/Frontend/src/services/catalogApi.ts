@@ -288,6 +288,7 @@ export const catalogErrorMessages: Record<string, string> = {
   CATALOG_FACULTY_DUPLICATE_IN_FILE: 'Tên bị lặp trong tệp.',
   CATALOG_FACULTY_IN_USE: 'Khoa viện đang có bộ môn, giảng viên, học phần hoặc khóa ngành sử dụng. Hãy xử lý dữ liệu liên quan trước khi xóa.',
   CATALOG_DEPARTMENT_NOT_FOUND: 'Không tìm thấy bộ môn.',
+  CATALOG_DEPARTMENT_FACULTY_MISMATCH: 'Bộ môn và khoa / viện trong dòng không khớp với danh mục.',
   CATALOG_DEPARTMENT_NAME_REQUIRED: 'Thiếu tên bộ môn.',
   CATALOG_DEPARTMENT_ID_REQUIRED: 'Thiếu mã bộ môn hoặc mã không phải số nguyên dương.',
   CATALOG_DEPARTMENT_ID_EXISTS: 'Mã bộ môn đã tồn tại trong hệ thống.',

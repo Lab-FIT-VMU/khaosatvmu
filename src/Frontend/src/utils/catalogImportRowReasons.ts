@@ -23,6 +23,13 @@ import type { ImportMajorRow } from './majorImportExcel';
 
 type Code = string | null | undefined;
 
+function departmentReferenceNotFound(typed: string, departments: readonly Department[]): string {
+  const value = typed.trim();
+  return /^[+-]?\d+$/.test(value)
+    ? departmentNotFoundReason('', value, departments)
+    : departmentNotFoundReason(value, '', departments);
+}
+
 export function facultyImportReason(
   errorCode: Code,
   row: ImportFacultyRow | undefined,
@@ -85,7 +92,7 @@ export function lecturerImportReason(
     case 'CATALOG_FACULTY_NOT_FOUND':
       return facultyNotFoundReason(row.facultyName, faculties);
     case 'CATALOG_DEPARTMENT_NOT_FOUND':
-      return departmentNotFoundReason(row.departmentName, '', departments);
+      return departmentReferenceNotFound(row.departmentName, departments);
     case 'CATALOG_POSITION_NOT_FOUND':
       return `Không có chức vụ "${row.positionName.trim()}" trong danh mục chức vụ.`;
     default:
@@ -141,7 +148,7 @@ export function courseImportReason(
     case 'CATALOG_FACULTY_NOT_FOUND':
       return facultyNotFoundReason(row.facultyName, faculties);
     case 'CATALOG_DEPARTMENT_NOT_FOUND':
-      return departmentNotFoundReason(row.departmentName, '', departments);
+      return departmentReferenceNotFound(row.departmentName, departments);
     case 'CATALOG_PREREQUISITE_NOT_FOUND':
       return `Học phần tiên quyết ${row.prerequisiteCourseCode.trim()} không có trong danh mục, cũng không có trong tệp.`;
     default:

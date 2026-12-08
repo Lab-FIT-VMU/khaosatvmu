@@ -202,8 +202,8 @@ export function CourseImportDialog({
           <FileSpreadsheet aria-hidden="true" />
           <p>
             Hàng đầu tiên cần có cột <strong>Mã học phần</strong> và <strong>Tên học phần</strong>.
-            Các cột Số tín chỉ, Loại học phần, Tên khoa viện, Tên bộ môn, Mã học phần tiên quyết là
-            tùy chọn; tên khoa viện và bộ môn được tra ngược ra id.
+            Nhập mã bộ môn ngay trong cột <strong>Tên bộ môn</strong> để hệ thống lấy khoa / viện
+            từ danh mục. Cột <strong>Tên khoa viện</strong> nhận tên hoặc mã khoa / viện.
           </p>
         </div>
 

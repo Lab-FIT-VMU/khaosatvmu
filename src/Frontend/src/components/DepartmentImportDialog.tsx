@@ -196,8 +196,7 @@ export function DepartmentImportDialog({
           <p>
             Hàng đầu tiên cần có cột <strong>Mã bộ môn</strong>, <strong>Tên bộ môn</strong> và cột{' '}
             <strong>Tên khoa viện</strong>. Mã bộ môn phải tự điền, là số nguyên dương và không được
-            trùng. Tên khoa viện được tra ngược trong danh mục Khoa / Viện để lấy đúng{' '}
-            <strong>FacultyId</strong>.
+            trùng. Cột <strong>Tên khoa viện</strong> nhận tên hoặc mã khoa / viện trong danh mục.
           </p>
         </div>
 

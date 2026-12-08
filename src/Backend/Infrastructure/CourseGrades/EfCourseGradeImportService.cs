@@ -91,7 +91,7 @@ public sealed partial class EfCourseGradeImportService(
         // File chỉ xử lý trong bộ nhớ: không ghi tệp tạm.
         await using var buffer = new MemoryStream();
         await CopyLimitedAsync(content, buffer, cancellationToken);
-        var fileHash = Convert.ToHexString(SHA256.HashData(buffer.ToArray()));
+        var fileHash = Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)));
         buffer.Position = 0;
 
         GradeRuleAResult rules;

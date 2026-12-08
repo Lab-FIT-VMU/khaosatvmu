@@ -89,6 +89,57 @@ public sealed class SurveyPerformanceRegressionTests
         publicCache.TryGetValue($"survey:public:{token}", out _).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task PublicCache_CoalescesConcurrentLoads_AndHonorsInvalidation()
+    {
+        using var publicCache = new PublicSurveyContentCache();
+        const string key = "survey:public:test";
+        var form = new PublicSurveyDto("test", "Test", "", "", "", "", "", "", default, default, true, null, [], []);
+        var pending = new TaskCompletionSource<PublicSurveyDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loads = 0;
+
+        Task<PublicSurveyDto?> Load()
+        {
+            loads++;
+            return pending.Task;
+        }
+
+        var first = publicCache.GetOrLoadAsync(key, Load, CancellationToken.None);
+        var second = publicCache.GetOrLoadAsync(key, Load, CancellationToken.None);
+        pending.SetResult(form);
+        await Task.WhenAll(first, second);
+        loads.Should().Be(1);
+
+        publicCache.Remove(key);
+        pending = new TaskCompletionSource<PublicSurveyDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        first = publicCache.GetOrLoadAsync(key, Load, CancellationToken.None);
+        publicCache.Remove(key);
+        pending.SetResult(form);
+        await first;
+        publicCache.TryGetValue(key, out _).Should().BeFalse();
+    }
+
+    [CatalogDatabaseFact]
+    public async Task PublicStart_ChecksLiveStateWithoutLoadingFormDefinition()
+    {
+        var queries = new Queries();
+        await using var db = Db(queries);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var fixture = await SeedAsync(db);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = SurveyService(db, cache);
+        var link = fixture.Links[0];
+
+        queries.Sql.Clear();
+        (await service.CanStartPublicSurveyAsync(link.LinkToken)).Succeeded.Should().BeTrue();
+        queries.Sql.Should().ContainSingle();
+        queries.Sql[0].Should().NotContain("SurveyQuestions");
+
+        link.EndTime = DateTime.UtcNow.AddMinutes(-1);
+        await db.SaveChangesAsync();
+        (await service.CanStartPublicSurveyAsync(link.LinkToken)).ErrorCode.Should().Be(SurveyErrorCodes.LinkExpired);
+    }
+
     [CatalogDatabaseFact]
     public async Task ResponseSummaries_KeepEachResponsesAnswersAndDistributions()
     {
@@ -115,8 +166,8 @@ public sealed class SurveyPerformanceRegressionTests
         await using var db = Db(queries);
         await using var transaction = await db.Database.BeginTransactionAsync();
         var fixture = await SeedAsync(db);
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        var service = new EfReportService(db, cache, new SchoolOverviewCacheVersion(),
+        using var cacheVersion = new SchoolOverviewCacheVersion();
+        var service = new EfReportService(db, cacheVersion,
             new FixedScoringThresholdProvider(), new PublishedSurveyPublicationService(), new FixedUserScopeResolver());
         Task<OpenCommentAnalysisReportDto> Report(string? search = null, OpenCommentQueryOptions? options = null) =>
             service.GetOpenCommentAnalysisAsync(null, fixture.CampaignId, null, null, null, search, null,

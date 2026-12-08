@@ -5,7 +5,6 @@ using FluentAssertions;
 using global::Infrastructure.Persistence;
 using global::Infrastructure.Reports;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -29,7 +28,6 @@ public class ReportServiceScopeTests
 
         var services = new ServiceCollection();
         services.AddHttpContextAccessor();
-        services.AddMemoryCache();
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -44,12 +42,10 @@ public class ReportServiceScopeTests
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         // Mọi người xem dùng CHUNG một cache, đúng như khi chạy thật: chính là chỗ từng
         // để lọt bản của quản trị sang người xem khác.
-        var cache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
-        var cacheVersion = new SchoolOverviewCacheVersion();
+        using var cacheVersion = new SchoolOverviewCacheVersion();
 
         await body(db, userScope => new EfReportService(
             db,
-            cache,
             cacheVersion,
             new FixedScoringThresholdProvider(),
             new PublishedSurveyPublicationService(),

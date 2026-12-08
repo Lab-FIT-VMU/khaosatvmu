@@ -13,8 +13,8 @@ Dòng lệnh:
 import csv
 from collections import defaultdict
 import gzip
-import io
 import json
+import os
 import re
 import secrets
 import shutil
@@ -31,6 +31,18 @@ VAN_BAN = GOC / 'Data' / 'Bo luat' / 'van_ban_giao_dien.json'
 KHO = GOC / 'kho'
 WEB_DATA = GOC / 'web' / 'data'
 TAM = KHO / '_tam'
+TTL_PHIEN_NAP = 60 * 60
+
+
+def don_phien_nap():
+    moc = time.time() - TTL_PHIEN_NAP
+    for p in TAM.glob('*.json'):
+        try:
+            if p.stat().st_mtime <= moc:
+                p.unlink()
+        except (FileNotFoundError, PermissionError):
+            # Tác vụ xác nhận có thể vừa đọc hoặc xóa phiên này.
+            continue
 
 
 def _ghi_json(path, obj):
@@ -136,9 +148,14 @@ def xac_nhan_nap(token):
     if not isinstance(token, str) or re.fullmatch(r'[0-9a-f]{16}', token) is None:
         raise ValueError('Mã xác nhận nạp không hợp lệ.')
     p = TAM / f'{token}.json'
-    if not p.exists():
-        raise ValueError('Phiên nạp đã hết hạn, hãy chọn lại file.')
-    d = _doc_json(p)
+    het_han = 'Phiên nạp đã hết hạn, hãy chọn lại file.'
+    try:
+        with p.open(encoding='utf-8') as f:
+            if os.fstat(f.fileno()).st_mtime <= time.time() - TTL_PHIEN_NAP:
+                raise ValueError(het_han)
+            d = json.load(f)
+    except FileNotFoundError:
+        raise ValueError(het_han) from None
     p.unlink()
     ky = d['ky']
     thu_muc = KHO / 'ky' / ky
@@ -146,13 +163,11 @@ def xac_nhan_nap(token):
         shutil.rmtree(thu_muc)
     thu_muc.mkdir(parents=True)
     _ghi_json(thu_muc / 'lop.json', d['lop'])
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(['masv', 'mamh', 'loptc', 'X', 'Y', 'Z'])
-    for r in d['diem']:
-        w.writerow([r['masv'], r['mamh'], r['loptc'], r['X'], r['Y'], r['Z']])
-    with gzip.open(thu_muc / 'diem.csv.gz', 'wt', encoding='utf-8') as f:
-        f.write(buf.getvalue())
+    with gzip.open(thu_muc / 'diem.csv.gz', 'wt', encoding='utf-8', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['masv', 'mamh', 'loptc', 'X', 'Y', 'Z'])
+        for r in d['diem']:
+            w.writerow([r['masv'], r['mamh'], r['loptc'], r['X'], r['Y'], r['Z']])
     meta = {'ky': ky, 'ngay_nap': datetime.now().strftime('%d/%m/%Y %H:%M'), 'doi_soat': d['doi_soat']}
     _ghi_json(thu_muc / 'meta.json', meta)
     tinh_ky(ky)

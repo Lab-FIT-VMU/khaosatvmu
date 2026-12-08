@@ -157,15 +157,13 @@ public sealed class OnnxOpenCommentClassifier : IOpenCommentClassifier, IDisposa
         for (var i = 0; i < clauseOwner.Count; i++)
         {
             var (commentIndex, clauseIndex) = clauseOwner[i];
-            perCommentClauses[commentIndex] ??= [];
-            var list = perCommentClauses[commentIndex].ToList();
+            var list = perCommentClauses[commentIndex] ??= [];
             while (list.Count <= clauseIndex)
             {
                 list.Add(clauseProbabilities[i]);
             }
 
             list[clauseIndex] = clauseProbabilities[i];
-            perCommentClauses[commentIndex] = list;
         }
 
         // Bước 4: ghép xác suất với nhãn cuối cùng.
@@ -287,7 +285,7 @@ public sealed class OnnxOpenCommentClassifier : IOpenCommentClassifier, IDisposa
 
         var threads = Math.Max(1, options.InferenceThreads);
 
-        var sessionOptions = new SessionOptions
+        using var sessionOptions = new SessionOptions
         {
             GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
             // Chạy tuần tự và đúng một luồng cho mỗi nhóm toán tử. Máy chủ chỉ có 1–2 vCPU:

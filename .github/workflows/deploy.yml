@@ -3,6 +3,12 @@ name: Deploy
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-check:
@@ -14,13 +20,16 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "9.0.x"
+          dotnet-version: "10.0.x"
 
       - name: Restore & build backend
         working-directory: src/Backend
         run: |
           dotnet restore KhaosatVMU.sln
           dotnet build KhaosatVMU.sln -c Release --no-restore
+
+      - name: Run backend tests
+        run: dotnet test tests/UnitTests/UnitTests.csproj -c Release --no-build --no-restore
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -35,27 +44,37 @@ jobs:
           npm ci
           npm run build
 
+      - name: Test deployment script
+        run: |
+          bash -n deploy/release.sh
+          bash deploy/tests/release-test.sh
+
   deploy:
     name: Deploy to VPS
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
     needs: build-check
     runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     steps:
       - name: SSH and deploy
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          VPS_PROJECT_PATH: ${{ secrets.VPS_PROJECT_PATH }}
+          RELEASE_SHA: ${{ github.sha }}
         with:
           host: ${{ secrets.VPS_HOST }}
           port: ${{ secrets.VPS_PORT }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          envs: VPS_PROJECT_PATH,RELEASE_SHA
           command_timeout: 30m
           script: |
-            set -e
-            cd ${{ secrets.VPS_PROJECT_PATH }}
+            set -eu
+            cd "$VPS_PROJECT_PATH"
             git fetch origin master
-            git reset --hard origin/master
-            git clean -fd
-            docker compose stop api frontend
-            docker compose build api
-            docker compose build frontend
-            docker compose up -d
-            docker image prune -f
+            git merge-base --is-ancestor "$RELEASE_SHA" FETCH_HEAD
+            release_script=$(git show "$RELEASE_SHA:deploy/release.sh")
+            printf '%s\n' "$release_script" | bash -s -- deploy "$RELEASE_SHA"

@@ -37,8 +37,9 @@ def process_run(conn, run, cipher, log):
                 return cipher.decrypt(row[column], row['KeyVersion'], column, row['RevisionId'],
                                       row['StudentNumber'], row['CourseCode'], row['SourceRowNumber'])
 
-            lop, diem, section_ids = pipeline.build_term_input(
-                db.load_sections(conn, semester_id), db.load_grades(conn, semester_id), decrypt)
+            sections = db.load_sections(conn, semester_id)
+            with db.load_grades(conn, semester_id) as grades:
+                lop, diem, section_ids = pipeline.build_term_input(sections, grades, decrypt)
             terms.append((ky, lop, diem))
             semester_by_ky[ky] = semester_id
             section_ids_by_ky[ky] = section_ids

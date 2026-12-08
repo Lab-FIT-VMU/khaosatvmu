@@ -171,6 +171,12 @@ public static class AuthSetup
             authentication.AddOpenIdConnect(AuthSchemes.Google, options =>
             {
                 options.Authority = "https://accounts.google.com";
+                options.BackchannelHttpHandler = new SocketsHttpHandler
+                {
+                    ConnectTimeout = TimeSpan.FromSeconds(5),
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+                };
+                options.BackchannelTimeout = TimeSpan.FromSeconds(20);
                 options.ClientId = clientId!;
                 options.ClientSecret = clientSecret!;
                 options.SignInScheme = AuthSchemes.Pending;

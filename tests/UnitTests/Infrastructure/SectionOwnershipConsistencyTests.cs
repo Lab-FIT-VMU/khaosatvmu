@@ -102,7 +102,6 @@ public class SectionOwnershipConsistencyTests
     private static EfReportService ReportService(AppDbContext db, UserScope scope) =>
         new(
             db,
-            new MemoryCache(new MemoryCacheOptions()),
             new SchoolOverviewCacheVersion(),
             new FixedScoringThresholdProvider(),
             new PublishedSurveyPublicationService(),

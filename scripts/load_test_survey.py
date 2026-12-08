@@ -2,12 +2,10 @@
 """Load test cho luong lam bai khao sat cong khai (khong can dang nhap).
 
 Mo phong N sinh vien cung mo link khao sat, bam "Bat dau lam bai" roi nop
-phieu, chay dong thoi bang asyncio + aiohttp. Moi "sinh vien" duoc gan mot
-X-Forwarded-For rieng vi backend gioi han rate theo IP nguon
-(PublicSurveySubmission: 10/phut/IP, PublicSurveyStart: 30/phut/IP - xem
-Program.cs). Neu khong gia lap IP rieng, ca N request se dung chung 1 IP that
-cua may chay test va bi 429 gan nhu ngay lap tuc, khong phan anh dung suc chiu
-tai thuc te (moi sinh vien ngoai doi co IP rieng).
+phieu, chay dong thoi bang asyncio + aiohttp. Moi tien trinh dung chung IP
+nguon, giong nhieu sinh vien ket noi qua cung NAT. Giu nguyen gioi han cua
+moi truong test de do 429, hoac chay tu nhieu may de do tai phan tan.
+Chi dung dot khao sat duoc tao rieng cho kiem thu.
 
 Moi linkToken la mot lop, va moi luot nop chiem mot suat cua lop do
 (CourseSection.ClassSize); suat da dung khong duoc tra lai, nen mot lop chi chiu
@@ -66,22 +64,6 @@ class UserResult:
         )
 
 
-def fake_ip(user_id: int) -> str:
-    # Chia deu qua nhieu /24 gia de khong ca dan tap trung vao 1 subnet.
-    return f"10.{(user_id // 65536) % 256}.{(user_id // 256) % 256}.{user_id % 256}"
-
-
-def build_answer_value(scale: dict) -> str:
-    if scale["scaleKind"] == "Text":
-        return random.choice([
-            "Mon hoc hay, giang vien nhiet tinh.",
-            "Can them bai tap thuc hanh.",
-            "Khong co gop y them.",
-        ])
-    options = scale["options"]
-    return str(random.choice(options)["value"])
-
-
 async def run_virtual_user(
     session: aiohttp.ClientSession,
     base_url: str,
@@ -90,14 +72,12 @@ async def run_virtual_user(
     timeout: aiohttp.ClientTimeout,
 ) -> UserResult:
     result = UserResult(user_id=user_id, link_token=link_token)
-    headers = {"X-Forwarded-For": fake_ip(user_id)}
 
     # 1) Mo link khao sat
     t0 = time.perf_counter()
     try:
         async with session.get(
             f"{base_url}/api/public/surveys/{link_token}",
-            headers=headers,
             timeout=timeout,
         ) as resp:
             elapsed = (time.perf_counter() - t0) * 1000
@@ -119,7 +99,6 @@ async def run_virtual_user(
     try:
         async with session.post(
             f"{base_url}/api/public/surveys/{link_token}/start",
-            headers=headers,
             timeout=timeout,
         ) as resp:
             elapsed = (time.perf_counter() - t0) * 1000
@@ -132,14 +111,19 @@ async def run_virtual_user(
         result.start = StepResult(False, 0, (time.perf_counter() - t0) * 1000, str(exc))
         return result
 
-    # 3) Tra loi cau hoi theo dung thang diem cua tung cau
-    scales_by_id = {s["answerScaleId"]: s for s in survey["answerScales"]}
+    # 3) Nguoi dung tra loi theo mot thang chung cua ca phieu.
+    scale = survey.get("answerScale")
+    questions = survey.get("questions", [])
+    options = scale["options"] if scale else []
+    if not questions or not options:
+        result.submit = StepResult(False, 0, 0, "Phieu thieu cau hoi hoac thang diem")
+        return result
     answers = [
         {
             "questionId": q["questionId"],
-            "answerValue": build_answer_value(scales_by_id[q["answerScaleId"]]),
+            "answerValue": str(random.choice(options)["value"]),
         }
-        for q in survey["questions"]
+        for q in questions
     ]
     body = {
         "answers": answers,
@@ -148,12 +132,12 @@ async def run_virtual_user(
     }
 
     # 4) Nop phieu
+    await asyncio.sleep(max(2, len(questions) * 0.75 + 1))
     t0 = time.perf_counter()
     try:
         async with session.post(
             f"{base_url}/api/public/surveys/{link_token}/responses",
             json=body,
-            headers=headers,
             timeout=timeout,
         ) as resp:
             elapsed = (time.perf_counter() - t0) * 1000

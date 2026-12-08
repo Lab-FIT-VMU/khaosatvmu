@@ -51,12 +51,13 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
     {
         ArgumentNullException.ThrowIfNull(workbookStream);
 
-        var bytes = await ReadWithLimitAsync(workbookStream, cancellationToken);
-        var fileHash = Convert.ToHexString(SHA256.HashData(bytes));
+        using var memory = new MemoryStream();
+        await workbookStream.CopyToAsync(memory, cancellationToken);
+        var fileHash = Convert.ToHexString(SHA256.HashData(memory.GetBuffer().AsSpan(0, (int)memory.Length)));
+        memory.Position = 0;
 
         try
         {
-            using var memory = new MemoryStream(bytes, writable: false);
             GraduationWorkbookErrors.ValidatePackage(memory);
             using var workbook = OpenWorkbook(memory);
             var match = FindSourceSheet(workbook);
@@ -373,13 +374,6 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
     {
         var fileName = Path.GetFileName(value?.Trim() ?? string.Empty);
         return string.IsNullOrWhiteSpace(fileName) ? "graduation.xlsx" : fileName;
-    }
-
-    private static async Task<byte[]> ReadWithLimitAsync(Stream source, CancellationToken cancellationToken)
-    {
-        using var memory = new MemoryStream();
-        await source.CopyToAsync(memory, cancellationToken);
-        return memory.ToArray();
     }
 
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]

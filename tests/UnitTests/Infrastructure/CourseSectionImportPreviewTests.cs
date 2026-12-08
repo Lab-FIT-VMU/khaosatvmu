@@ -120,6 +120,91 @@ public sealed class CourseSectionImportPreviewTests
     }
 
     [Fact]
+    public async Task FacultyColumnAcceptsNamesWithoutPrefixesAndCodesInPreviewAndCommit()
+    {
+        var (db, service, guard) = await SetupAsync();
+        await using var lifetime = db;
+        guard.RejectWrites = false;
+        db.Faculties.AddRange(
+            new Faculty { FacultyId = 3, FacultyName = "Khoa Công nghệ thông tin" },
+            new Faculty { FacultyId = 4, FacultyName = "Viện Đào tạo chất lượng cao" },
+            new Faculty { FacultyId = 5, FacultyName = "Viện Công nghệ thông tin", IsDeleted = true },
+            new Faculty { FacultyId = 6, FacultyName = "Khoa Ngoại ngữ" },
+            new Faculty { FacultyId = 7, FacultyName = "Viện Ngoại ngữ" });
+        await db.SaveChangesAsync();
+        guard.RejectWrites = true;
+
+        var rows = new[]
+        {
+            Row(1, "11190", "N01", null) with { DepartmentCode = null, FacultyName = "Công nghệ thông tin" },
+            Row(2, "11191", "N01", null) with { DepartmentCode = null, FacultyName = "Dao tao chat luong cao" },
+            Row(3, "11192", "N01", null) with { DepartmentCode = null, FacultyName = "3" },
+            Row(4, "11193", "N01", null) with { DepartmentCode = null, FacultyName = "Ngoại ngữ" },
+            Row(5, "11194", "N01", null) with { DepartmentCode = null, FacultyName = "7" },
+            Row(6, "11195", "N01", null) with { DepartmentCode = null, FacultyName = "5" },
+            Row(7, "11196", "N01", null) with { DepartmentCode = null, FacultyName = "999" },
+            Row(8, "11197", "N01", null) with { FacultyName = "3" },
+        };
+
+        var preview = (await service.PreviewCourseSectionsAsync(1, rows)).Value!;
+        preview.Result.Items.Where(item => item.Succeeded).Select(item => item.RowNumber)
+            .Should().Equal(1, 2, 3, 5);
+        foreach (var rowNumber in new[] { 4, 6, 7 })
+            preview.Result.Items.Single(item => item.RowNumber == rowNumber).ErrorCode.Should().Be(CatalogErrorCodes.FacultyNotFound);
+        preview.Result.Items.Single(item => item.RowNumber == 8).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionFacultyMismatch);
+        preview.Result.UnidentifiedLecturers.Single(item => item.RowNumber == 3).FacultyName.Should().Be("Khoa Công nghệ thông tin");
+
+        guard.RejectWrites = false;
+        var commit = await service.CommitCourseSectionsAsync(1, rows, preview.PreviewToken);
+        commit.Value.Should().BeEquivalentTo(preview.Result);
+        var facultyIds = await db.Courses.Where(course => course.CourseId != 1)
+            .OrderBy(course => course.CourseCode).Select(course => course.FacultyId).ToListAsync();
+        facultyIds.Should().Equal(3, 4, 3, 7);
+    }
+
+    [Fact]
+    public async Task DepartmentCodeDeterminesFacultyWithoutDependingOnItsNameInTheFile()
+    {
+        var (db, service, guard) = await SetupAsync();
+        await using var lifetime = db;
+        guard.RejectWrites = false;
+        db.Departments.Add(new Department { DepartmentId = 112, DepartmentName = "Unassigned department" });
+        db.Courses.Add(new Course
+        {
+            CourseCode = "11199", CourseName = "Inconsistent course", DepartmentId = 111, FacultyId = 2,
+        });
+        await db.SaveChangesAsync();
+        guard.RejectWrites = true;
+
+        var rows = new[]
+        {
+            Row(1, "11190", "N01", null) with { FacultyName = "Tên khoa cũ" },
+            Row(2, "11191", "N01", "new@example.com") with { FacultyName = "Faculty B" },
+            Row(3, "11192", "N01", null),
+            Row(4, "11193", "N01", null) with { FacultyName = "2" },
+            Row(5, "11194", "N01", null) with { DepartmentCode = "112", FacultyName = "Faculty B" },
+            Row(6, "11199", "N01", null),
+            Row(7, "11195", "N01", null) with { DepartmentCode = "#N/A", DepartmentName = "Department A", FacultyName = "Tên khoa cũ" },
+        };
+
+        var preview = (await service.PreviewCourseSectionsAsync(1, rows)).Value!;
+        preview.Result.Items.Where(item => item.Succeeded).Select(item => item.RowNumber)
+            .Should().Equal(1, 2, 3, 5);
+        preview.Result.Items.Single(item => item.RowNumber == 4).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionFacultyMismatch);
+        preview.Result.Items.Single(item => item.RowNumber == 6).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionFacultyMismatch);
+        preview.Result.Items.Single(item => item.RowNumber == 7).ErrorCode.Should().Be(CatalogErrorCodes.FacultyNotFound);
+        preview.Result.UnidentifiedLecturers.Single(item => item.RowNumber == 1).FacultyName.Should().Be("Faculty A");
+
+        guard.RejectWrites = false;
+        var commit = await service.CommitCourseSectionsAsync(1, rows, preview.PreviewToken);
+        commit.Value.Should().BeEquivalentTo(preview.Result);
+        var facultyIds = await db.Courses.Where(course => course.CourseCode != "11101" && course.CourseCode != "11199")
+            .OrderBy(course => course.CourseCode).Select(course => course.FacultyId).ToListAsync();
+        facultyIds.Should().Equal(1, 1, 1, 2);
+        (await db.Lecturers.SingleAsync(lecturer => lecturer.Email == "new@example.com")).FacultyId.Should().Be(1);
+    }
+
+    [Fact]
     public async Task ChangedRowsAreRejectedBeforeAnyWrite()
     {
         var (db, service, _) = await SetupAsync();

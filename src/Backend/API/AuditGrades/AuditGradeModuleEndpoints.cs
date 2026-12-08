@@ -1,6 +1,7 @@
 using System.Net;
 using API.Auth;
 using Application.AuditGrades;
+using Microsoft.AspNetCore.Mvc;
 
 namespace API.AuditGrades;
 
@@ -11,6 +12,7 @@ public sealed class AuditGradeModuleOptions
 
     /// <summary>Địa chỉ container audit-grade (python chay.py). Không mở ra ngoài; chỉ API này gọi vào.</summary>
     public string BaseUrl { get; set; } = "http://localhost:8770";
+    public string ProxySecret { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -28,10 +30,12 @@ public sealed class AuditGradeModuleOptions
 /// </summary>
 public static class AuditGradeModuleEndpoints
 {
+    private const long MaxUploadRequestBytes = 50 * 1024 * 1024;
     public const string BasePath = "/api/audit-grades";
     public const string HttpClientName = "AuditGradeModule";
     public const string ScopeHeader = "X-Audit-Pham-Vi";
     public const string RightsHeader = "X-Audit-Quyen";
+    public const string ProxySecretHeader = "X-Audit-Proxy-Secret";
 
     private static readonly string[] ForwardedMethods = [HttpMethods.Get, HttpMethods.Head, HttpMethods.Post];
     private static readonly string[] ForwardedResponseHeaders = ["Cache-Control", "Last-Modified"];
@@ -45,14 +49,24 @@ public static class AuditGradeModuleEndpoints
             var options = configuration.GetSection(AuditGradeModuleOptions.SectionName).Get<AuditGradeModuleOptions>()
                 ?? new AuditGradeModuleOptions();
             client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            var proxySecret = string.IsNullOrWhiteSpace(options.ProxySecret)
+                ? configuration["AUDIT_PROXY_SECRET"]
+                : options.ProxySecret;
+            if (!string.IsNullOrWhiteSpace(proxySecret))
+                client.DefaultRequestHeaders.Add(ProxySecretHeader, proxySecret);
             // Nạp kỳ và tính lại chạy nền bên audit (trả mã công việc ngay), nên yêu cầu nào cũng ngắn.
             client.Timeout = TimeSpan.FromMinutes(5);
-        });
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         return services;
     }
 
     public static IEndpointRouteBuilder MapAuditGradeModuleEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapPost(BasePath + "/api/nap/chuan-bi", ForwardAsync)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes))
+            .RequireAuthorization(AuthPolicies.AuditGradeModuleAccess)
+            .ExcludeFromDescription();
+
         app.MapMethods(BasePath + "/{**path}", ForwardedMethods, ForwardAsync)
             .RequireAuthorization(AuthPolicies.AuditGradeModuleAccess)
             .ExcludeFromDescription();

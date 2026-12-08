@@ -62,11 +62,20 @@ services:
     mem_limit: ${API_MEM_LIMIT:-768m}
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password}
+      DOTNET_SYSTEM_NET_DISABLEIPV6: ${DOTNET_SYSTEM_NET_DISABLEIPV6:-1}
+      # Ngân sách kết nối: API 20 + sentiment 3 + tiến trình Python 1.
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password};Maximum Pool Size=20
       Authentication__FrontendBaseUrl: ${FRONTEND_BASE_URL:-http://localhost:8080}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:?can-i-please-have-a-google-client-id}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:?can-i-please-have-a-google-client-secret}
       AllowedHosts: ${ALLOWED_HOSTS:-localhost}
+      ForwardedHeaders__KnownProxies__0: ${FRONTEND_PROXY_IP:-172.30.76.2}
+      ForwardedHeaders__TrustedEdgeIp: ${FRONTEND_EDGE_PROXY_IP:-}
+      ForwardedHeaders__UseLoopbackProxy: "false"
+      PublicSurvey__SubmissionsPerMinutePerIp: ${PUBLIC_SURVEY_SUBMISSIONS_PER_MINUTE_PER_IP:-120}
+      PublicSurvey__StartsPerMinutePerIp: ${PUBLIC_SURVEY_STARTS_PER_MINUTE_PER_IP:-300}
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: ${EF_COMMAND_LOG_LEVEL:-Warning}
+      AuditGradeModule__ProxySecret: ${AUDIT_PROXY_SECRET:-}
       SurveyTicket__SigningKey: ${SurveyTicket__SigningKey:?can-i-please-have-a-signing-key}
       # PHẢI trùng với biến của sentiment-worker. API không nạp model nhưng dùng phiên bản này
       # để tính "còn bao nhiêu ý kiến chưa phân tích"; lệch nhau thì mọi ý kiến đều bị coi là
@@ -82,6 +91,11 @@ services:
       - "8080"
     volumes:
       - survey_form_assets:/app/App_Data/survey-form-assets
+    networks:
+      default:
+      frontend_proxy:
+        ipv4_address: ${FRONTEND_PROXY_API_IP:-172.30.76.3}
+      audit_private:
     depends_on:
       db:
         condition: service_healthy
@@ -98,7 +112,12 @@ services:
     cpus: ${FRONTEND_CPU_LIMIT:-0.5}
     mem_limit: ${FRONTEND_MEM_LIMIT:-128m}
     ports:
-      - "${FRONTEND_PORT:-8080}:80"
+      - "${FRONTEND_BIND_IP:-127.0.0.1}:${FRONTEND_PORT:-8080}:80"
+    environment:
+      PUBLIC_FRONTEND_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+    networks:
+      frontend_proxy:
+        ipv4_address: ${FRONTEND_PROXY_IP:-172.30.76.2}
     depends_on:
       - api
 
@@ -130,7 +149,7 @@ services:
     mem_limit: ${SENTIMENT_MEM_LIMIT:-1536m}
     environment:
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password}
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password};Maximum Pool Size=3
       # Model nằm ngoài ảnh, gắn chỉ đọc: ảnh không phình thêm 515 MB và mỗi lần lên model mới
       # chỉ việc thay thư mục, không phải dựng lại ảnh.
       OpenCommentSentiment__ModelDirectory: /models
@@ -166,6 +185,7 @@ services:
     environment:
       # Nên dùng user CSDL riêng chỉ đọc được view GradeAnalysisInputs (deploy/postgres/).
       # Bỏ trống thì dùng chung chuỗi kết nối với API.
+      # psycopg mở một kết nối trực tiếp cho tiến trình worker.
       GRADE_WORKER_DATABASE: ${GRADE_WORKER_DATABASE:-}
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password}
       # PHẢI trùng khóa của API, nếu không worker không giải mã được điểm.
@@ -178,7 +198,7 @@ services:
   # Module phân tích điểm học phần bản audit (src/AuditGradeModule): chạy nguyên bản module audit
   # (python chay.py: bộ tính + giao diện riêng), ĐỘC LẬP với module phân tích điểm ở trên — không
   # dùng CSDL, dữ liệu dạng file trong volume audit_grade_data. Người dùng vào qua API
-  # (/api/audit-grades/, chỉ ADMIN); cổng 8770 chỉ mở trên 127.0.0.1 cho `dotnet run` trên máy.
+  # (/api/audit-grades/) qua mạng nội bộ và bí mật dùng chung với API.
   # Lần đầu hoặc sau khi đổi mã: docker compose up -d --build audit-grade
   # Nạp một kỳ khoảng 25 giây, ~600 MB RAM lúc tính.
   audit-grade:
@@ -188,8 +208,10 @@ services:
     restart: unless-stopped
     cpus: ${AUDIT_GRADE_CPU_LIMIT:-1.0}
     mem_limit: ${AUDIT_GRADE_MEM_LIMIT:-1g}
-    ports:
-      - "127.0.0.1:${AUDIT_GRADE_PORT:-8770}:8770"
+    environment:
+      AUDIT_PROXY_SECRET: ${AUDIT_PROXY_SECRET:-}
+    networks:
+      audit_private:
     volumes:
       - audit_grade_data:/data
 
@@ -208,6 +230,14 @@ services:
       - ./deploy/pgadmin/pgadmin-servers.json:/pgadmin4/servers.json:ro
     depends_on:
       - db
+
+networks:
+  frontend_proxy:
+    ipam:
+      config:
+        - subnet: ${FRONTEND_PROXY_SUBNET:-172.30.76.0/24}
+  audit_private:
+    internal: true
 
 volumes:
   postgres_data:

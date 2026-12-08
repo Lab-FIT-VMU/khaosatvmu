@@ -174,8 +174,7 @@ export function MajorImportDialog({
           <FileSpreadsheet aria-hidden="true" />
           <p>
             Hàng đầu tiên cần có các cột <strong>Mã ngành</strong>, <strong>Tên ngành đào tạo</strong>{' '}
-            và <strong>Tên khoa viện</strong>. Các tên viết tắt và cách viết khác trong file tốt
-            nghiệp được hệ thống tự đối chiếu.
+            và <strong>Tên khoa viện</strong>. Điền tên hoặc mã khoa / viện trong cột này.
           </p>
         </div>
 

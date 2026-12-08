@@ -17,18 +17,24 @@ của khoa. Quy tắc lọc như module phân tích điểm trong hệ thống:
 Nạp kỳ và sửa tham số tác động cả trường: chỉ phạm vi ALL kèm đúng quyền mới làm được.
 
 Chạy riêng `python chay.py` (không qua khaosatvmu, không có header) thì như bản gốc: thấy hết,
-ghi được. Trong container đặt AUDIT_BAT_BUOC_PHAM_VI=1: thiếu header thì không trả dữ liệu.
+ghi được. Trong container, yêu cầu cần bí mật AUDIT_PROXY_SECRET do API gửi.
 """
+import hmac
 import json
 import os
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote
 
 BAT_BUOC = os.environ.get('AUDIT_BAT_BUOC_PHAM_VI') == '1'
-RE_KY = re.compile(r'\d{4}_HK[12]')
+PROXY_SECRET = os.environ.get('AUDIT_PROXY_SECRET', '').encode()
+PROXY_HEADER = 'X-Audit-Proxy-Secret'
 RE_BM = re.compile(r'\d{1,6}')
+RE_DATA = re.compile(r'(?:danh_sach_ky|danh_muc|lien_ky|tham_so|van_ban)\.json'
+                     r'|ky/\d{4}_HK[12]\.json|ho_so/\d{4}_HK[12]/\d{1,6}\.json')
+MAX_CACHE_FILE = 2 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -49,6 +55,11 @@ TOAN_QUYEN = PhamVi('ALL', nap=True, tham_so=True)
 
 def doc(headers):
     """PhamVi của yêu cầu; None nếu không được xem gì."""
+    if BAT_BUOC and (
+        len(PROXY_SECRET) < 32
+        or not hmac.compare_digest(PROXY_SECRET, headers.get(PROXY_HEADER, '').encode())
+    ):
+        return None
     pv = headers.get('X-Audit-Pham-Vi')
     if pv is None:
         return None if BAT_BUOC else TOAN_QUYEN
@@ -65,8 +76,41 @@ def doc(headers):
     return None
 
 
+def duong_dan_du_lieu(web_data, relative):
+    if not RE_DATA.fullmatch(relative):
+        return None
+    root = web_data.resolve()
+    candidate = root / relative
+    if candidate.resolve() != candidate:
+        return None
+    return candidate
+
+
+def _phien_ban(p):
+    stat = p.stat()
+    return (stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=8)
+def _doc_json_cache(p, phien_ban):
+    return json.loads(p.read_text(encoding='utf-8'))
+
+
 def _doc_json(p):
-    return json.loads(Path(p).read_text(encoding='utf-8'))
+    phien_ban = _phien_ban(p)
+    if phien_ban[-1] <= MAX_CACHE_FILE:
+        return _doc_json_cache(p, phien_ban)
+    return json.loads(p.read_text(encoding='utf-8'))
+
+
+@lru_cache(maxsize=16)
+def _hp_theo_giang_vien(p, phien_ban):
+    by_email = {}
+    for lop in _doc_json(p).get('lop', []):
+        email = lop.get('email')
+        if email:
+            by_email.setdefault(email, set()).add(lop['goc'])
+    return by_email
 
 
 # ------------------------------------------------------------------ học phần được xem
@@ -74,8 +118,16 @@ def hp_duoc_xem(pv, web_data):
     """Tập mã học phần (mã gốc) được xem qua các kỳ."""
     if pv.muc == 'GV':
         # Theo lớp của mọi kỳ đã xuất (gv_hp của liên kỳ bỏ lớp không đưa vào thống kê).
-        return {l['goc'] for f in sorted((web_data / 'ky').glob('*.json')) if RE_KY.fullmatch(f.stem)
-                for l in _doc_json(f).get('lop', []) if (l.get('email') or '') == pv.email}
+        result = set()
+        for f in (web_data / 'ky').glob('*.json'):
+            safe_path = duong_dan_du_lieu(web_data, f'ky/{f.name}')
+            if safe_path is None:
+                continue
+            try:
+                result.update(_hp_theo_giang_vien(safe_path, _phien_ban(safe_path)).get(pv.email, ()))
+            except FileNotFoundError:
+                continue
+        return result
     p = web_data / 'danh_muc.json'
     dm = _doc_json(p) if p.exists() else {'hp': {}}
     return {ma for ma, v in dm.get('hp', {}).items() if v.get('bm') in pv.bm}
@@ -154,31 +206,26 @@ def tra_du_lieu(duong_dan, pv, web_data):
 
     Chỉ gọi khi pv không phải toàn trường. Đường dẫn lạ (kể cả liệt kê thư mục) đều bị từ chối.
     """
-    p = duong_dan.strip('/')
+    p = duong_dan
+    f = duong_dan_du_lieu(web_data, p)
+    if f is None or not f.is_file():
+        return None
     if p in ('tham_so.json', 'van_ban.json'):
-        f = web_data / p
-        return _doc_json(f) if f.exists() else None
+        return _doc_json(f)
     if p == 'danh_sach_ky.json':
-        f = web_data / p
-        return loc_danh_sach_ky(_doc_json(f), pv) if f.exists() else None
+        return loc_danh_sach_ky(_doc_json(f), pv)
     if p == 'danh_muc.json':
-        f = web_data / p
-        return loc_danh_muc(_doc_json(f), pv, hp_duoc_xem(pv, web_data)) if f.exists() else None
+        return loc_danh_muc(_doc_json(f), pv, hp_duoc_xem(pv, web_data))
     if p == 'lien_ky.json':
-        f = web_data / p
-        return loc_lien_ky(_doc_json(f), pv, hp_duoc_xem(pv, web_data)) if f.exists() else None
+        return loc_lien_ky(_doc_json(f), pv, hp_duoc_xem(pv, web_data))
     m = re.fullmatch(r'ky/(\d{4}_HK[12])\.json', p)
     if m:
-        f = web_data / 'ky' / f'{m.group(1)}.json'
-        return loc_ky(_doc_json(f), pv) if f.exists() else None
+        return loc_ky(_doc_json(f), pv)
     m = re.fullmatch(r'ho_so/(\d{4}_HK[12])/(\d{1,6})\.json', p)
     if m:
         ky, bm = m.groups()
-        f = web_data / 'ho_so' / ky / f'{bm}.json'
-        if not f.exists():
-            return None
         if pv.muc == 'GV':
-            fk = web_data / 'ky' / f'{ky}.json'
-            return loc_ho_so(_doc_json(f), pv, _doc_json(fk)) if fk.exists() else None
+            fk = duong_dan_du_lieu(web_data, f'ky/{ky}.json')
+            return loc_ho_so(_doc_json(f), pv, _doc_json(fk)) if fk and fk.is_file() else None
         return _doc_json(f) if bm in pv.bm else None
     return None

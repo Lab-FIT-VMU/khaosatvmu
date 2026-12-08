@@ -41,7 +41,7 @@ export function courseSectionFailureReason(
       return `Bộ môn trong tệp khác danh mục của học phần ${code}. Kiểm tra lại cột "Mã BM" và "Bộ môn".`;
 
     case 'CATALOG_COURSE_SECTION_FACULTY_MISMATCH':
-      return `Cột "Khoa" của học phần ${code} không khớp với khoa trong danh mục học phần hoặc bộ môn.`;
+      return `Khoa / viện của học phần ${code} không khớp giữa tệp và danh mục. Kiểm tra mã bộ môn, khoa của học phần và mã số trong cột "Khoa" nếu có.`;
 
     case 'CATALOG_FACULTY_NOT_FOUND':
       return facultyNotFoundReason(row.facultyName, context.faculties);

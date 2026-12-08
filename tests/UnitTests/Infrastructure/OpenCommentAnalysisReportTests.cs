@@ -5,7 +5,6 @@ using FluentAssertions;
 using global::Infrastructure.Persistence;
 using global::Infrastructure.Reports;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -34,17 +33,16 @@ public sealed class OpenCommentAnalysisReportTests
 
         var services = new ServiceCollection();
         services.AddHttpContextAccessor();
-        services.AddMemoryCache();
         services.AddPersistence(configuration);
 
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        using var cacheVersion = new SchoolOverviewCacheVersion();
 
         var service = new EfReportService(
             db,
-            scope.ServiceProvider.GetRequiredService<IMemoryCache>(),
-            new SchoolOverviewCacheVersion(),
+            cacheVersion,
             new FixedScoringThresholdProvider(),
             new PublishedSurveyPublicationService(),
             new FixedUserScopeResolver());

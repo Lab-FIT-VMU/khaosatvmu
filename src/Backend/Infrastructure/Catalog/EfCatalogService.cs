@@ -254,7 +254,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         IReadOnlyList<ImportDepartmentRowCommand> rows,
         CancellationToken cancellationToken = default)
     {
-        var facultyIdByName = await LoadFacultyIdByNameAsync(cancellationToken);
+        var faculties = await LoadImportFacultiesAsync(cancellationToken);
         // Mã bộ môn do người dùng nhập nên phải tự kiểm tra trùng: trùng trong tệp và trùng dưới CSDL.
         var existingIds = await db.Departments
             .IgnoreQueryFilters()
@@ -294,7 +294,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             int? facultyId = null;
             if (facultyName.Length > 0)
             {
-                if (!facultyIdByName.TryGet(facultyName, out var found))
+                if (!faculties.TryResolve(facultyName, out var found))
                 {
                     items.Add(new CatalogImportItemDto(row.RowNumber, name, facultyName, false, CatalogErrorCodes.FacultyNotFound));
                     continue;
@@ -515,7 +515,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         IReadOnlyList<ImportMajorRowCommand> rows,
         CancellationToken cancellationToken = default)
     {
-        var facultyIdByName = await LoadFacultyIdByNameAsync(cancellationToken);
+        var faculties = await LoadImportFacultiesAsync(cancellationToken);
         var items = new List<CatalogImportItemDto>(rows.Count);
         var created = new List<Major>();
 
@@ -551,7 +551,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 items.Add(new CatalogImportItemDto(row.RowNumber, name, facultyName, false, CatalogErrorCodes.MajorFacultyRequired));
                 continue;
             }
-            if (!facultyIdByName.TryGet(facultyName, out var facultyId))
+            if (!faculties.TryResolve(facultyName, out var facultyId))
             {
                 items.Add(new CatalogImportItemDto(row.RowNumber, name, facultyName, false, CatalogErrorCodes.FacultyNotFound));
                 continue;
@@ -1182,8 +1182,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             .GroupBy(x => NormalizeKey(x.Value))
             .Where(group => group.Count() == 1)
             .ToDictionary(group => group.Key, group => group.Single().Key);
-        var facultyIdByName = await LoadFacultyIdByNameAsync(cancellationToken);
-        var activeFacultyIds = (await db.Faculties.Select(x => x.FacultyId).ToListAsync(cancellationToken)).ToHashSet();
+        var faculties = await LoadImportFacultiesAsync(cancellationToken);
+        var facultyNameById = faculties.NamesById;
 
         var lecturerIdByEmail = new Dictionary<string, int>();
         var deletedLecturers = (await db.Lecturers.IgnoreQueryFilters()
@@ -1216,6 +1216,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         var seenInFile = new HashSet<string>();
         var itemsByRow = new Dictionary<int, CatalogImportItemDto>();
         var departmentByRow = new Dictionary<int, int?>();
+        var facultyNameByRow = new Dictionary<int, string?>();
         var unidentifiedLecturers = new List<UnidentifiedLecturerDto>();
         var createdSections = new List<CourseSection>();
         var createdCourseCount = 0;
@@ -1293,17 +1294,30 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
             var departmentFaculty = departmentId is { } department ? departmentFacultyById.GetValueOrDefault(department) : null;
             var facultyId = catalogFaculty ?? departmentFaculty;
-            var facultyName = row.FacultyName?.Trim() ?? string.Empty;
-            if (CourseSectionImportRules.IsSpreadsheetError(facultyName))
+            var facultyReference = row.FacultyName ?? string.Empty;
+            if (CourseSectionImportRules.IsSpreadsheetError(facultyReference))
+                facultyReference = string.Empty;
+
+            var hasFacultyCode = int.TryParse(facultyReference, out var suppliedFaculty);
+            if (row.DepartmentCode is { Length: > 0 }
+                && !CourseSectionImportRules.IsSpreadsheetError(row.DepartmentCode)
+                && departmentFaculty is { } facultyFromDepartment
+                && facultyNameById.ContainsKey(facultyFromDepartment))
             {
-                facultyName = string.Empty;
+                if (catalogFaculty is { } existingFaculty && existingFaculty != facultyFromDepartment)
+                {
+                    itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionFacultyMismatch);
+                    continue;
+                }
+
+                // Mã bộ môn đã xác định khoa, nên tên khoa trong tệp có thể là tên cũ.
+                if (!hasFacultyCode)
+                    facultyReference = string.Empty;
             }
-            if (facultyName.Length > 0)
+
+            if (facultyReference.Length > 0)
             {
-                var found = int.TryParse(facultyName, out var suppliedFaculty)
-                    ? activeFacultyIds.Contains(suppliedFaculty)
-                    : facultyIdByName.TryGet(facultyName, out suppliedFaculty);
-                if (!found)
+                if (!faculties.TryResolve(facultyReference, out suppliedFaculty))
                 {
                     itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.FacultyNotFound);
                     continue;
@@ -1402,6 +1416,9 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             }
             // Chỉ nhận dữ liệu phụ sau khi toàn bộ dòng hợp lệ và không trùng lớp.
             departmentByRow[row.RowNumber] = departmentId;
+            facultyNameByRow[row.RowNumber] = facultyId is { } resolvedFaculty
+                ? facultyNameById.GetValueOrDefault(resolvedFaculty)
+                : null;
             if (newCourse is not null) pendingCourses[courseKey] = newCourse;
             if (newLecturer is not null) pendingLecturers[NormalizeKey(lecturerEmail)] = newLecturer;
             if (restoringLecturer is not null) restoringLecturers[NormalizeKey(lecturerEmail)] = restoringLecturer;
@@ -1428,7 +1445,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 row.RowNumber, row.LecturerFullName!, departmentId,
                 departmentId is { } id && departmentNameById.TryGetValue(id, out var name)
                     ? name : NullIfBlank(row.DepartmentName),
-                NullIfBlank(row.FacultyName), row.CourseCode, row.SectionName,
+                facultyNameByRow[row.RowNumber], row.CourseCode, row.SectionName,
                 courseName, credits, classSize));
         }
         var proposed = new CourseSectionImportDto(
@@ -1489,8 +1506,6 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             var departmentId = departmentByRow[row.RowNumber];
             var departmentName = row.DepartmentName?.Trim() ?? string.Empty;
 
-            var facultyName = row.FacultyName?.Trim() ?? string.Empty;
-
             if (!courseIdByCode.TryGetValue(NormalizeKey(courseCode), out var courseId))
             {
                 itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseNameRequiredForAutoCreate);
@@ -1521,7 +1536,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                     departmentId is { } deptId && departmentNameById.TryGetValue(deptId, out var deptName)
                         ? deptName
                         : NullIfBlank(departmentName),
-                    NullIfBlank(facultyName),
+                    facultyNameByRow[row.RowNumber],
                     courseCode,
                     sectionName,
                     courseInfo.CourseName,
@@ -2079,8 +2094,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             ? await db.Database.BeginTransactionAsync(cancellationToken)
             : null;
 
-        var facultyIdByName = await LoadFacultyIdByNameAsync(cancellationToken);
-        var departmentIdByName = await LoadDepartmentIdByNameAsync(cancellationToken);
+        var faculties = await LoadImportFacultiesAsync(cancellationToken);
+        var departments = await LoadImportDepartmentsAsync(cancellationToken);
         var positionIdByName = await LoadPositionIdByNameAsync(cancellationToken);
         var existingEmails = (await db.Lecturers.Select(x => x.Email).ToListAsync(cancellationToken))
             .Where(x => x != null)
@@ -2139,27 +2154,13 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 continue;
             }
 
-            int? facultyId = null;
-            if (facultyName.Length > 0)
-            {
-                if (!facultyIdByName.TryGet(facultyName, out var foundFaculty))
-                {
-                    items.Add(new CatalogImportItemDto(row.RowNumber, fullName, facultyName, false, CatalogErrorCodes.FacultyNotFound));
-                    continue;
-                }
-                facultyId = foundFaculty;
-            }
-
-            int? departmentId = null;
             var departmentName = row.DepartmentName?.Trim() ?? string.Empty;
-            if (departmentName.Length > 0)
+            var (departmentId, facultyId, organizationError) =
+                ResolveImportOrganization(departmentName, facultyName, departments, faculties);
+            if (organizationError is not null)
             {
-                if (!departmentIdByName.TryGet(departmentName, out var foundDepartment))
-                {
-                    items.Add(new CatalogImportItemDto(row.RowNumber, fullName, facultyName, false, CatalogErrorCodes.DepartmentNotFound));
-                    continue;
-                }
-                departmentId = foundDepartment;
+                items.Add(new CatalogImportItemDto(row.RowNumber, fullName, facultyName, false, organizationError));
+                continue;
             }
 
             // Cột chức vụ bỏ trống thì mặc định là "Giảng viên".
@@ -2387,8 +2388,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             return Failed<CatalogImportDto>(adminOnly);
         }
 
-        var facultyIdByName = await LoadFacultyIdByNameAsync(cancellationToken);
-        var departmentIdByName = await LoadDepartmentIdByNameAsync(cancellationToken);
+        var faculties = await LoadImportFacultiesAsync(cancellationToken);
+        var departments = await LoadImportDepartmentsAsync(cancellationToken);
         var existingCodes = (await db.Courses.Select(x => x.CourseCode).ToListAsync(cancellationToken))
             .Select(NormalizeKey)
             .ToHashSet();
@@ -2438,27 +2439,13 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 continue;
             }
 
-            int? facultyId = null;
-            if (facultyName.Length > 0)
-            {
-                if (!facultyIdByName.TryGet(facultyName, out var foundFaculty))
-                {
-                    items.Add(new CatalogImportItemDto(row.RowNumber, name, facultyName, false, CatalogErrorCodes.FacultyNotFound));
-                    continue;
-                }
-                facultyId = foundFaculty;
-            }
-
-            int? departmentId = null;
             var departmentName = row.DepartmentName?.Trim() ?? string.Empty;
-            if (departmentName.Length > 0)
+            var (departmentId, facultyId, organizationError) =
+                ResolveImportOrganization(departmentName, facultyName, departments, faculties);
+            if (organizationError is not null)
             {
-                if (!departmentIdByName.TryGet(departmentName, out var foundDepartment))
-                {
-                    items.Add(new CatalogImportItemDto(row.RowNumber, name, facultyName, false, CatalogErrorCodes.DepartmentNotFound));
-                    continue;
-                }
-                departmentId = foundDepartment;
+                items.Add(new CatalogImportItemDto(row.RowNumber, name, facultyName, false, organizationError));
+                continue;
             }
 
             // Học phần tiên quyết chỉ tra trong dữ liệu đã có, không tra sang dòng
@@ -2555,6 +2542,41 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         return (null, null);
     }
 
+    private static (int? DepartmentId, int? FacultyId, string? ErrorCode) ResolveImportOrganization(
+        string departmentReference,
+        string facultyReference,
+        (NameLookup Names, IReadOnlyDictionary<int, int?> FacultyByDepartmentId) departments,
+        ImportFacultyLookup faculties)
+    {
+        int? departmentId = null;
+        int? departmentFaculty = null;
+        var hasDepartmentCode = int.TryParse(departmentReference, out var resolvedDepartment);
+        if (departmentReference.Length > 0)
+        {
+            if (!hasDepartmentCode && !departments.Names.TryGet(departmentReference, out resolvedDepartment))
+                return (null, null, CatalogErrorCodes.DepartmentNotFound);
+
+            if (!departments.FacultyByDepartmentId.TryGetValue(resolvedDepartment, out var linkedFaculty))
+                return (null, null, CatalogErrorCodes.DepartmentNotFound);
+
+            departmentId = resolvedDepartment;
+            if (linkedFaculty is { } id && faculties.NamesById.ContainsKey(id))
+                departmentFaculty = id;
+        }
+
+        if (facultyReference.Length == 0
+            || (hasDepartmentCode && departmentFaculty.HasValue && !int.TryParse(facultyReference, out _)))
+            return (departmentId, departmentFaculty, null);
+
+        if (!faculties.TryResolve(facultyReference, out var facultyId))
+            return (null, null, CatalogErrorCodes.FacultyNotFound);
+
+        if (departmentFaculty.HasValue && departmentFaculty != facultyId)
+            return (null, null, CatalogErrorCodes.DepartmentFacultyMismatch);
+
+        return (departmentId, facultyId, null);
+    }
+
     private static string NormalizeMajorCode(string? value)
     {
         var normalized = string.Concat((value ?? string.Empty).Normalize(NormalizationForm.FormKC)
@@ -2649,13 +2671,17 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
     {
         private readonly Dictionary<string, int> exact = [];
         private readonly Dictionary<string, int> loose = [];
+        private readonly HashSet<string> exactAmbiguous = [];
         private readonly HashSet<string> ambiguous = [];
 
         public void Add(string name, int id)
         {
-            exact[NormalizeKey(name)] = id;
+            var normalized = CourseSectionImportRules.NormalizeText(name)!;
+            var exactKey = NormalizeKey(normalized);
+            if (!exact.TryAdd(exactKey, id) && exact[exactKey] != id)
+                exactAmbiguous.Add(exactKey);
 
-            var looseKey = NormalizeLooseKey(name);
+            var looseKey = NormalizeLooseKey(normalized);
             if (loose.TryGetValue(looseKey, out var existing) && existing != id)
             {
                 ambiguous.Add(looseKey);
@@ -2666,9 +2692,11 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
         public bool TryGet(string name, out int id)
         {
-            if (exact.TryGetValue(NormalizeKey(name), out id)) return true;
+            var normalized = CourseSectionImportRules.NormalizeText(name)!;
+            var exactKey = NormalizeKey(normalized);
+            if (!exactAmbiguous.Contains(exactKey) && exact.TryGetValue(exactKey, out id)) return true;
 
-            var looseKey = NormalizeLooseKey(name);
+            var looseKey = NormalizeLooseKey(normalized);
             if (!ambiguous.Contains(looseKey) && loose.TryGetValue(looseKey, out id)) return true;
 
             id = 0;
@@ -3143,10 +3171,11 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         return map;
     }
 
-    private async Task<NameLookup> LoadDepartmentIdByNameAsync(CancellationToken cancellationToken)
+    private async Task<(NameLookup Names, IReadOnlyDictionary<int, int?> FacultyByDepartmentId)> LoadImportDepartmentsAsync(
+        CancellationToken cancellationToken)
     {
         var departments = await db.Departments
-            .Select(x => new { x.DepartmentId, x.DepartmentName })
+            .Select(x => new { x.DepartmentId, x.DepartmentName, x.FacultyId })
             .ToListAsync(cancellationToken);
 
         var map = new NameLookup();
@@ -3154,7 +3183,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         {
             map.Add(department.DepartmentName, department.DepartmentId);
         }
-        return map;
+        return (map, departments.ToDictionary(x => x.DepartmentId, x => x.FacultyId));
     }
 
     private static CourseDto ToDto(Course course) => new(
@@ -3541,17 +3570,45 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         return existing.Any(x => NormalizeLooseKey(x) == normalized);
     }
 
-    private async Task<NameLookup> LoadFacultyIdByNameAsync(CancellationToken cancellationToken)
+    private sealed record ImportFacultyLookup(
+        IReadOnlyDictionary<int, string> NamesById,
+        NameLookup Names,
+        IReadOnlyDictionary<string, int> AlternateNames)
     {
-        var faculties = await db.Faculties
-            .Select(x => new { x.FacultyId, x.FacultyName })
+        public bool TryResolve(string value, out int id) =>
+            int.TryParse(value, out id)
+                ? NamesById.ContainsKey(id)
+                : Names.TryGet(value, out id) || AlternateNames.TryGetValue(NormalizeImportAlias(value), out id);
+    }
+
+    private async Task<ImportFacultyLookup> LoadImportFacultiesAsync(CancellationToken cancellationToken)
+    {
+        var namesById = await db.Faculties.ToDictionaryAsync(x => x.FacultyId, x => x.FacultyName, cancellationToken);
+        var aliases = await db.FacultyImportAliases
+            .Select(x => new { x.FacultyId, x.Alias })
             .ToListAsync(cancellationToken);
 
         var map = new NameLookup();
-        foreach (var faculty in faculties)
+        var alternateNames = new List<(string Key, int Id)>();
+        foreach (var (id, name) in namesById)
         {
-            map.Add(faculty.FacultyName, faculty.FacultyId);
+            map.Add(name, id);
+            var normalized = CourseSectionImportRules.NormalizeText(name)!;
+            alternateNames.Add((NormalizeImportAlias(normalized), id));
+            var key = NormalizeLooseKey(normalized);
+            if (key.StartsWith("khoa ", StringComparison.Ordinal) || key.StartsWith("vien ", StringComparison.Ordinal))
+                alternateNames.Add((NormalizeImportAlias(key[5..]), id));
         }
-        return map;
+
+        foreach (var alias in aliases.Where(alias => namesById.ContainsKey(alias.FacultyId)))
+            alternateNames.Add((NormalizeImportAlias(alias.Alias), alias.FacultyId));
+
+        var uniqueAlternates = alternateNames
+            .Where(item => item.Key.Length > 0)
+            .Distinct()
+            .GroupBy(item => item.Key)
+            .Where(group => group.Count() == 1)
+            .ToDictionary(group => group.Key, group => group.Single().Id);
+        return new ImportFacultyLookup(namesById, map, uniqueAlternates);
     }
 }

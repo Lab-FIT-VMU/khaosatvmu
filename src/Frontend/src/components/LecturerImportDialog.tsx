@@ -194,9 +194,8 @@ export function LecturerImportDialog({
           <FileSpreadsheet aria-hidden="true" />
           <p>
             Hàng đầu tiên cần có cột <strong>Họ và tên</strong> và <strong>Email</strong>;
-            mỗi dòng phải điền đủ hai cột này. Các cột Số điện thoại, Tên
-            khoa viện, Tên bộ môn, Chức vụ là tùy chọn; tên khoa viện, bộ môn và chức vụ được tra
-            ngược ra id. Dòng nào bỏ trống cột <strong>Chức vụ</strong> sẽ mặc định là{' '}
+            mỗi dòng phải điền đủ hai cột này. Nhập mã bộ môn ngay trong cột <strong>Tên bộ môn</strong>{' '}
+            để hệ thống lấy khoa / viện từ danh mục. Dòng bỏ trống cột <strong>Chức vụ</strong> sẽ mặc định là{' '}
             <strong>{defaultPositionName}</strong>.
             {' '}Email của giảng viên đã xóa sẽ tự khôi phục giảng viên và tài khoản cũ,
             giữ lịch sử và cập nhật thông tin theo file.

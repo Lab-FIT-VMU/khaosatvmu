@@ -1250,6 +1250,10 @@ public interface ISurveyService
         string linkToken,
         CancellationToken cancellationToken = default);
 
+    Task<SurveyOperationResult<bool>> CanStartPublicSurveyAsync(
+        string linkToken,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Nhận bài làm ẩn danh của sinh viên và tính điểm trung bình.</summary>
     Task<SurveyOperationResult<SubmitSurveyResponseDto>> SubmitSurveyResponseAsync(
         string linkToken,

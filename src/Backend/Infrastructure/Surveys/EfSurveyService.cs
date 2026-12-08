@@ -1658,17 +1658,19 @@ public sealed partial class EfSurveyService(
 
         var cacheKey = $"survey:public:{token}";
         PublicSurveyDto? cached;
-        var cacheHit = publicContentCache is not null
-            ? publicContentCache.TryGetValue(cacheKey, out cached)
-            : cache.TryGetValue(cacheKey, out cached);
-        if (!cacheHit)
+        var cacheFallback = false;
+        if (publicContentCache is not null)
+        {
+            cached = await publicContentCache.GetOrLoadAsync(cacheKey, LoadContentAsync, cancellationToken);
+        }
+        else if (!cache.TryGetValue(cacheKey, out cached))
         {
             cached = await LoadContentAsync();
+            cacheFallback = true;
         }
 
         async Task<PublicSurveyDto?> LoadContentAsync()
         {
-
             var sectionSurvey = await db.CourseSectionSurveys
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.LinkToken == token, cancellationToken);
@@ -1777,7 +1779,98 @@ public sealed partial class EfSurveyService(
 
         // Cache chỉ giữ nội dung phiếu. Trạng thái, lịch và sĩ số luôn đọc sống,
         // kể cả khi request được phục vụ bởi một instance khác với instance vừa sửa/xóa.
-        var live = await (
+        var live = await ReadPublicSurveyStateAsync(token, cancellationToken);
+        if (live is null)
+        {
+            RemovePublicContent(token);
+            return Failed<PublicSurveyDto>(SurveyErrorCodes.LinkNotFound);
+        }
+        if (cacheFallback)
+        {
+            cache.Set(cacheKey, cached, TimeSpan.FromMinutes(15));
+        }
+        cached = cached with
+        {
+            TemplateName = live.TemplateName ?? cached.TemplateName,
+            StartTime = live.OpensAt,
+            EndTime = live.ClosesAt,
+        };
+
+        if (live.GetError(DateTime.UtcNow) is { } error)
+        {
+            return Blocked(error, cached);
+        }
+
+        // Keep editable questions and options live, including changes made by other API instances.
+        // A scale has at most five options, so loading both collections in one round trip is bounded.
+        var definition = await (
+            from template in db.SurveyTemplates.IgnoreQueryFilters().AsNoTracking()
+            join scale in db.AnswerScales.IgnoreQueryFilters().AsNoTracking()
+                on template.AnswerScaleId equals scale.AnswerScaleId into scales
+            from scale in scales.DefaultIfEmpty()
+            where template.SurveyTemplateId == live.SurveyTemplateId
+            select new
+            {
+                Scale = scale,
+                Options = db.AnswerScaleOptions.AsNoTracking()
+                    .Where(option => option.AnswerScaleId == template.AnswerScaleId)
+                    .OrderBy(option => option.Value).ToList(),
+                Items = (
+                    from section in db.SurveyQuestionSections.AsNoTracking()
+                    join question in db.SurveyQuestions.AsNoTracking() on section.SectionId equals question.SectionId
+                    where section.SurveyTemplateId == template.SurveyTemplateId
+                    orderby question.QuestionId
+                    select new { question.QuestionId, question.QuestionText, section.SectionId, section.SectionName })
+                    .ToList(),
+            })
+            .AsSingleQuery()
+            .FirstOrDefaultAsync(cancellationToken);
+        var items = definition?.Items ?? [];
+        return Succeeded(cached with
+        {
+            IsOpen = true,
+            AnswerScale = definition?.Scale is { } publicScale ? ToDto(publicScale, definition.Options) : null,
+            Sections = items.Select(x => new PublicSurveySectionDto(x.SectionId, x.SectionName)).Distinct().ToList(),
+            Questions = items.Select(x => new PublicSurveyQuestionDto(x.QuestionId, x.QuestionText, x.SectionId)).ToList(),
+        });
+    }
+
+    private sealed record PublicSurveyState(
+        DateTime StartTime, DateTime EndTime, int SurveyTemplateId, string? TemplateName,
+        DateTime CampaignStartTime, DateTime CampaignEndTime, int ClassSize, int Submitted)
+    {
+        public DateTime OpensAt => StartTime > CampaignStartTime ? StartTime : CampaignStartTime;
+        public DateTime ClosesAt => EndTime < CampaignEndTime ? EndTime : CampaignEndTime;
+
+        public string? GetError(DateTime utcNow)
+        {
+            if (utcNow < OpensAt) return SurveyErrorCodes.LinkNotStarted;
+            if (utcNow > ClosesAt) return SurveyErrorCodes.LinkExpired;
+            // Phiếu bị lọc vẫn chiếm suất. Bộ lọc EF loại phiếu đã huỷ ra khỏi phép đếm.
+            if (ClassSize > 0 && Submitted >= ClassSize) return SurveyErrorCodes.ClassFull;
+            return null;
+        }
+    }
+
+    public async Task<SurveyOperationResult<bool>> CanStartPublicSurveyAsync(
+        string linkToken,
+        CancellationToken cancellationToken = default)
+    {
+        var token = linkToken?.Trim() ?? string.Empty;
+        if (!Guid.TryParseExact(token, "N", out _))
+            return Failed<bool>(SurveyErrorCodes.LinkNotFound);
+
+        var live = await ReadPublicSurveyStateAsync(token, cancellationToken);
+        if (live is null)
+            return Failed<bool>(SurveyErrorCodes.LinkNotFound);
+
+        return live.GetError(DateTime.UtcNow) is { } error
+            ? Failed<bool>(error)
+            : Succeeded(true);
+    }
+
+    private Task<PublicSurveyState?> ReadPublicSurveyStateAsync(string token, CancellationToken cancellationToken) =>
+        (
             from link in db.CourseSectionSurveys.AsNoTracking()
             join survey in db.SemesterSurveys.AsNoTracking()
                 on link.SemesterSurveyId equals survey.SemesterSurveyId
@@ -1788,85 +1881,19 @@ public sealed partial class EfSurveyService(
                 && (survey.SurveyType != SurveyTypes.Course || db.CourseSections.Any(section =>
                     section.CourseSectionId == link.CourseSectionId && section.SemesterId == survey.SemesterId
                     && db.Courses.Any(course => course.CourseId == section.CourseId)))
-            select new
-            {
+            select new PublicSurveyState(
                 link.StartTime,
                 link.EndTime,
                 survey.SurveyTemplateId,
-                TemplateName = db.SurveyTemplates.Where(x => x.SurveyTemplateId == survey.SurveyTemplateId)
+                db.SurveyTemplates.Where(x => x.SurveyTemplateId == survey.SurveyTemplateId)
                     .Select(x => x.TemplateName).FirstOrDefault(),
-                CampaignStartTime = survey.StartTime,
-                CampaignEndTime = survey.EndTime,
-                ClassSize = link.TargetCount ?? db.CourseSections
+                survey.StartTime,
+                survey.EndTime,
+                link.TargetCount ?? db.CourseSections
                     .Where(section => section.CourseSectionId == link.CourseSectionId)
                     .Select(section => section.ClassSize).FirstOrDefault(),
-                Submitted = db.SurveyResponses.Count(response =>
-                    response.CourseSectionSurveyId == link.CourseSectionSurveyId),
-            }).FirstOrDefaultAsync(cancellationToken);
-        if (live is null)
-        {
-            RemovePublicContent(token);
-            return Failed<PublicSurveyDto>(SurveyErrorCodes.LinkNotFound);
-        }
-        // Chỉ giữ nội dung của link tồn tại và có đủ phụ thuộc đang hoạt động.
-        // Cache miss (kể cả token đúng định dạng nhưng không có thật) không tạo entry.
-        if (!cacheHit)
-        {
-            if (publicContentCache is not null) publicContentCache.Set(cacheKey, cached);
-            else cache.Set(cacheKey, cached, TimeSpan.FromMinutes(15));
-        }
-        cached = cached with
-        {
-            TemplateName = live.TemplateName ?? cached.TemplateName,
-            StartTime = live.StartTime > live.CampaignStartTime ? live.StartTime : live.CampaignStartTime,
-            EndTime = live.EndTime < live.CampaignEndTime ? live.EndTime : live.CampaignEndTime,
-        };
-
-        // Ngoài khung giờ thì coi như không có link: chặn ngay ở đây nên phiếu
-        // không mở ra được nữa, và bộ câu hỏi cũng không lọt ra ngoài.
-        var now = DateTime.UtcNow;
-        // Tách hai đầu của khung giờ: "chưa mở" và "đã hết hạn" là hai chuyện khác
-        // nhau với người vào link, gộp chung một mã thì thông báo phải nói nước đôi.
-        if (now < cached.StartTime)
-        {
-            return Blocked(SurveyErrorCodes.LinkNotStarted, cached);
-        }
-
-        if (now > cached.EndTime)
-        {
-            return Blocked(SurveyErrorCodes.LinkExpired, cached);
-        }
-
-        // Chặn theo sĩ số. KHÔNG đưa vào DTO đang cache 15 phút: số phiếu đổi liên
-        // tục, cache lại thì lớp đã đủ vẫn mở thêm được cả một khắc đồng hồ.
-        //
-        // Đếm mọi lượt nộp chưa bị huỷ, kể cả phiếu bị bộ lọc nhiễu loại — một người
-        // đã nộp là đã dùng một suất, không cho làm lại. Huỷ phiếu của lớp thì suất
-        // được trả lại vì bộ lọc IsDeleted của EF loại chúng khỏi phép đếm.
-        //
-        // Sĩ số: lớp học phần đọc sĩ số lớp. CTĐT và khảo sát giảng viên không có sĩ số nên
-        // ClassSize ra 0 và không bao giờ bị chặn.
-        if (live.ClassSize > 0 && live.Submitted >= live.ClassSize)
-        {
-            return Blocked(SurveyErrorCodes.ClassFull, cached);
-        }
-
-        // Read the editable definition from the database on every instance.
-        var items = await (
-            from section in db.SurveyQuestionSections.AsNoTracking()
-            join question in db.SurveyQuestions.AsNoTracking() on section.SectionId equals question.SectionId
-            where section.SurveyTemplateId == live.SurveyTemplateId
-            orderby question.QuestionId
-            select new { question.QuestionId, question.QuestionText, section.SectionId, section.SectionName })
-            .ToListAsync(cancellationToken);
-        return Succeeded(cached with
-        {
-            IsOpen = true,
-            AnswerScale = await ScaleOfTemplateAsync(live.SurveyTemplateId, cancellationToken),
-            Sections = items.Select(x => new PublicSurveySectionDto(x.SectionId, x.SectionName)).Distinct().ToList(),
-            Questions = items.Select(x => new PublicSurveyQuestionDto(x.QuestionId, x.QuestionText, x.SectionId)).ToList(),
-        });
-    }
+                db.SurveyResponses.Count(response =>
+                    response.CourseSectionSurveyId == link.CourseSectionSurveyId))).FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
     /// Phiếu bị chặn: chưa tới giờ mở, đã hết hạn, hoặc lớp đã thu đủ phiếu. Kết quả là
@@ -1893,7 +1920,8 @@ public sealed partial class EfSurveyService(
         CancellationToken cancellationToken = default)
     {
         var token = linkToken?.Trim() ?? string.Empty;
-        if (token.Length == 0) return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotFound);
+        if (!Guid.TryParseExact(token, "N", out _))
+            return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotFound);
 
         await using var transaction = db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken)
@@ -1910,12 +1938,6 @@ public sealed partial class EfSurveyService(
             """).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         if (campaign is null) return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotFound);
 
-        // A waiting submission counts responses only AFTER the preceding submission commits.
-        var sectionSurvey = await db.CourseSectionSurveys.FromSqlInterpolated($"""
-            SELECT * FROM "CourseSectionSurveys" WHERE "LinkToken" = {token} FOR UPDATE
-            """).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
-        if (sectionSurvey is null) return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotFound);
-
         // The template editor takes UPDATE on this row before checking for answers.
         // Keep its definition stable through validation and committing this response.
         var template = await db.SurveyTemplates.FromSqlInterpolated($"""
@@ -1930,31 +1952,13 @@ public sealed partial class EfSurveyService(
             """).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         if (currentScale is null) return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.AnswerValueInvalid);
 
-        var publicSurveyResult = await GetPublicSurveyAsync(token, cancellationToken);
-        if (!publicSurveyResult.Succeeded || publicSurveyResult.Value is not { } publicSurvey)
-        {
-            return Failed<SubmitSurveyResponseDto>(publicSurveyResult.ErrorCode ?? SurveyErrorCodes.LinkNotFound);
-        }
-
-        if (!publicSurvey.IsOpen)
-        {
-            return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotOpen);
-        }
-
-        // Cả bộ dùng một thang; không đọc được thang thì không kiểm được câu nào.
-        if (publicSurvey.AnswerScale is not { } scale)
-        {
-            return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.AnswerValueInvalid);
-        }
-
-        var questionIds = publicSurvey.Questions.Select(x => x.QuestionId).ToHashSet();
-
-        // Mức bắt buộc của câu bẫy không nằm trong DTO công khai — để lộ ra thì
-        // sinh viên biết luôn câu nào là bẫy — nên phải tra thẳng từ cơ sở dữ liệu.
-        var attentionCheckByQuestion = await db.SurveyQuestions
+        var questionValues = await QuestionsOfTemplate(template.SurveyTemplateId)
             .AsNoTracking()
-            .Where(x => questionIds.Contains(x.QuestionId) && x.AttentionCheckValue != null)
-            .ToDictionaryAsync(x => x.QuestionId, x => x.AttentionCheckValue!.Value, cancellationToken);
+            .ToDictionaryAsync(x => x.QuestionId, x => x.AttentionCheckValue, cancellationToken);
+        var allowedValues = await db.AnswerScaleOptions.AsNoTracking()
+            .Where(option => option.AnswerScaleId == currentScale.AnswerScaleId)
+            .Select(option => option.Value)
+            .ToListAsync(cancellationToken);
 
         var answers = (command.Answers ?? [])
             .GroupBy(x => x.QuestionId)
@@ -1962,12 +1966,12 @@ public sealed partial class EfSurveyService(
             .Select(x => new SubmitSurveyAnswerCommand(x.QuestionId, x.AnswerValue?.Trim() ?? string.Empty))
             .ToList();
 
-        if (questionIds.Count == 0
-            || answers.Count != questionIds.Count
-            || answers.Any(answer => !questionIds.Contains(answer.QuestionId))
+        if (questionValues.Count == 0
+            || answers.Count != questionValues.Count
+            || answers.Any(answer => !questionValues.ContainsKey(answer.QuestionId))
             || answers.Any(answer => answer.AnswerValue.Length == 0))
         {
-            return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.AnswersIncomplete);
+            return await InvalidSubmissionAsync(SurveyErrorCodes.AnswersIncomplete);
         }
 
         // Mỗi câu phải gửi lên một mức có thật của thang.
@@ -1976,14 +1980,14 @@ public sealed partial class EfSurveyService(
         foreach (var answer in answers)
         {
             if (!int.TryParse(answer.AnswerValue, out var selectedValue)
-                || scale.Options.All(option => option.Value != selectedValue))
+                || !allowedValues.Contains(selectedValue))
             {
-                return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.AnswerValueInvalid);
+                return await InvalidSubmissionAsync(SurveyErrorCodes.AnswerValueInvalid);
             }
 
             storedAnswers.Add(new(answer.QuestionId, selectedValue.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             // Câu bẫy vẫn phải là một mức hợp lệ nhưng không vào điểm trung bình.
-            if (attentionCheckByQuestion.ContainsKey(answer.QuestionId)) continue;
+            if (questionValues[answer.QuestionId].HasValue) continue;
 
             scoredValues.Add(selectedValue);
         }
@@ -1991,22 +1995,31 @@ public sealed partial class EfSurveyService(
         var comments = command.AdditionalComments?.Trim();
         if (comments is { Length: > MaximumCommentLength })
         {
-            return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.CommentsTooLong);
+            return await InvalidSubmissionAsync(SurveyErrorCodes.CommentsTooLong);
         }
 
         // Lọc phiếu làm ẩu. Phiếu bị lọc vẫn được nhận và vẫn là một lượt nộp,
         // chỉ không tham gia vào điểm trung bình của lớp.
-        var filterQuestions = publicSurvey.Questions
-            .Select(question => new FilterQuestion(
-                question.QuestionId,
-                attentionCheckByQuestion.TryGetValue(question.QuestionId, out var required)
-                    ? required
-                    : null))
+        var filterQuestions = questionValues
+            .Select(question => new FilterQuestion(question.Key, question.Value))
             .ToList();
         var filterAnswers = storedAnswers
             .Select(answer => new FilterAnswer(answer.QuestionId, answer.AnswerValue))
             .ToList();
         var filterResult = ResponseFilter.Evaluate(filterQuestions, filterAnswers, command.ElapsedSeconds);
+
+        // Chỉ giữ khóa độc quyền trong bước kiểm lại số suất và ghi phiếu.
+        // Các yêu cầu cùng link có thể đọc và kiểm bộ câu hỏi đồng thời.
+        // A waiting submission counts responses only AFTER the preceding submission commits.
+        var sectionSurvey = await db.CourseSectionSurveys.FromSqlInterpolated($"""
+            SELECT * FROM "CourseSectionSurveys" WHERE "LinkToken" = {token} FOR UPDATE
+            """).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        if (sectionSurvey is null) return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotFound);
+
+        var live = await ReadPublicSurveyStateAsync(token, cancellationToken);
+        if (live is null) return Failed<SubmitSurveyResponseDto>(SurveyErrorCodes.LinkNotFound);
+        if (live.GetError(DateTime.UtcNow) is { } liveError)
+            return Failed<SubmitSurveyResponseDto>(liveError);
 
         var now = DateTime.UtcNow;
         var response = new SurveyResponse
@@ -2031,6 +2044,14 @@ public sealed partial class EfSurveyService(
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
 
         return Succeeded(new SubmitSurveyResponseDto(response.ResponseId, response.Score, response.SubmittedAt));
+
+        async Task<SurveyOperationResult<SubmitSurveyResponseDto>> InvalidSubmissionAsync(string validationError)
+        {
+            var state = await ReadPublicSurveyStateAsync(token, cancellationToken);
+            return Failed<SubmitSurveyResponseDto>(state is null
+                ? SurveyErrorCodes.LinkNotFound
+                : state.GetError(DateTime.UtcNow) ?? validationError);
+        }
     }
 
     // ------------------------------------------------------------------ Helpers

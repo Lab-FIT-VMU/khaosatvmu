@@ -1,6 +1,6 @@
 # ⚓ VMU Survey System (khaosatvmu)
 
-![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4?style=for-the-badge&logo=dotnet)
+![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet)
 ![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=for-the-badge&logo=postgresql)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker)
@@ -57,7 +57,7 @@ Dự án tuân thủ nghiêm ngặt **Triết lý thiết kế Maritime**:
 
 | Phân vùng | Công nghệ / Thư viện | Mô tả |
 | :--- | :--- | :--- |
-| **Backend** | .NET 9 / C# | ASP.NET Core Web API (Clean Architecture) |
+| **Backend** | .NET 10 / C# | ASP.NET Core Web API (Clean Architecture) |
 | **ORM & DB** | EF Core 9, PostgreSQL 15 | Quản trị dữ liệu quan hệ, Fluent API Configuration |
 | **Frontend** | React 18, Vite, TypeScript | Giao diện Single Page Application (SPA) |
 | **Styling** | Maritime Custom CSS | Hệ thống Style Navy sắc nét, vuông cạnh |
@@ -74,7 +74,7 @@ flowchart TD
         UI["Maritime UI Dashboard\n(Tree View, Survey Management)"]
     end
 
-    subgraph Backend["Backend Layer (.NET 9 Clean Architecture)"]
+    subgraph Backend["Backend Layer (.NET 10 Clean Architecture)"]
         API["API Presentation Layer\n(Controllers & Endpoints)"]
         App["Application Layer\n(Services, Interfaces, DTOs)"]
         Domain["Domain Layer\n(Entities, Enums, Value Objects)"]
@@ -134,7 +134,7 @@ khaosatvmu/
 
 ### Yêu cầu hệ thống
 - **Docker Desktop** (bản 20+ trở lên)
-- **.NET 9.0 SDK** (cho phát triển local backend)
+- **.NET 10 SDK** (cho phát triển local backend)
 - **Node.js 18+** & **npm** (cho phát triển local frontend)
 
 ---
@@ -211,7 +211,7 @@ khaosatvmu/
 
 ### 2. Khởi chạy môi trường Local Development
 
-#### **A. Chạy Backend (.NET 9 Web API)**
+#### **A. Chạy Backend (.NET 10 Web API)**
 ```bash
 # Di chuyển vào thư mục dự án API
 cd src/Backend/API

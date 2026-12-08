@@ -15,11 +15,13 @@ WORKDIR /usr/share/nginx/html
 RUN rm -rf ./*
 
 COPY --from=builder /app/dist .
-COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
+ENV PUBLIC_FRONTEND_URL=http://localhost:8080
+COPY deploy/nginx/default.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost/healthz || exit 1
+  CMD authority="${PUBLIC_FRONTEND_URL#*://}"; \
+      wget --quiet --tries=1 --spider --header="Host: ${authority%%/*}" http://127.0.0.1/healthz
 
 CMD ["nginx", "-g", "daemon off;"]

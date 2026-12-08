@@ -30,12 +30,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.Net;
 using System.Threading.RateLimiting;
 
 LocalEnvironmentFile.LoadNearest();
-
-// High-Concurrency ThreadPool Warmup for 1,000+ Concurrent Requests
-ThreadPool.SetMinThreads(300, 300);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -73,6 +71,8 @@ builder.Services.AddCors(options =>
 // High-Throughput Rate Limiter for 1000+ Concurrent Students
 builder.Services.AddRateLimiter(options =>
 {
+    var submissionsPerMinute = builder.Configuration.GetValue("PublicSurvey:SubmissionsPerMinutePerIp", 120);
+    var startsPerMinute = builder.Configuration.GetValue("PublicSurvey:StartsPerMinutePerIp", 300);
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddConcurrencyLimiter("PublicSurveyConcurrency", limiterOptions =>
     {
@@ -85,7 +85,7 @@ builder.Services.AddRateLimiter(options =>
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
+                PermitLimit = submissionsPerMinute,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
@@ -97,7 +97,7 @@ builder.Services.AddRateLimiter(options =>
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 30,
+                PermitLimit = startsPerMinute,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
@@ -107,8 +107,23 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    if (!builder.Configuration.GetValue("ForwardedHeaders:UseLoopbackProxy", builder.Environment.IsDevelopment()))
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+    var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+    foreach (var proxy in knownProxies)
+        options.KnownProxies.Add(IPAddress.Parse(proxy));
+
+    options.ForwardLimit = Math.Max(1, knownProxies.Length);
+    if (builder.Configuration["ForwardedHeaders:TrustedEdgeIp"] is { Length: > 0 } edge)
+    {
+        options.KnownProxies.Add(IPAddress.Parse(edge));
+        options.ForwardLimit++;
+    }
+    if (options.KnownProxies.Count == 0 && options.KnownIPNetworks.Count == 0)
+        options.ForwardedHeaders = ForwardedHeaders.None;
 });
 
 builder.Services.AddApplicationAuthentication(builder.Configuration, builder.Environment);

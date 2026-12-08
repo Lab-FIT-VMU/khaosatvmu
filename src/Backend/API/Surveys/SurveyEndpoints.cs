@@ -519,16 +519,10 @@ public static class SurveyEndpoints
             CancellationToken cancellationToken) =>
         {
             // Vẫn phải kiểm link có thật và còn mở, tránh phát vé cho link rác.
-            var survey = await service.GetPublicSurveyAsync(linkToken, cancellationToken);
-            if (!survey.Succeeded || survey.Value is not { } value)
+            var start = await service.CanStartPublicSurveyAsync(linkToken, cancellationToken);
+            if (!start.Succeeded)
             {
-                return ToResult(survey);
-            }
-            if (!value.IsOpen)
-            {
-                return Results.Json(
-                    new { errorCode = SurveyErrorCodes.LinkNotOpen },
-                    statusCode: StatusCodes.Status409Conflict);
+                return ToResult(start);
             }
 
             return Results.Ok(new StartSurveyResponse(ticket.Issue(linkToken, DateTime.UtcNow)));

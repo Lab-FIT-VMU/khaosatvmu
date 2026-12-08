@@ -37,6 +37,6 @@ VOLUME /data
 EXPOSE 8770
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8770/api/trang-thai', timeout=4)"
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8770/healthz', timeout=4)"
 
 ENTRYPOINT ["sh", "-c", "mkdir -p /data/kho /data/web_data && exec python -X utf8 chay.py --khong-mo"]

@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY ["SentimentWorker/SentimentWorker.csproj", "SentimentWorker/"]
@@ -12,7 +12,7 @@ RUN dotnet publish "SentimentWorker/SentimentWorker.csproj" -c Release -o /app/p
 
 # Ảnh aspnet chứ không phải runtime: Infrastructure dùng IHttpContextAccessor và
 # IHostEnvironment nên hợp ngữ cảnh phải là ASP.NET Core.
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 

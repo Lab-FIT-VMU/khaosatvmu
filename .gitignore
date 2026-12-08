@@ -96,6 +96,9 @@ pgadmin-servers.json
 
 # Local source/import workbooks can contain student or lecturer data.
 dulieu/
+/project-audit/project-audit/kho/
+/project-audit/**/__pycache__/
+/project-audit/**/~$*.docx
 
 # ==========================================
 # 5. Docker & Orchestration
@@ -166,6 +169,7 @@ ml/**/*.pyc
 src/GradeAnalysisWorker/**/__pycache__/
 src/GradeAnalysisWorker/**/*.pyc
 src/GradeAnalysisWorker/.venv/
+src/AuditGradeModule/**/__pycache__/
 
 
 # Ảnh của phiếu khảo sát do quản trị tải lên: dữ liệu vận hành, không phải mã nguồn.

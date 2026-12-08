@@ -1,0 +1,52 @@
+# Phát hành lên VPS
+
+Push hoặc mở PR vào `master` chạy kiểm tra build. Phát hành do người vận hành chạy thủ công từ
+workflow **Deploy** trên `master`, với environment `production`. Workflow lấy đúng SHA đã qua
+kiểm tra. VPS cần Bash, Git, Docker Compose hỗ trợ `up --wait`, Python 3 và `flock`. Cấu hình
+`.env` và `docker-compose.override.yml` tại VPS được giữ lại.
+Nếu dùng `FRONTEND_PROXY_SUBNET` ngoài subnet mặc định, đặt `FRONTEND_PROXY_API_IP` và
+`FRONTEND_PROXY_IP` thành hai địa chỉ khác nhau trong subnet đó. IP frontend được API tin cậy để
+đọc header chuyển tiếp. IP riêng của API tránh Docker cấp nhầm IP đó khi khởi động cùng lúc.
+
+## Kiểm tra trước khi phát hành
+
+- Thử đăng nhập Google trên tên miền HTTPS của môi trường đích. Xác nhận callback về đúng tên
+  miền và tài khoản có thể mở trang theo vai trò.
+- Dùng đợt khảo sát thử trên staging để chạy [load test](../scripts/load_test_survey.py).
+  Script nộp phiếu và tạo dữ liệu. Ghi số lượt gửi thành công, p95, 5xx, RAM và số kết nối
+  PostgreSQL ở tải dự kiến. Kiểm tra cả lượt mở dồn và lượt gửi rải như lịch khảo sát.
+- Xác nhận bản sao lưu PostgreSQL có thể nạp vào một PostgreSQL cách ly. Giữ bản sao riêng của
+  hai volume `survey_form_assets`, `audit_grade_data` và khóa mã hóa điểm theo quy trình vận hành.
+  Lịch phát hành nên tránh lúc worker đang tính một lượt.
+
+## Cách workflow cập nhật
+
+Script giữ lại image đang chạy của API, frontend và audit, cùng image của các worker nếu đã có.
+Nó build lần lượt cả năm image, ghi dump PostgreSQL định dạng custom và kiểm tra mục lục dump
+trước khi thay container. API tự áp dụng migration. Compose chờ health check qua nginx và audit
+trước khi chuyển tag mặc định sang bản mới. Thư mục được in trong log với nhãn `Release files`,
+mặc định nằm dưới `~/.local/state/khaosatvmu/releases`, chỉ dành cho tài khoản triển khai.
+
+Worker sentiment theo timer dùng image mới ở lượt kế tiếp. Nếu VPS đang chạy grade worker hoặc
+sentiment daemon thường trực, đợi lượt hiện tại xong rồi khởi động lại unit đang dùng và kiểm tra
+journal. Chỉ dùng unit đã được cấu hình trên VPS.
+
+```bash
+sudo systemctl try-restart khaosatvmu-grade-analysis.service
+sudo systemctl try-restart khaosatvmu-sentiment-daemon.service
+```
+
+## Quay lui
+
+Nếu health check thất bại, workflow dừng và giữ lại thư mục phát hành cùng các image cũ. Với
+migration tương thích với phiên bản ứng dụng trước, có thể quay lui ứng dụng từ chính thư mục repo
+trên VPS.
+
+```bash
+bash deploy/release.sh rollback-app /duong-dan/thu-muc-phat-hanh
+```
+
+Lệnh đưa API, frontend và audit về image cũ, đợi health check rồi khôi phục tag của worker và
+checkout commit trước phát hành. PostgreSQL tiếp tục dùng dữ liệu hiện tại. Lặp lại bước khởi động
+lại worker thường trực khi đã rảnh. Nếu schema cần khôi phục, trước hết nạp `postgres.dump` vào
+CSDL cách ly và đối chiếu dữ liệu phát sinh kể từ thời điểm dump trước khi chọn phương án phục hồi.

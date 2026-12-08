@@ -6,5 +6,6 @@
 .env
 *.log
 dulieu/
+project-audit/
 artifacts/verify-api/
 artifacts/verify-tests/

@@ -233,7 +233,7 @@ public sealed record ImportMajorRowCommand(
     string? FacultyName);
 
 /// <summary>
-/// Một dòng giảng viên trong tệp Excel. Khoa viện, bộ môn và chức vụ đi vào theo TÊN.
+/// Một dòng giảng viên trong tệp Excel. Khoa viện và bộ môn nhận tên hoặc mã.
 /// PositionName bỏ trống thì dùng <see cref="CatalogDefaults.PositionName"/>.
 /// </summary>
 public sealed record ImportLecturerRowCommand(
@@ -499,6 +499,7 @@ public static class CatalogErrorCodes
     public const string FacultyInUse = "CATALOG_FACULTY_IN_USE";
 
     public const string DepartmentNotFound = "CATALOG_DEPARTMENT_NOT_FOUND";
+    public const string DepartmentFacultyMismatch = "CATALOG_DEPARTMENT_FACULTY_MISMATCH";
     public const string DepartmentNameRequired = "CATALOG_DEPARTMENT_NAME_REQUIRED";
     public const string DepartmentIdRequired = "CATALOG_DEPARTMENT_ID_REQUIRED";
     public const string DepartmentIdExists = "CATALOG_DEPARTMENT_ID_EXISTS";
