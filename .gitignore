@@ -184,3 +184,6 @@ models/
 # Báo cáo bài tập lớn sinh cục bộ (Word/PDF và tài nguyên đi kèm).
 baitaplon/
 /artifacts/*.tar.gz
+
+# Graduation workbooks containing identifiable student data.
+/tests/UnitTests/TestData/danh-sach-tot-nghiep-25-26-dot-5.xlsx
