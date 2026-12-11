@@ -1246,11 +1246,6 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
             var lecturerFullName = row.LecturerFullName?.Trim() ?? string.Empty;
             var lecturerEmail = row.LecturerEmail?.Trim() ?? string.Empty;
-            if (lecturerEmail.Length > 0 && !IsValidLecturerEmail(lecturerEmail))
-            {
-                itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.LecturerEmailInvalid);
-                continue;
-            }
             if (lecturerFullName.Length > 200)
             {
                 itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.LecturerNameTooLong);
@@ -2501,7 +2496,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         DepartmentCode = CourseSectionImportRules.NormalizeText(row.DepartmentCode),
         FacultyName = CourseSectionImportRules.NormalizeText(row.FacultyName),
         LecturerFullName = CourseSectionImportRules.NormalizeText(row.LecturerFullName),
-        LecturerEmail = CourseSectionImportRules.NormalizeText(row.LecturerEmail),
+        LecturerEmail = CourseSectionImportRules.NormalizeText(row.LecturerEmail) is { Length: > 0 } email
+            && IsValidLecturerEmail(email) ? email : null,
     };
 
     private static (int? DepartmentId, string? ErrorCode) ResolveImportDepartment(

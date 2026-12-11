@@ -269,8 +269,9 @@ export function CourseSectionImportDialog({
           <p>
             Hàng đầu tiên cần có cột <strong>Mã HP</strong> và <strong>Nhóm</strong>. Học phần chưa
             có trong danh mục sẽ được <strong>tạo tự động</strong> từ cột Học phần và TCHT. Giảng
-            viên tra theo <strong>Email</strong>: chưa có thì tạo mới với chức vụ Giảng viên, bỏ
-            trống email thì lớp vẫn được tạo nhưng để trống mã giảng viên. Bộ môn tra theo{' '}
+            viên được tra theo <strong>Email</strong>. Email hợp lệ chưa có trong danh mục sẽ tạo
+            giảng viên mới. Nếu email trống hoặc sai định dạng, lớp vẫn được tạo với giảng viên
+            chưa xác định. Bộ môn tra theo{' '}
             <strong>Mã BM</strong> trong sheet Danh mục bộ môn của file mẫu. Nếu bỏ trống mã,
             dùng đúng tên bộ môn trong danh mục. Nếu <strong>Mã BM</strong> đã được gắn khoa / viện
             trong danh mục, hệ thống tự lấy khoa / viện và có thể để trống cột <strong>Khoa</strong>.
@@ -583,7 +584,7 @@ export function CourseSectionImportDialog({
                     )}
                     {unidentifiedLecturers.length > 0 && (
                       <span className="admin-import-invalid">
-                        {unidentifiedLecturers.length} dòng thiếu email, thuộc {unidentifiedDepartmentCount} bộ môn: nếu xác nhận, lớp vẫn được lưu nhưng chưa gắn giảng viên.
+                        {unidentifiedLecturers.length} dòng thiếu email hoặc email sai định dạng, thuộc {unidentifiedDepartmentCount} bộ môn. Sau khi xác nhận, lớp vẫn được lưu nhưng chưa gắn giảng viên.
                       </span>
                     )}
                     {preview.result.createdCount === 0 && <span role="alert">Không có dòng hợp lệ để lưu. Hãy sửa file và kiểm tra lại.</span>}
@@ -603,14 +604,14 @@ export function CourseSectionImportDialog({
                   { key: 'all', label: `Tất cả (${rows.length})`, matches: () => true },
                   { key: 'valid', label: `Hợp lệ (${preview?.result.createdCount ?? 0})`, matches: row => !failedByRow.has(row.rowNumber) },
                   { key: 'invalid', label: `Bị từ chối (${failedItems.length})`, matches: row => failedByRow.has(row.rowNumber) },
-                  { key: 'missingEmail', label: `Thiếu email (${unidentifiedLecturers.length})`, matches: row => unidentifiedRowNumbers.has(row.rowNumber) },
+                  { key: 'missingEmail', label: `Thiếu hoặc sai email (${unidentifiedLecturers.length})`, matches: row => unidentifiedRowNumbers.has(row.rowNumber) },
                 ]}
                 rowStatus={row => {
                   const failed = failedByRow.get(row.rowNumber);
                   return failed ? <span className="admin-import-invalid">{reasonOf(failed)}</span>
-                    : unidentifiedRowNumbers.has(row.rowNumber) ? 'Hợp lệ · chưa gắn giảng viên (thiếu email)' : 'Hợp lệ';
+                    : unidentifiedRowNumbers.has(row.rowNumber) ? 'Hợp lệ · chưa gắn giảng viên' : 'Hợp lệ';
                 }}
-                description="Học phần chưa có sẽ được tạo mới. Email giảng viên chưa có sẽ tạo hồ sơ và tài khoản; email đã xóa sẽ khôi phục hồ sơ cũ. Lớp đã có nhưng chưa gắn giảng viên có thể được bổ sung giảng viên. Dòng thiếu email vẫn có thể tạo lớp với giảng viên chưa xác định."
+                description="Học phần chưa có sẽ được tạo mới. Email hợp lệ chưa có sẽ tạo hồ sơ và tài khoản; email đã xóa sẽ khôi phục hồ sơ cũ. Lớp đã có nhưng chưa gắn giảng viên có thể được bổ sung giảng viên. Nếu email trống hoặc sai định dạng, lớp mới vẫn được lưu với giảng viên chưa xác định."
                 columns={[
                   { key: 'courseCode', label: 'Mã học phần' },
                   { key: 'courseName', label: 'Tên học phần' },

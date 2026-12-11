@@ -70,6 +70,65 @@ public sealed class CourseSectionImportPreviewTests
         Row(9, "11193", "N01", "bad-email"),
     ];
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("bad-email")]
+    [InlineData("0")]
+    [InlineData("lecturer@.example.com")]
+    [InlineData("12345")]
+    [InlineData("#N/A")]
+    [InlineData("Lecturer <existing@example.com>")]
+    [InlineData("a@example.com, b@example.com")]
+    public async Task BlankAndMalformedEmailsUseTheSamePreviewAndPersistTheLecturerName(string? email)
+    {
+        var (db, service, guard) = await SetupAsync();
+        await using var lifetime = db;
+        var blank = Row(1, "11101", "N03", null);
+        var submitted = blank with { LecturerEmail = email };
+
+        var blankPreview = await service.PreviewCourseSectionsAsync(1, [blank]);
+        var submittedPreview = await service.PreviewCourseSectionsAsync(1, [submitted]);
+        blankPreview.Succeeded.Should().BeTrue(blankPreview.ErrorCode);
+        submittedPreview.Value.Should().BeEquivalentTo(blankPreview.Value);
+        submittedPreview.Value!.Result.UnidentifiedLecturers.Should().ContainSingle()
+            .Which.RowNumber.Should().Be(submitted.RowNumber);
+
+        guard.RejectWrites = false;
+        var commit = await service.CommitCourseSectionsAsync(1, [submitted], blankPreview.Value!.PreviewToken);
+        commit.Succeeded.Should().BeTrue(commit.ErrorCode);
+        commit.Value.Should().BeEquivalentTo(blankPreview.Value.Result);
+        var section = await db.CourseSections.AsNoTracking().SingleAsync(item => item.SectionName == "N03");
+        section.LecturerId.Should().BeNull();
+        section.UnidentifiedLecturerName.Should().Be(submitted.LecturerFullName);
+        (await db.Lecturers.CountAsync()).Should().Be(1);
+        (await db.Users.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task InvalidEmailDoesNotReplaceAnExistingLecturerOrBypassRequiredCatalogValidation()
+    {
+        var (db, service, guard) = await SetupAsync();
+        await using var lifetime = db;
+        var rows = new[]
+        {
+            Row(1, "11101", "N01", "bad-email"),
+            Row(2, "11194", "N01", "bad-email") with { DepartmentCode = "999" },
+        };
+        var preview = await service.PreviewCourseSectionsAsync(1, rows);
+        preview.Succeeded.Should().BeTrue(preview.ErrorCode);
+        preview.Value!.Result.Items.Select(item => item.ErrorCode).Should().Equal(
+            CatalogErrorCodes.CourseSectionExists, CatalogErrorCodes.DepartmentNotFound);
+
+        guard.RejectWrites = false;
+        var commit = await service.CommitCourseSectionsAsync(1, rows, preview.Value.PreviewToken);
+        commit.Value.Should().BeEquivalentTo(preview.Value.Result);
+        (await db.CourseSections.AsNoTracking().SingleAsync(section => section.SectionName == "N01"))
+            .LecturerId.Should().Be(1);
+        (await db.Courses.CountAsync()).Should().Be(1);
+    }
+
     [Fact]
     public async Task PreviewReportsRejectedAndUnidentifiedRowsWithoutCreatingOrRestoringAnything()
     {
@@ -79,12 +138,13 @@ public sealed class CourseSectionImportPreviewTests
         first.Succeeded.Should().BeTrue(first.ErrorCode);
         var report = first.Value!.Result;
         report.TotalCount.Should().Be(9);
-        report.CreatedCount.Should().Be(4);
-        report.SkippedCount.Should().Be(5);
+        report.CreatedCount.Should().Be(5);
+        report.SkippedCount.Should().Be(4);
         report.UpdatedSectionCount.Should().Be(1);
-        report.CreatedCourseCount.Should().Be(1);
+        report.CreatedCourseCount.Should().Be(2);
         report.CreatedLecturerCount.Should().Be(2);
-        report.UnidentifiedLecturers.Should().ContainSingle().Which.RowNumber.Should().Be(2);
+        report.UnidentifiedLecturers.Select(lecturer => lecturer.RowNumber).Should().Equal(2, 9);
+        report.Items.Single(item => item.RowNumber == 9).Succeeded.Should().BeTrue();
         report.Items.Single(item => item.RowNumber == 3).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionDuplicateInFile);
         report.Items.Single(item => item.RowNumber == 4).ErrorCode.Should().Be(CatalogErrorCodes.DepartmentNotFound);
         report.Items.Single(item => item.RowNumber == 8).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionFacultyMismatch);
@@ -111,12 +171,19 @@ public sealed class CourseSectionImportPreviewTests
         var commit = await service.CommitCourseSectionsAsync(1, rows, preview.PreviewToken);
         commit.Succeeded.Should().BeTrue(commit.ErrorCode);
         commit.Value.Should().BeEquivalentTo(preview.Result);
-        (await db.Courses.CountAsync()).Should().Be(2);
-        (await db.CourseSections.CountAsync()).Should().Be(5);
+        (await db.Courses.CountAsync()).Should().Be(3);
+        (await db.CourseSections.CountAsync()).Should().Be(6);
         (await db.Lecturers.CountAsync()).Should().Be(3);
         (await db.Users.SingleAsync(user => user.Email == "restore@example.com")).IsActive.Should().BeTrue();
         (await db.Users.AnyAsync(user => user.Email == "new@example.com")).Should().BeTrue();
         (await db.Users.AnyAsync(user => user.Email == "rejected@example.com")).Should().BeFalse();
+        (await db.Users.AnyAsync(user => user.Email == "bad-email")).Should().BeFalse();
+        var importedSection = await (from section in db.CourseSections
+                                     join course in db.Courses on section.CourseId equals course.CourseId
+                                     where course.CourseCode == "11193" && section.SectionName == "N01"
+                                     select section).SingleAsync();
+        importedSection.LecturerId.Should().BeNull();
+        importedSection.UnidentifiedLecturerName.Should().Be("Lecturer");
     }
 
     [Fact]
@@ -247,12 +314,10 @@ public sealed class CourseSectionImportPreviewTests
     }
 
     [CatalogDatabaseFact]
-    public async Task PostgreSqlPreviewSucceedsInsideAReadOnlyTransaction()
+    public async Task PostgreSqlPreviewIsReadOnlyAndCommitTreatsInvalidLecturerEmailAsBlank()
     {
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")).Options);
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY");
         var semesterId = await db.Semesters.Select(semester => semester.SemesterId).FirstAsync();
         var course = await (from item in db.Courses
                             join department in db.Departments on item.DepartmentId equals department.DepartmentId
@@ -263,17 +328,36 @@ public sealed class CourseSectionImportPreviewTests
             Row(1, course.CourseCode, $"PREVIEW-{unique}", $"preview-{unique}@example.com") with { DepartmentCode = course.DepartmentId!.Value.ToString() },
             Row(2, course.CourseCode, $"MISSING-{unique}", null) with { DepartmentCode = course.DepartmentId.Value.ToString() },
             Row(3, course.CourseCode, $"INVALID-{unique}", "bad-email") with { DepartmentCode = course.DepartmentId.Value.ToString() },
+            Row(4, course.CourseCode, $"LONG-{unique}", $"{new string('a', 321)}@example.com") with { DepartmentCode = course.DepartmentId.Value.ToString() },
         };
         var service = new EfCatalogService(db, new FixedScope(UserScope.Unrestricted(RoleCodes.Admin)));
-        var report = await service.PreviewCourseSectionsAsync(semesterId, rows);
-        report.Succeeded.Should().BeTrue(report.ErrorCode);
-        report.Value!.Result.CreatedCount.Should().Be(2);
-        report.Value.Result.SkippedCount.Should().Be(1);
-        report.Value.Result.UnidentifiedLecturers.Should().ContainSingle();
-        (await db.Users.AnyAsync(user => user.Email == $"preview-{unique}@example.com")).Should().BeFalse();
-        (await db.CourseSections.AnyAsync(section => section.SectionName == $"PREVIEW-{unique}")).Should().BeFalse();
-        db.ChangeTracker.DetectChanges();
-        db.ChangeTracker.Entries().Should().OnlyContain(entry => entry.State == EntityState.Unchanged);
-        await transaction.RollbackAsync();
+        CourseSectionImportPreviewDto preview;
+        await using (var readOnly = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY");
+            var report = await service.PreviewCourseSectionsAsync(semesterId, rows);
+            report.Succeeded.Should().BeTrue(report.ErrorCode);
+            preview = report.Value!;
+            preview.Result.CreatedCount.Should().Be(4);
+            preview.Result.SkippedCount.Should().Be(0);
+            preview.Result.UnidentifiedLecturers.Select(lecturer => lecturer.RowNumber).Should().Equal(2, 3, 4);
+            (await db.Users.AnyAsync(user => user.Email == rows[0].LecturerEmail)).Should().BeFalse();
+            (await db.CourseSections.AnyAsync(section => section.SectionName == rows[0].SectionName)).Should().BeFalse();
+            db.ChangeTracker.DetectChanges();
+            db.ChangeTracker.Entries().Should().OnlyContain(entry => entry.State == EntityState.Unchanged);
+        }
+
+        await using var rollback = await db.Database.BeginTransactionAsync();
+        var commit = await service.CommitCourseSectionsAsync(semesterId, rows, preview.PreviewToken);
+        commit.Succeeded.Should().BeTrue(commit.ErrorCode);
+        commit.Value.Should().BeEquivalentTo(preview.Result);
+        var unidentifiedSectionNames = rows.Skip(1).Select(row => row.SectionName).ToArray();
+        var unidentifiedSections = await db.CourseSections.AsNoTracking()
+            .Where(section => section.CourseId == course.CourseId && section.SemesterId == semesterId
+                && unidentifiedSectionNames.Contains(section.SectionName))
+            .ToListAsync();
+        unidentifiedSections.Select(section => section.SectionName).Should().BeEquivalentTo(unidentifiedSectionNames);
+        unidentifiedSections.Should().OnlyContain(section =>
+            section.LecturerId == null && section.UnidentifiedLecturerName == "Lecturer");
     }
 }

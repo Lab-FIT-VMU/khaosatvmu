@@ -555,19 +555,29 @@ public sealed class CatalogSoftDeleteTests
     }
 
     [CatalogDatabaseFact]
-    public async Task SectionImport_InvalidEmailOrLongNameDoesNotCreateAuxiliaryData()
+    public async Task SectionImport_InvalidEmailKeepsTheSectionButLongNameDoesNotCreateAuxiliaryData()
     {
         await RunAsync(async (db, service) =>
         {
             var year = await NewYear(service);
-            var code = $"regression-{Guid.NewGuid():N}";
-            var result = await service.ImportCourseSectionsAsync(year.Semesters.First().SemesterId, [
+            var semesterId = year.Semesters.First().SemesterId;
+            var code = $"REGRESSION-{Guid.NewGuid():N}".ToUpperInvariant();
+            var rejectedCode = $"REGRESSION-{Guid.NewGuid():N}".ToUpperInvariant();
+            var rejectedEmail = $"rejected-{Guid.NewGuid():N}@example.com";
+            var result = await service.ImportCourseSectionsAsync(semesterId, [
                 new(1, code, "Course", "A", "3", "10", null, null, null, "Lecturer", "bad-email"),
-                new(2, code, "Course", "B", "3", "10", null, null, null, new string('x', 201), "valid@example.com")]);
-            result.Value!.CreatedCount.Should().Be(0);
-            result.Value.Items[0].ErrorCode.Should().Be(CatalogErrorCodes.LecturerEmailInvalid);
+                new(2, rejectedCode, "Course", "B", "3", "10", null, null, null, new string('x', 201), rejectedEmail)]);
+            result.Succeeded.Should().BeTrue(result.ErrorCode);
+            result.Value!.CreatedCount.Should().Be(1);
+            result.Value.CreatedLecturerCount.Should().Be(0);
+            result.Value.Items[0].Succeeded.Should().BeTrue();
             result.Value.Items[1].ErrorCode.Should().Be(CatalogErrorCodes.LecturerNameTooLong);
-            (await db.Courses.AnyAsync(x => x.CourseCode == code)).Should().BeFalse();
+            var section = await db.CourseSections.AsNoTracking().SingleAsync(x => x.SemesterId == semesterId);
+            section.SectionName.Should().Be("A");
+            section.LecturerId.Should().BeNull();
+            section.UnidentifiedLecturerName.Should().Be("Lecturer");
+            (await db.Courses.AnyAsync(x => x.CourseCode == rejectedCode)).Should().BeFalse();
+            (await db.Lecturers.AnyAsync(x => x.Email == rejectedEmail)).Should().BeFalse();
         });
     }
 
