@@ -10,8 +10,15 @@
 # sentiment-worker bị chặn ở 1,0 nhân là để API luôn còn nhân phục vụ trong lúc worker suy luận.
 #
 # Máy chủ khác dung lượng thì đổi bằng biến môi trường trong .env, xem .env.example.
+x-logging: &rotated-logging
+  driver: local
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
   db:
+    logging: *rotated-logging
     image: postgres:15-alpine
     container_name: khaosatvmu_db
     restart: always
@@ -51,6 +58,7 @@ services:
       start_period: 30s
 
   api:
+    logging: *rotated-logging
     build:
       context: ./src/Backend
       dockerfile: API/Dockerfile
@@ -74,6 +82,12 @@ services:
       ForwardedHeaders__UseLoopbackProxy: "false"
       PublicSurvey__SubmissionsPerMinutePerIp: ${PUBLIC_SURVEY_SUBMISSIONS_PER_MINUTE_PER_IP:-120}
       PublicSurvey__StartsPerMinutePerIp: ${PUBLIC_SURVEY_STARTS_PER_MINUTE_PER_IP:-300}
+      PublicSurvey__ReadConcurrency: ${PUBLIC_SURVEY_READ_CONCURRENCY:-96}
+      PublicSurvey__ReadQueueLimit: ${PUBLIC_SURVEY_READ_QUEUE_LIMIT:-500}
+      PublicSurvey__ActionConcurrency: ${PUBLIC_SURVEY_ACTION_CONCURRENCY:-16}
+      PublicSurvey__ActionQueueLimit: ${PUBLIC_SURVEY_ACTION_QUEUE_LIMIT:-128}
+      CourseGrades__ImportConcurrency: ${COURSE_GRADE_IMPORT_CONCURRENCY:-1}
+      CourseGrades__ImportQueueLimit: ${COURSE_GRADE_IMPORT_QUEUE_LIMIT:-2}
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: ${EF_COMMAND_LOG_LEVEL:-Warning}
       AuditGradeModule__ProxySecret: ${AUDIT_PROXY_SECRET:-}
       SurveyTicket__SigningKey: ${SurveyTicket__SigningKey:?can-i-please-have-a-signing-key}
@@ -84,6 +98,7 @@ services:
       # Ảnh của phiếu khảo sát lưu ra đĩa, không vào cơ sở dữ liệu. Phải trỏ vào ổ gắn
       # ngoài, để dựng lại container không mất logo và ảnh bìa của các đợt đã tạo.
       SurveyFormAssets__Path: /app/App_Data/survey-form-assets
+      DataProtection__KeysPath: /app/App_Data/data-protection-keys
       # Khóa mã hóa điểm học phần (xem .env.example). Để trống thì chỉ chức năng nạp điểm
       # báo lỗi 503; mất khóa là mất toàn bộ điểm, nên phải cất bản sao ngoại tuyến.
       CourseGrades__EncryptionKeys__1: ${COURSE_GRADE_ENCRYPTION_KEY:-}
@@ -91,6 +106,7 @@ services:
       - "8080"
     volumes:
       - survey_form_assets:/app/App_Data/survey-form-assets
+      - api_data_protection_keys:/app/App_Data/data-protection-keys
     networks:
       default:
       frontend_proxy:
@@ -101,6 +117,7 @@ services:
         condition: service_healthy
 
   frontend:
+    logging: *rotated-logging
     build:
       context: .
       dockerfile: src/Frontend/Dockerfile
@@ -136,6 +153,7 @@ services:
   # Không khai `restart` và không khai `profiles` khác: chạy một lượt rồi thoát, mã thoát 0 là
   # xong việc, 2 là không nạp được model, 3 là có lô thất bại.
   sentiment-worker:
+    logging: *rotated-logging
     build:
       context: ./src/Backend
       dockerfile: SentimentWorker/Dockerfile
@@ -176,6 +194,7 @@ services:
   # nạp (CourseGrades:AnalysisWorker). Có việc thì khoảng 3 phút cho 4 kỳ, ~450 MB RAM.
   # Không cho chạy cùng lúc với sentiment-worker trên máy 4 GB.
   grade-analysis-worker:
+    logging: *rotated-logging
     build:
       context: ./src/GradeAnalysisWorker
     container_name: khaosatvmu_grade_analysis_worker
@@ -202,6 +221,7 @@ services:
   # Lần đầu hoặc sau khi đổi mã: docker compose up -d --build audit-grade
   # Nạp một kỳ khoảng 25 giây, ~600 MB RAM lúc tính.
   audit-grade:
+    logging: *rotated-logging
     build:
       context: ./src/AuditGradeModule
     container_name: khaosatvmu_audit_grade
@@ -216,6 +236,7 @@ services:
       - audit_grade_data:/data
 
   pgadmin:
+    logging: *rotated-logging
     image: dpage/pgadmin4:latest
     container_name: khaosatvmu_pgadmin
     restart: unless-stopped
@@ -243,4 +264,5 @@ volumes:
   postgres_data:
   pgadmin_data:
   survey_form_assets:
+  api_data_protection_keys:
   audit_grade_data:

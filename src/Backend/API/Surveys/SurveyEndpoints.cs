@@ -526,7 +526,8 @@ public static class SurveyEndpoints
             }
 
             return Results.Ok(new StartSurveyResponse(ticket.Issue(linkToken, DateTime.UtcNow)));
-        }).RequireRateLimiting("PublicSurveyStart");
+        }).WithMetadata(new PublicSurveyActionAttribute())
+            .RequireRateLimiting("PublicSurveyStart");
 
         publicGroup.MapPost("/{linkToken}/responses", async (
             string linkToken,
@@ -541,6 +542,7 @@ public static class SurveyEndpoints
                     // để luật TOO_FAST của bộ lọc tự bắt.
                     ticket.ElapsedSeconds(request.StartTicket, linkToken, DateTime.UtcNow)),
                 cancellationToken)))
+            .WithMetadata(new PublicSurveyActionAttribute())
             .RequireRateLimiting("PublicSurveySubmission");
 
         // ------------------------------------------------------------ Restore

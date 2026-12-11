@@ -9,7 +9,7 @@ ARG VITE_SUPPORT_EMAIL=kdcldhhh@vimaru.edu.vn
 ENV VITE_SUPPORT_EMAIL=${VITE_SUPPORT_EMAIL}
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.30.9-alpine AS runner
 WORKDIR /usr/share/nginx/html
 
 RUN rm -rf ./*

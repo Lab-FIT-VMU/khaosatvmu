@@ -980,15 +980,6 @@ public sealed class EfReportService(
             : await db.SurveyTemplates.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.SurveyTemplateId == semesterSurvey.SurveyTemplateId, cancellationToken);
 
-        var questions = template is null
-            ? []
-            // Bỏ câu bẫy khỏi phân tích theo câu hỏi.
-            : await QuestionsOfTemplate(template.SurveyTemplateId)
-                .AsNoTracking()
-                .Where(x => x.AttentionCheckValue == null)
-                .OrderBy(x => x.QuestionId)
-                .ToListAsync(cancellationToken);
-
         var section = await db.CourseSections.AsNoTracking()
             .FirstOrDefaultAsync(x => x.CourseSectionId == sectionSurvey.CourseSectionId, cancellationToken);
         var course = section is null
@@ -1000,57 +991,8 @@ public sealed class EfReportService(
             : await db.Lecturers.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.LecturerId == section.LecturerId, cancellationToken);
 
-        // Phân tích theo câu hỏi là số liệu chất lượng nên chỉ gộp phiếu qua được
-        // những luật lọc nhiễu đang bật.
-        var sectionThresholds = await scoringThresholds.GetAsync(cancellationToken);
-        var responseIds = await db.SurveyResponses.AsNoTracking()
-            .Where(x => x.CourseSectionSurveyId == courseSectionSurveyId)
-            .Where(sectionThresholds.CountsTowardScore())
-            .Select(x => x.ResponseId)
-            .ToListAsync(cancellationToken);
-
-        var questionOrders = template is null
-            ? []
-            : await TemplateQuestionOrdersAsync(template.SurveyTemplateId, cancellationToken);
-
-        var questionRatings = new List<QuestionRatingDto>();
-
-        if (responseIds.Count > 0 && questions.Count > 0)
-        {
-            var answers = await db.SurveyResponseAnswers.AsNoTracking()
-                .Where(x => responseIds.Contains(x.ResponseId))
-                .ToListAsync(cancellationToken);
-            var scaleByQuestion = await LoadScalesByQuestionAsync(questions, cancellationToken);
-            var answersByQuestionId = answers.ToLookup(x => x.QuestionId);
-
-            questionRatings.AddRange(questions.Select(q => BuildQuestionRating(
-                q.QuestionId,
-                questionOrders.GetValueOrDefault(q.QuestionId),
-                q.QuestionText,
-                answersByQuestionId[q.QuestionId].ToList(),
-                scaleByQuestion.GetValueOrDefault(q.QuestionId))));
-        }
-        else
-        {
-            questionRatings.AddRange(questions.Select(q => new QuestionRatingDto(
-                q.QuestionId,
-                questionOrders.GetValueOrDefault(q.QuestionId),
-                q.QuestionText,
-                0,
-                0,
-                [])));
-        }
-
-        // Điểm của lớp phải là con số đã chốt ở lần bấm "Tính lại điểm", đúng bằng
-        // thứ trang Bảng dữ liệu khảo sát đang hiện. Trước đây chỗ này tự tính lại
-        // từ bảng phiếu, nên một lớp CHƯA đủ điều kiện vẫn ra một con số điểm dù
-        // Bảng dữ liệu khảo sát để trống, và phiếu nộp thêm sau lần chốt cũng làm
-        // hai màn hình lệch nhau.
-        bool isScored = sectionSurvey.AverageScore is not null;
-
-        // Lớp chưa chốt điểm thì không dựng ra bất kỳ con số phân tích nào, đúng như
-        // ô điểm bỏ trống ở trang Bảng dữ liệu khảo sát.
-        if (!isScored)
+        // Lớp chưa chốt điểm chỉ cần thông tin lớp, không cần đọc câu hỏi hoặc phiếu.
+        if (sectionSurvey.AverageScore is not { } averageScore)
         {
             return new SectionSurveyAnalysisDto(
                 courseSectionSurveyId,
@@ -1066,13 +1008,46 @@ public sealed class EfReportService(
                 false);
         }
 
-        var questionSnapshots = await QuestionScoreSnapshotsAsync(
-            [courseSectionSurveyId],
-            cancellationToken);
+        var questions = template is null
+            ? []
+            : await QuestionsOfTemplate(template.SurveyTemplateId)
+                .AsNoTracking()
+                .Where(x => x.AttentionCheckValue == null)
+                .OrderBy(x => x.QuestionId)
+                .ToListAsync(cancellationToken);
 
-        questionRatings = questionRatings
-            .Select(rating => WithSnapshotScore(rating, questionSnapshots))
-            .ToList();
+        var questionRatings = new List<QuestionRatingDto>();
+        if (questions.Count > 0)
+        {
+            var sectionThresholds = await scoringThresholds.GetAsync(cancellationToken);
+            var countedResponses = db.SurveyResponses.AsNoTracking()
+                .Where(x => x.CourseSectionSurveyId == courseSectionSurveyId)
+                .Where(sectionThresholds.CountsTowardScore());
+            var questionIds = questions.Select(x => x.QuestionId).ToArray();
+            var answerCounts = await (
+                from answer in db.SurveyResponseAnswers.AsNoTracking()
+                join response in countedResponses on answer.ResponseId equals response.ResponseId
+                where questionIds.Contains(answer.QuestionId)
+                group answer by new { answer.QuestionId, answer.AnswerValue } into g
+                select new { g.Key.QuestionId, g.Key.AnswerValue, Count = g.Count() })
+                .ToListAsync(cancellationToken);
+
+            var answersByQuestion = answerCounts.ToLookup(x => x.QuestionId);
+            var hasResponses = answerCounts.Count > 0 || await countedResponses.AnyAsync(cancellationToken);
+            var scaleByQuestion = hasResponses
+                ? await LoadScalesByQuestionAsync(questions, cancellationToken)
+                : [];
+            var questionSnapshots = await QuestionScoreSnapshotsAsync([courseSectionSurveyId], cancellationToken);
+            questionRatings = questions.Select((question, index) => WithSnapshotScore(
+                    BuildQuestionRatingFromAggregate(
+                        question.QuestionId,
+                        index + 1,
+                        question.QuestionText,
+                        answersByQuestion[question.QuestionId].Select(x => (x.AnswerValue, x.Count)),
+                        scaleByQuestion.GetValueOrDefault(question.QuestionId)),
+                    questionSnapshots))
+                .ToList();
+        }
 
         return new SectionSurveyAnalysisDto(
             courseSectionSurveyId,
@@ -1082,7 +1057,7 @@ public sealed class EfReportService(
             LecturerNameOf(lecturer, section),
             section?.ClassSize ?? 0,
             sectionSurvey.ValidResponseCount,
-            sectionSurvey.AverageScore!.Value,
+            averageScore,
             template?.TemplateName ?? string.Empty,
             questionRatings,
             true
@@ -1098,162 +1073,116 @@ public sealed class EfReportService(
         string? search,
         CancellationToken cancellationToken = default)
     {
-        var sectionSurveyQuery = (await VisibleSectionSurveysAsync(cancellationToken)).AsQueryable();
-
+        var sectionSurveys = await VisibleSectionSurveysAsync(cancellationToken);
         if (semesterSurveyId is { } ssId)
         {
-            sectionSurveyQuery = sectionSurveyQuery.Where(x => x.SemesterSurveyId == ssId);
+            sectionSurveys = sectionSurveys.Where(x => x.SemesterSurveyId == ssId);
         }
         else if (semesterId is { } semId)
         {
-            var allowed = await db.SemesterSurveys.AsNoTracking()
-                .Where(x => x.SemesterId == semId)
-                .Select(x => x.SemesterSurveyId)
-                .ToListAsync(cancellationToken);
-            sectionSurveyQuery = sectionSurveyQuery.Where(x => allowed.Contains(x.SemesterSurveyId));
+            sectionSurveys = sectionSurveys.Where(x => db.SemesterSurveys.Any(s =>
+                s.SemesterSurveyId == x.SemesterSurveyId && s.SemesterId == semId));
         }
 
-        var sectionSurveys = await sectionSurveyQuery.ToListAsync(cancellationToken);
-        if (sectionSurveys.Count == 0) return [];
-
-        var semesterSurveyIds = sectionSurveys.Select(x => x.SemesterSurveyId).Distinct().ToList();
-        var semesterSurveys = await db.SemesterSurveys.AsNoTracking()
-            .Where(x => semesterSurveyIds.Contains(x.SemesterSurveyId))
-            .ToDictionaryAsync(x => x.SemesterSurveyId, x => x, cancellationToken);
-        var templateIds = semesterSurveys.Values.Select(x => x.SurveyTemplateId).Distinct().ToList();
-        var templates = await db.SurveyTemplates.AsNoTracking()
-            .Where(x => templateIds.Contains(x.SurveyTemplateId))
-            .ToDictionaryAsync(x => x.SurveyTemplateId, x => x.TemplateName, cancellationToken);
-
-        var sectionIds = sectionSurveys.Select(x => x.CourseSectionId).Distinct().ToList();
-        var sections = await db.CourseSections.AsNoTracking()
-            .Where(x => sectionIds.Contains(x.CourseSectionId))
-            .ToListAsync(cancellationToken);
-
-        var courseIds = sections.Select(x => x.CourseId).Distinct().ToList();
-        var courses = await db.Courses.AsNoTracking()
-            .Where(x => courseIds.Contains(x.CourseId))
-            .ToDictionaryAsync(x => x.CourseId, x => x, cancellationToken);
-
-        var lecturerIds = sections.Select(x => x.LecturerId).Distinct().ToList();
-        var lecturers = await db.Lecturers.AsNoTracking()
-            .Where(x => lecturerIds.Contains(x.LecturerId))
-            .ToListAsync(cancellationToken);
-        var sectionById = sections.ToDictionary(x => x.CourseSectionId);
-        var lecturerById = lecturers.ToDictionary(x => x.LecturerId);
-
-        var deptIds = lecturers.Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value)
-            .Concat(courses.Values.Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value))
-            .Distinct()
-            .ToList();
-        var departments = deptIds.Count == 0
-            ? new Dictionary<int, Department>()
-            : await db.Departments.AsNoTracking()
-                .Where(x => deptIds.Contains(x.DepartmentId))
-                .ToDictionaryAsync(x => x.DepartmentId, x => x, cancellationToken);
-        var facIds = lecturers.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value)
-            .Concat(courses.Values.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value))
-            .Concat(departments.Values.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value))
-            .Distinct()
-            .ToList();
-        var faculties = facIds.Count == 0
-            ? new Dictionary<int, string>()
-            : await db.Faculties.AsNoTracking()
-                .Where(x => facIds.Contains(x.FacultyId))
-                .ToDictionaryAsync(x => x.FacultyId, x => x.FacultyName, cancellationToken);
-
-        var cssIds = sectionSurveys.Select(x => x.CourseSectionSurveyId).ToList();
-        var responseStats = await ResponseTalliesAsync(cssIds, cancellationToken);
+        var metadata = await (
+            from link in sectionSurveys
+            join survey in db.SemesterSurveys.AsNoTracking() on link.SemesterSurveyId equals survey.SemesterSurveyId into surveys
+            from survey in surveys.DefaultIfEmpty()
+            join template in db.SurveyTemplates.AsNoTracking() on survey.SurveyTemplateId equals template.SurveyTemplateId into templates
+            from template in templates.DefaultIfEmpty()
+            join section in db.CourseSections.AsNoTracking() on link.CourseSectionId equals section.CourseSectionId into sections
+            from section in sections.DefaultIfEmpty()
+            join course in db.Courses.AsNoTracking() on section.CourseId equals course.CourseId into courses
+            from course in courses.DefaultIfEmpty()
+            join lecturer in db.Lecturers.AsNoTracking() on section.LecturerId equals lecturer.LecturerId into lecturers
+            from lecturer in lecturers.DefaultIfEmpty()
+            let departmentOfSection = course.DepartmentId ?? lecturer.DepartmentId
+            join department in db.Departments.AsNoTracking() on departmentOfSection equals department.DepartmentId into departments
+            from department in departments.DefaultIfEmpty()
+            let facultyOfSection = course.FacultyId ?? department.FacultyId ?? lecturer.FacultyId
+            join faculty in db.Faculties.AsNoTracking() on facultyOfSection equals faculty.FacultyId into faculties
+            from faculty in faculties.DefaultIfEmpty()
+            where (!facultyId.HasValue || facultyOfSection == facultyId)
+                && (!departmentId.HasValue || departmentOfSection == departmentId)
+                && (!lecturerId.HasValue || (int?)lecturer.LecturerId == lecturerId)
+            select new
+            {
+                link.CourseSectionSurveyId,
+                link.SemesterSurveyId,
+                TemplateName = template.TemplateName ?? string.Empty,
+                LecturerId = (int?)lecturer.LecturerId,
+                LecturerName = lecturer.FullName,
+                section.UnidentifiedLecturerName,
+                DepartmentId = departmentOfSection ?? 0,
+                DepartmentName = department.DepartmentName ?? "Chưa thuộc bộ môn",
+                FacultyId = facultyOfSection ?? 0,
+                FacultyName = faculty.FacultyName ?? "Chưa thuộc khoa",
+                CourseCode = course.CourseCode ?? string.Empty,
+                CourseName = course.CourseName ?? string.Empty,
+                SectionName = section.SectionName ?? string.Empty,
+                ClassSize = (int?)section.ClassSize ?? 0,
+            }).ToListAsync(cancellationToken);
 
         var term = search?.Trim().ToLowerInvariant();
         var results = new List<SurveyResultDetailDto>();
-
-        foreach (var css in sectionSurveys)
+        foreach (var row in metadata)
         {
-            var semesterSurvey = semesterSurveys.TryGetValue(css.SemesterSurveyId, out var ss) ? ss : null;
-            var templateName = semesterSurvey != null && templates.TryGetValue(semesterSurvey.SurveyTemplateId, out var tn)
-                ? tn
-                : string.Empty;
-            var sec = sectionById.GetValueOrDefault(css.CourseSectionId ?? 0);
-            var crs = sec != null && courses.TryGetValue(sec.CourseId, out var c) ? c : null;
-            var lec = sec?.LecturerId is { } sectionLecturerId
-                ? lecturerById.GetValueOrDefault(sectionLecturerId)
-                : null;
-            int? reportDepartmentId = crs?.DepartmentId ?? lec?.DepartmentId;
-            int? reportFacultyId = crs?.FacultyId;
-            if (reportFacultyId is null
-                && reportDepartmentId is { } owningDepartmentId
-                && departments.TryGetValue(owningDepartmentId, out var owningDepartment))
-            {
-                reportFacultyId = owningDepartment.FacultyId;
-            }
-            reportFacultyId ??= lec?.FacultyId;
-
-            if (facultyId is { } fId && reportFacultyId != fId) continue;
-            if (departmentId is { } dId && reportDepartmentId != dId) continue;
-            if (lecturerId is { } lId && lec?.LecturerId != lId) continue;
-
-            var courseCode = crs?.CourseCode ?? string.Empty;
-            var courseName = crs?.CourseName ?? string.Empty;
-            var sectionName = sec?.SectionName ?? string.Empty;
-            var lecturerName = LecturerNameOf(lec, sec);
-
+            var unidentifiedName = row.UnidentifiedLecturerName?.Trim();
+            var hasUnidentifiedName = unidentifiedName is { Length: > 0 };
+            var lecturerName = row.LecturerName ?? (hasUnidentifiedName ? unidentifiedName! : "Chưa phân công");
             if (!string.IsNullOrEmpty(term)
-                && !courseCode.ToLowerInvariant().Contains(term)
-                && !courseName.ToLowerInvariant().Contains(term)
-                && !sectionName.ToLowerInvariant().Contains(term)
+                && !row.CourseCode.ToLowerInvariant().Contains(term)
+                && !row.CourseName.ToLowerInvariant().Contains(term)
+                && !row.SectionName.ToLowerInvariant().Contains(term)
                 && !lecturerName.ToLowerInvariant().Contains(term)
-                && !templateName.ToLowerInvariant().Contains(term))
+                && !row.TemplateName.ToLowerInvariant().Contains(term))
             {
                 continue;
             }
 
-            var tally = responseStats.GetValueOrDefault(css.CourseSectionSurveyId, ResponseTally.Empty);
-            var cnt = tally.TotalCount;
-
-            int classSize = sec?.ClassSize ?? 0;
-            // Bảng tra cứu chi tiết đọc theo phiếu hợp lệ: phiếu bị lọc vẫn là một
-            // lượt nộp nhưng không dùng được vào kết quả nào.
-            decimal completionRate = classSize > 0
-                ? Math.Round((decimal)tally.ValidCount / classSize * 100, 3)
-                : 0;
-            // Lớp chưa thu đủ phiếu thì không có điểm để đọc: trả 0 và bảng hiện
-            // gạch ngang. Điểm của lớp hai người đánh giá đặt cạnh lớp ba mươi
-            // người trong cùng một bảng xếp hạng là so hai thứ không so được.
-            decimal averageScore = tally.IsScored ? tally.AverageScore : 0m;
-
             results.Add(new SurveyResultDetailDto(
-                css.CourseSectionSurveyId,
-                css.SemesterSurveyId,
-                templateName,
-                lec?.LecturerId ?? 0,
+                row.CourseSectionSurveyId,
+                row.SemesterSurveyId,
+                row.TemplateName,
+                row.LecturerId ?? 0,
                 lecturerName,
-                reportDepartmentId ?? 0,
-                reportDepartmentId is { } dd && departments.TryGetValue(dd, out var department)
-                    ? department.DepartmentName
-                    : "Chưa thuộc bộ môn",
-                reportFacultyId ?? 0,
-                reportFacultyId is { } ff && faculties.TryGetValue(ff, out var fn) ? fn : "Chưa thuộc khoa",
-                courseCode,
-                courseName,
-                sectionName,
-                classSize,
-                cnt,
-                tally.ValidCount,
-                cnt - tally.ValidCount,
-                completionRate,
-                averageScore,
-                UnidentifiedLecturerName: lec is null
-                    && sec?.UnidentifiedLecturerName?.Trim() is { Length: > 0 } unidentifiedName
-                        ? unidentifiedName
-                        : null));
+                row.DepartmentId,
+                row.DepartmentName,
+                row.FacultyId,
+                row.FacultyName,
+                row.CourseCode,
+                row.CourseName,
+                row.SectionName,
+                row.ClassSize,
+                ResponseCount: 0,
+                ValidResponseCount: 0,
+                InvalidResponseCount: 0,
+                CompletionRate: 0,
+                AverageScore: 0,
+                UnidentifiedLecturerName: row.LecturerId is null && hasUnidentifiedName ? unidentifiedName : null));
         }
 
+        var responseStats = await ResponseTalliesAsync(
+            results.Select(x => x.CourseSectionSurveyId).ToList(), cancellationToken);
         return results
             .OrderBy(x => x.FacultyName)
             .ThenBy(x => x.DepartmentName)
             .ThenBy(x => x.CourseCode)
             .ThenBy(x => x.SectionName)
+            .Select(row =>
+            {
+                var tally = responseStats.GetValueOrDefault(row.CourseSectionSurveyId, ResponseTally.Empty);
+                return row with
+                {
+                    ResponseCount = tally.TotalCount,
+                    ValidResponseCount = tally.ValidCount,
+                    InvalidResponseCount = tally.TotalCount - tally.ValidCount,
+                    CompletionRate = row.ClassSize > 0
+                        ? Math.Round((decimal)tally.ValidCount / row.ClassSize * 100, 3)
+                        : 0,
+                    AverageScore = tally.IsScored ? tally.AverageScore : 0,
+                };
+            })
             .ToList();
     }
 
@@ -2108,50 +2037,6 @@ public sealed class EfReportService(
             }
         }
         return orders;
-    }
-
-    private static QuestionRatingDto BuildQuestionRating(
-        int questionId,
-        int questionOrder,
-        string questionText,
-        IReadOnlyList<SurveyResponseAnswer> answers,
-        ScaleInfo? scale)
-    {
-        int total = answers.Count;
-
-        if (scale is null)
-        {
-            return new QuestionRatingDto(questionId, questionOrder, questionText, 0, total, []);
-        }
-
-        // Chỉ "AnswerValue" đọc được ra số mới vào điểm; dòng hỏng thì bỏ qua.
-        var values = answers
-            .Select(x => int.TryParse(x.AnswerValue, out var value) ? value : (int?)null)
-            .Where(x => x.HasValue)
-            .Select(x => x!.Value)
-            .ToList();
-
-        decimal average = values.Count > 0 ? Math.Round((decimal)values.Average(), 3) : 0;
-
-        // Phân bố theo đúng các mức mà thang này có, không cứng 1..5.
-        var distribution = scale.Options
-            .OrderBy(option => option.Value)
-            .Select(option =>
-            {
-                int count = values.Count(value => value == option.Value);
-                decimal pct = values.Count > 0 ? Math.Round((decimal)count / values.Count * 100, 3) : 0;
-                return new OptionCountDto(option.Value, option.DisplayText, count, pct);
-            })
-            .ToList();
-
-        return new QuestionRatingDto(
-            questionId,
-            questionOrder,
-            questionText,
-            average,
-            total,
-            distribution,
-            scale.AnswerScaleName);
     }
 
     private static QuestionRatingDto BuildQuestionRatingFromAggregate(

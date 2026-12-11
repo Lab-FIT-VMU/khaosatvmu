@@ -40,23 +40,29 @@ public sealed partial class EfSurveyService
         var thresholds = await scoringThresholds.GetAsync(cancellationToken);
 
         var unitIds = units.Select(x => x.CourseSectionSurveyId).ToList();
-        var responses = await db.SurveyResponses.AsNoTracking()
-            .Where(x => unitIds.Contains(x.CourseSectionSurveyId))
+        var responses = db.SurveyResponses.AsNoTracking()
+            .Where(x => unitIds.Contains(x.CourseSectionSurveyId));
+        var countedResponses = responses.Where(thresholds.CountsTowardScore());
+        var responseGroups = await responses
+            .GroupBy(x => new { x.CourseSectionSurveyId, x.RejectionReasons })
+            .Select(g => new { UnitId = g.Key.CourseSectionSurveyId, g.Key.RejectionReasons, Count = g.Count(), TotalScore = g.Sum(x => x.Score) })
+            .ToListAsync(cancellationToken);
+        var responseGroupsByUnit = responseGroups.ToLookup(x => x.UnitId);
+        var commentRows = await responses
+            .Where(x => x.AdditionalComments != null && x.AdditionalComments != "")
+            .OrderByDescending(x => x.SubmittedAt)
             .Select(x => new
             {
                 x.ResponseId,
                 x.CourseSectionSurveyId,
-                x.Score,
                 x.RejectionReasons,
                 x.AdditionalComments,
                 x.SubmittedAt,
             })
             .ToListAsync(cancellationToken);
-        var countedIds = responses
-            .Where(x => thresholds.CountsTowardScore(x.RejectionReasons))
-            .Select(x => x.ResponseId)
-            .ToHashSet();
-        var unitOfResponse = responses.ToDictionary(x => x.ResponseId, x => x.CourseSectionSurveyId);
+        var commentsByUnit = commentRows
+            .Where(x => !string.IsNullOrWhiteSpace(x.AdditionalComments))
+            .ToLookup(x => x.CourseSectionSurveyId);
 
         // Câu có điểm: mọi câu không phải câu bẫy — cùng luật với Score của phiếu.
         var questions = await (
@@ -80,36 +86,40 @@ public sealed partial class EfSurveyService
             .Select(x => x.QuestionId)
             .ToList();
 
-        var countedIdList = countedIds.ToList();
-        var answers = countedIdList.Count == 0 || scoredQuestionIds.Count == 0
+        var answerCounts = responseGroups.Count == 0 || scoredQuestionIds.Count == 0
             ? []
-            : (await db.SurveyResponseAnswers.AsNoTracking()
-                    .Where(x => countedIdList.Contains(x.ResponseId) && scoredQuestionIds.Contains(x.QuestionId))
-                    .Select(x => new { x.ResponseId, x.QuestionId, x.AnswerValue })
-                    .ToListAsync(cancellationToken))
-                .Select(x => new
-                {
-                    UnitId = unitOfResponse[x.ResponseId],
-                    x.QuestionId,
-                    Value = int.TryParse(x.AnswerValue, out var value) ? value : (int?)null,
-                })
-                .Where(x => x.Value is not null)
-                .Select(x => (x.UnitId, x.QuestionId, Value: x.Value!.Value))
-                .ToList();
+            : await (from response in countedResponses
+                     join answer in db.SurveyResponseAnswers.AsNoTracking()
+                         on response.ResponseId equals answer.ResponseId
+                     where scoredQuestionIds.Contains(answer.QuestionId)
+                     group answer by new { UnitId = response.CourseSectionSurveyId, answer.QuestionId, answer.AnswerValue } into g
+                     select new { g.Key.UnitId, g.Key.QuestionId, g.Key.AnswerValue, Count = g.Count() })
+                .ToListAsync(cancellationToken);
+        var answers = answerCounts
+            .Select(x => (x.UnitId, x.QuestionId, x.Count,
+                Value: int.TryParse(x.AnswerValue, out var value) ? value : (int?)null))
+            .Where(x => x.Value.HasValue)
+            .Select(x => (x.UnitId, x.QuestionId, x.Count, Value: x.Value!.Value))
+            .ToList();
         var answersByUnit = answers.ToLookup(x => x.UnitId);
-        var responsesByUnit = responses.ToLookup(x => x.CourseSectionSurveyId);
 
         var rows = units
             .Select(unit =>
             {
-                var unitResponses = responsesByUnit[unit.CourseSectionSurveyId].ToList();
-                var counted = unitResponses.Where(x => countedIds.Contains(x.ResponseId)).ToList();
+                var groups = responseGroupsByUnit[unit.CourseSectionSurveyId];
+                var responseCount = groups.Sum(x => x.Count);
+                var countedGroups = groups.Where(x => thresholds.CountsTowardScore(x.RejectionReasons)).ToList();
+                var counted = countedGroups.Sum(x => x.Count);
                 var questionScores = answersByUnit[unit.CourseSectionSurveyId]
                     .GroupBy(x => x.QuestionId)
-                    .Select(group => new UnitQuestionScoreDto(
-                        group.Key,
-                        Math.Round((decimal)group.Average(x => x.Value), 3),
-                        group.Count()))
+                    .Select(group =>
+                    {
+                        var count = group.Sum(x => x.Count);
+                        return new UnitQuestionScoreDto(group.Key,
+                            Math.Round((decimal)(group.Sum(x => (long)x.Value * x.Count) / (double)count), 3),
+                            count);
+                    })
+                    .OrderBy(x => x.QuestionId)
                     .ToList();
 
                 return new UnitReportRowDto(
@@ -124,13 +134,13 @@ public sealed partial class EfSurveyService
                     // CTĐT và khảo sát giảng viên không có sĩ số: không có tỷ lệ phản hồi,
                     // đủ điều kiện tính điểm chỉ xét tỷ lệ phiếu hợp lệ.
                     null,
-                    unitResponses.Count,
-                    counted.Count,
+                    responseCount,
+                    counted,
                     null,
-                    thresholds.HasEnoughResponsesToScore((int?)null, unitResponses.Count, counted.Count),
-                    counted.Count == 0 ? null : Math.Round(counted.Average(x => x.Score), 3),
+                    thresholds.HasEnoughResponsesToScore((int?)null, responseCount, counted),
+                    counted == 0 ? null : Math.Round(countedGroups.Sum(x => x.TotalScore) / counted, 3),
                     questionScores,
-                    unitResponses.Count(x => !string.IsNullOrWhiteSpace(x.AdditionalComments)));
+                    commentsByUnit[unit.CourseSectionSurveyId].Count());
             })
             .ToList();
 
@@ -143,7 +153,8 @@ public sealed partial class EfSurveyService
             .Select((question, index) =>
             {
                 var isScored = scoredQuestionIds.Contains(question.QuestionId);
-                var values = scoredAnswersByQuestion[question.QuestionId].Select(x => x.Value).ToList();
+                var values = scoredAnswersByQuestion[question.QuestionId].ToLookup(x => x.Value);
+                var count = values.Sum(group => group.Sum(x => x.Count));
                 var options = scale?.Options ?? [];
                 return new UnitReportQuestionDto(
                     question.QuestionId,
@@ -152,15 +163,16 @@ public sealed partial class EfSurveyService
                     question.SectionId,
                     question.SectionName,
                     isScored,
-                    values.Count == 0 ? null : Math.Round((decimal)values.Average(), 3),
-                    values.Count,
+                    count == 0 ? null : Math.Round(
+                        (decimal)(values.Sum(group => (long)group.Key * group.Sum(x => x.Count)) / (double)count), 3),
+                    count,
                     isScored
                         ? options
                             .OrderBy(x => x.Value)
                             .Select(option => new UnitReportValueCountDto(
                                 option.Value,
                                 option.DisplayText,
-                                values.Count(value => value == option.Value)))
+                                values[option.Value].Sum(x => x.Count)))
                             .ToList()
                         : [],
                     question.AttentionCheckValue != null);
@@ -177,19 +189,19 @@ public sealed partial class EfSurveyService
             null,
             MeanOfScored(rows));
 
-        var comments = responses
+        var unitsById = units.ToDictionary(x => x.CourseSectionSurveyId);
+        var comments = commentRows
             .Where(x => !string.IsNullOrWhiteSpace(x.AdditionalComments))
-            .OrderByDescending(x => x.SubmittedAt)
             .Select(x =>
             {
-                var unit = units.First(u => u.CourseSectionSurveyId == x.CourseSectionSurveyId);
+                var unit = unitsById[x.CourseSectionSurveyId];
                 return new UnitReportCommentDto(
                     x.ResponseId,
                     unit.UnitCode,
                     unit.UnitName,
                     unit.FacultyName,
                     x.AdditionalComments!.Trim(),
-                    countedIds.Contains(x.ResponseId),
+                    thresholds.CountsTowardScore(x.RejectionReasons),
                     x.SubmittedAt);
             })
             .ToList();

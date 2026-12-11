@@ -1220,10 +1220,17 @@ public sealed partial class EfSurveyService(
         CancellationToken cancellationToken = default) =>
         GetCourseSectionSurveysAsync(semesterSurveyId, null, cancellationToken);
 
-    public async Task<IReadOnlyList<CourseSectionSurveyDto>> GetCourseSectionSurveysAsync(
+    public Task<IReadOnlyList<CourseSectionSurveyDto>> GetCourseSectionSurveysAsync(
         int? semesterSurveyId = null,
         int? semesterId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        LoadCourseSectionSurveysAsync(semesterSurveyId, semesterId, null, cancellationToken);
+
+    private async Task<IReadOnlyList<CourseSectionSurveyDto>> LoadCourseSectionSurveysAsync(
+        int? semesterSurveyId,
+        int? semesterId,
+        int? courseSectionSurveyId,
+        CancellationToken cancellationToken)
     {
         var scope = await userScope.ResolveAsync(cancellationToken);
         if (scope.SeesNothing) return [];
@@ -1237,6 +1244,11 @@ public sealed partial class EfSurveyService(
         // Chỉ lớp học phần: đơn vị của đợt CTĐT / giảng viên đi đường GetSurveyUnitsAsync.
         var query = db.CourseSectionSurveys.AsNoTracking()
             .Where(x => x.CourseSectionId != null);
+
+        if (courseSectionSurveyId is { } id)
+        {
+            query = query.Where(x => x.CourseSectionSurveyId == id);
+        }
 
         if (semesterSurveyId.HasValue)
         {
@@ -1367,8 +1379,8 @@ public sealed partial class EfSurveyService(
             return Failed<CourseSectionSurveyDto>(SurveyErrorCodes.SectionSurveyNotFound);
         }
 
-        var dto = (await GetCourseSectionSurveysAsync(sectionSurvey.SemesterSurveyId, cancellationToken))
-            .FirstOrDefault(x => x.CourseSectionSurveyId == courseSectionSurveyId);
+        var dto = (await LoadCourseSectionSurveysAsync(
+            sectionSurvey.SemesterSurveyId, null, courseSectionSurveyId, cancellationToken)).SingleOrDefault();
         return dto is null
             ? Failed<CourseSectionSurveyDto>(SurveyErrorCodes.SectionSurveyNotFound)
             : Succeeded(dto);
@@ -1478,12 +1490,20 @@ public sealed partial class EfSurveyService(
     /// </summary>
     private async Task<bool> CanSeeSectionSurveyAsync(
         CourseSectionSurvey sectionSurvey,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken)
+    {
         // Hai lớp chặn: đúng phạm vi của vai trò, và đợt đã được phát hành (quản trị
         // thì luôn qua được lớp thứ hai).
-        await publication.CanSeeResultsAsync(sectionSurvey.SemesterSurveyId, cancellationToken)
-        && (await GetCourseSectionSurveysAsync(sectionSurvey.SemesterSurveyId, cancellationToken))
-            .Any(x => x.CourseSectionSurveyId == sectionSurvey.CourseSectionSurveyId);
+        if (!await publication.CanSeeResultsAsync(sectionSurvey.SemesterSurveyId, cancellationToken))
+            return false;
+
+        var scope = await userScope.ResolveAsync(cancellationToken);
+        return await VisibleSurveyScope.InScope(
+            db,
+            db.CourseSectionSurveys.AsNoTracking().Where(x => x.CourseSectionId != null),
+            scope)
+            .AnyAsync(x => x.CourseSectionSurveyId == sectionSurvey.CourseSectionSurveyId, cancellationToken);
+    }
 
     public async Task<SurveyOperationResult<IReadOnlyList<SurveyResponseSummaryDto>>> GetSurveyResponsesAsync(
         int courseSectionSurveyId,
@@ -1499,9 +1519,14 @@ public sealed partial class EfSurveyService(
             return Failed<IReadOnlyList<SurveyResponseSummaryDto>>(SurveyErrorCodes.SectionSurveyNotFound);
         }
 
-        var responses = await db.SurveyResponses
+        var responses = await db.SurveyResponses.AsNoTracking()
             .Where(x => x.CourseSectionSurveyId == courseSectionSurveyId)
             .OrderByDescending(x => x.ResponseId)
+            .Select(x => new
+            {
+                x.ResponseId, x.CourseSectionSurveyId, x.SubmittedAt, x.Score,
+                x.AdditionalComments, x.IsValid, x.RejectionReasons,
+            })
             .ToListAsync(cancellationToken);
 
         var scale = await ScaleOfSectionSurveyAsync(sectionSurvey, cancellationToken);
@@ -1509,20 +1534,19 @@ public sealed partial class EfSurveyService(
         var responseIds = responses.Select(x => x.ResponseId).ToList();
         var answers = responseIds.Count == 0
             ? []
-            : await db.SurveyResponseAnswers
+            : await db.SurveyResponseAnswers.AsNoTracking()
                 .Where(x => responseIds.Contains(x.ResponseId))
+                .GroupBy(x => new { x.ResponseId, x.AnswerValue })
+                .Select(g => new { g.Key.ResponseId, g.Key.AnswerValue, Count = g.Count() })
                 .ToListAsync(cancellationToken);
         var answersByResponse = answers.ToLookup(x => x.ResponseId);
 
         var summaries = responses
             .Select(response =>
             {
-                var responseAnswers = answersByResponse[response.ResponseId].ToList();
-                var selectedValues = responseAnswers
-                    .Select(answer => SelectedValueOf(answer.AnswerValue))
-                    .Where(value => value.HasValue)
-                    .Select(value => value!.Value)
-                    .ToList();
+                var responseAnswers = answersByResponse[response.ResponseId];
+                var selectedCounts = responseAnswers
+                    .ToLookup(answer => SelectedValueOf(answer.AnswerValue));
 
                 return new SurveyResponseSummaryDto(
                     response.ResponseId,
@@ -1530,13 +1554,13 @@ public sealed partial class EfSurveyService(
                     response.SubmittedAt,
                     response.Score,
                     response.AdditionalComments,
-                    responseAnswers.Count,
+                    responseAnswers.Sum(answer => answer.Count),
                     // Giữ đủ các mức của thang, mức không ai chọn hiển thị 0.
                     (scale?.Options ?? [])
                         .Select(option => new SurveyResponseValueCountDto(
                             option.Value,
                             option.DisplayText,
-                            selectedValues.Count(value => value == option.Value)))
+                            selectedCounts[option.Value].Sum(answer => answer.Count)))
                         .ToList(),
                     response.IsValid,
                     response.RejectionReasons);
@@ -1881,6 +1905,9 @@ public sealed partial class EfSurveyService(
                 && (survey.SurveyType != SurveyTypes.Course || db.CourseSections.Any(section =>
                     section.CourseSectionId == link.CourseSectionId && section.SemesterId == survey.SemesterId
                     && db.Courses.Any(course => course.CourseId == section.CourseId)))
+            let capacity = link.TargetCount ?? db.CourseSections
+                .Where(section => section.CourseSectionId == link.CourseSectionId)
+                .Select(section => section.ClassSize).FirstOrDefault()
             select new PublicSurveyState(
                 link.StartTime,
                 link.EndTime,
@@ -1889,11 +1916,10 @@ public sealed partial class EfSurveyService(
                     .Select(x => x.TemplateName).FirstOrDefault(),
                 survey.StartTime,
                 survey.EndTime,
-                link.TargetCount ?? db.CourseSections
-                    .Where(section => section.CourseSectionId == link.CourseSectionId)
-                    .Select(section => section.ClassSize).FirstOrDefault(),
-                db.SurveyResponses.Count(response =>
-                    response.CourseSectionSurveyId == link.CourseSectionSurveyId))).FirstOrDefaultAsync(cancellationToken);
+                capacity,
+                capacity > 0
+                    ? db.SurveyResponses.Count(response => response.CourseSectionSurveyId == link.CourseSectionSurveyId)
+                    : 0)).FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
     /// Phiếu bị chặn: chưa tới giờ mở, đã hết hạn, hoặc lớp đã thu đủ phiếu. Kết quả là

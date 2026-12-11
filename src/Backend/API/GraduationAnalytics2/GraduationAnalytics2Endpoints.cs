@@ -71,6 +71,7 @@ public static class GraduationAnalytics2Endpoints
             }
             catch (GraduationAnalyticsException exception) { return ToError(exception); }
         })
+            .RequireRateLimiting("GraduationWorkbookImport")
             .RequireAuthorization(AuthPolicies.GraduationUploadAccess)
             .AddEndpointFilter<RequireAntiforgeryFilter>();
 
@@ -113,6 +114,7 @@ public static class GraduationAnalytics2Endpoints
             }
             catch (GraduationAnalyticsException exception) { return ToError(exception); }
         })
+            .RequireRateLimiting("GraduationWorkbookImport")
             .RequireAuthorization(AuthPolicies.GraduationUploadAccess)
             .AddEndpointFilter<RequireAntiforgeryFilter>();
 

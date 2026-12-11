@@ -143,11 +143,18 @@ public sealed class SurveyPerformanceRegressionTests
     [CatalogDatabaseFact]
     public async Task ResponseSummaries_KeepEachResponsesAnswersAndDistributions()
     {
-        await using var db = Db();
+        var queries = new Queries();
+        await using var db = Db(queries);
         await using var transaction = await db.Database.BeginTransactionAsync();
         var fixture = await SeedAsync(db);
         using var cache = new MemoryCache(new MemoryCacheOptions());
+        queries.Sql.Clear();
         var result = await SurveyService(db, cache).GetSurveyResponsesAsync(fixture.Links[0].CourseSectionSurveyId);
+        queries.Sql.Where(sql => sql.Contains("FROM \"SurveyResponses\"")
+            && !sql.Contains("FROM \"SurveyResponseAnswers\"")).Should().ContainSingle(
+            "checking whether the class is visible should not count responses for the campaign");
+        queries.Sql.Where(sql => sql.Contains("FROM \"SurveyResponseAnswers\"")).Should().ContainSingle()
+            .Which.Should().Contain("GROUP BY");
         result.Succeeded.Should().BeTrue();
         result.Value.Should().HaveCount(4);
         foreach (var summary in result.Value!)
@@ -157,6 +164,50 @@ public sealed class SurveyPerformanceRegressionTests
             summary.ValueCounts.Single(x => x.Count == 1).Value.Should().Be(
                 (int)fixture.Responses.Single(x => x.ResponseId == summary.ResponseId).Score);
         }
+    }
+
+    [CatalogDatabaseFact]
+    public async Task SectionAnalysis_OnlyReadsGroupedAnswersForScoredSections()
+    {
+        var queries = new Queries();
+        await using var db = Db(queries);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var fixture = await SeedAsync(db);
+        var link = fixture.Links[0];
+        using var cacheVersion = new SchoolOverviewCacheVersion();
+        var report = new EfReportService(db, cacheVersion, new FixedScoringThresholdProvider(),
+            new PublishedSurveyPublicationService(), new FixedUserScopeResolver());
+
+        queries.Sql.Clear();
+        var unscored = await report.GetSectionSurveyAnalysisAsync(link.CourseSectionSurveyId);
+        unscored!.IsScored.Should().BeFalse();
+        unscored.Questions.Should().BeEmpty();
+        queries.Sql.Should().NotContain(sql => sql.Contains("FROM \"SurveyResponseAnswers\"")
+            || sql.Contains("FROM \"SurveyResponses\""));
+
+        var questionId = await db.SurveyResponseAnswers
+            .Where(x => x.ResponseId == fixture.Responses[0].ResponseId)
+            .Select(x => x.QuestionId)
+            .SingleAsync();
+        link.AverageScore = 3m;
+        link.ValidResponseCount = 4;
+        db.CourseSectionSurveyQuestionScores.Add(new()
+        {
+            CourseSectionSurveyId = link.CourseSectionSurveyId,
+            QuestionId = questionId,
+            AverageScore = 3m,
+            AnswerCount = 4,
+        });
+        await db.SaveChangesAsync();
+
+        queries.Sql.Clear();
+        var scored = await report.GetSectionSurveyAnalysisAsync(link.CourseSectionSurveyId);
+        var question = scored!.Questions.Should().ContainSingle().Which;
+        question.AverageScore.Should().Be(3m);
+        question.TotalAnswers.Should().Be(4);
+        question.OptionDistribution.Sum(x => x.Count).Should().Be(4);
+        queries.Sql.Where(sql => sql.Contains("FROM \"SurveyResponseAnswers\"")).Should().ContainSingle()
+            .Which.Should().Contain("GROUP BY");
     }
 
     [CatalogDatabaseFact]

@@ -88,17 +88,26 @@ public sealed partial class EfCourseGradeImportService(
                 $"{semesterLabel} chưa có lớp học phần nào. Hãy nạp file danh sách lớp của kỳ này ở trang Lớp học phần trước, rồi mới nạp điểm.");
         }
 
-        // File chỉ xử lý trong bộ nhớ: không ghi tệp tạm.
-        await using var buffer = new MemoryStream();
-        await CopyLimitedAsync(content, buffer, cancellationToken);
-        var fileHash = Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)));
-        buffer.Position = 0;
+        // Tệp multipart đã có stream seekable. Chỉ tạo bản sao khi cần đổi sang stream seekable.
+        await using var buffer = content.CanSeek && content.Position == 0 ? null : new MemoryStream();
+        if (buffer is not null)
+        {
+            await CopyLimitedAsync(content, buffer, cancellationToken);
+        }
+        var workbook = buffer ?? content;
+        if (workbook.Length > MaxFileBytes)
+        {
+            throw new CourseGradeException(CourseGradeErrorCodes.InvalidImport, "File điểm vượt quá 50 MB.");
+        }
+        workbook.Position = 0;
+        var fileHash = Convert.ToHexString(await SHA256.HashDataAsync(workbook, cancellationToken));
+        workbook.Position = 0;
 
         GradeRuleAResult rules;
         string sheetName;
         try
         {
-            using var document = SpreadsheetDocument.Open(buffer, false);
+            using var document = SpreadsheetDocument.Open(workbook, false);
             var sheet = GradeWorkbookReader.ReadFirstSheet(document);
             var missingColumns = GradeRuleA.RequiredColumns.Where(c => !sheet.Headers.Contains(c)).ToList();
             if (missingColumns.Count > 0)

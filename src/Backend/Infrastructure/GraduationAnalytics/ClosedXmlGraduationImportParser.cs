@@ -67,7 +67,7 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
 
         try
         {
-            GraduationWorkbookErrors.ValidatePackage(memory);
+            await GraduationWorkbookErrors.ValidatePackageAsync(memory, cancellationToken);
             using var workbook = OpenWorkbook(memory);
             var match = FindSourceSheet(workbook);
             return ParseSheet(match, SafeFileName(originalFileName), fileHash, cancellationToken);

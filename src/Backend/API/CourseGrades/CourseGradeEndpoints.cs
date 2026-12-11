@@ -57,6 +57,7 @@ public static class CourseGradeEndpoints
             }
             catch (CourseGradeException exception) { return ToError(exception); }
         }).WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes))
+            .RequireRateLimiting("CourseGradeImport")
             .AddEndpointFilter<RequireAntiforgeryFilter>();
 
         group.MapPost("/imports/commit", async (
@@ -80,6 +81,7 @@ public static class CourseGradeEndpoints
             }
             catch (CourseGradeException exception) { return ToError(exception); }
         }).WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes))
+            .RequireRateLimiting("CourseGradeImport")
             .AddEndpointFilter<RequireAntiforgeryFilter>()
             .AddEndpointFilter<WakeGradeAnalysisWorkerFilter>();
 

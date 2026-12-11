@@ -26,6 +26,7 @@ using Infrastructure.Services;
 using Infrastructure.Surveys;
 using Infrastructure.UserAdministration;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,13 @@ using System.Threading.RateLimiting;
 LocalEnvironmentFile.LoadNearest();
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("khaosatvmu-api")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 // Exception Handling & Problem Details
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -68,17 +76,39 @@ builder.Services.AddCors(options =>
     });
 });
 
-// High-Throughput Rate Limiter for 1000+ Concurrent Students
 builder.Services.AddRateLimiter(options =>
 {
+    var publicActionConcurrency = builder.Configuration.GetValue("PublicSurvey:ActionConcurrency", 16);
+    var publicActionQueue = builder.Configuration.GetValue("PublicSurvey:ActionQueueLimit", 128);
     var submissionsPerMinute = builder.Configuration.GetValue("PublicSurvey:SubmissionsPerMinutePerIp", 120);
     var startsPerMinute = builder.Configuration.GetValue("PublicSurvey:StartsPerMinutePerIp", 300);
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        context.GetEndpoint()?.Metadata.GetMetadata<PublicSurveyActionAttribute>() is not null
+            ? RateLimitPartition.GetConcurrencyLimiter("PublicSurveyAction", _ => new ConcurrencyLimiterOptions
+            {
+                PermitLimit = publicActionConcurrency,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = publicActionQueue,
+            })
+            : RateLimitPartition.GetNoLimiter("OtherEndpoints"));
     options.AddConcurrencyLimiter("PublicSurveyConcurrency", limiterOptions =>
     {
-        limiterOptions.PermitLimit = 800;
-        limiterOptions.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
-        limiterOptions.QueueLimit = 500;
+        limiterOptions.PermitLimit = builder.Configuration.GetValue("PublicSurvey:ReadConcurrency", 96);
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = builder.Configuration.GetValue("PublicSurvey:ReadQueueLimit", 500);
+    });
+    options.AddConcurrencyLimiter("CourseGradeImport", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = builder.Configuration.GetValue("CourseGrades:ImportConcurrency", 1);
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = builder.Configuration.GetValue("CourseGrades:ImportQueueLimit", 2);
+    });
+    options.AddConcurrencyLimiter("GraduationWorkbookImport", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = builder.Configuration.GetValue("GraduationAnalytics:ImportConcurrency", 1);
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = builder.Configuration.GetValue("GraduationAnalytics:ImportQueueLimit", 2);
     });
     options.AddPolicy("PublicSurveySubmission", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(

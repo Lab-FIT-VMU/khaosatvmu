@@ -51,15 +51,18 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
     {
         ArgumentNullException.ThrowIfNull(workbookStream);
 
-        using var memory = new MemoryStream();
-        await workbookStream.CopyToAsync(memory, cancellationToken);
-        var fileHash = Convert.ToHexString(SHA256.HashData(memory.GetBuffer().AsSpan(0, (int)memory.Length)));
-        memory.Position = 0;
+        await using var buffer = workbookStream.CanSeek && workbookStream.Position == 0 ? null : new MemoryStream();
+        if (buffer is not null)
+            await workbookStream.CopyToAsync(buffer, cancellationToken);
+        var source = buffer ?? workbookStream;
+        source.Position = 0;
+        var fileHash = Convert.ToHexString(await SHA256.HashDataAsync(source, cancellationToken));
+        source.Position = 0;
 
         try
         {
-            GraduationWorkbookErrors.ValidatePackage(memory);
-            using var workbook = OpenWorkbook(memory);
+            await GraduationWorkbookErrors.ValidatePackageAsync(source, cancellationToken);
+            using var workbook = OpenWorkbook(source);
             var match = FindSourceSheet(workbook);
             return ParseSheet(match, SafeFileName(originalFileName), fileHash, cancellationToken);
         }
