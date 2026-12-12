@@ -49,7 +49,8 @@ docker compose up -d --no-deps --no-build --wait db
 docker compose exec -T db postgres --version
 ```
 
-N?u VPS ?ang d?ng profile `tools`, c?p nh?t pgAdmin sau khi PostgreSQL ?? s?n s?ng.
+N?u VPS ?ang d?ng profile `tools`, c?p nh?t pgAdmin sau khi PostgreSQL ?? s?n s?ng. L?u ID image c? v?
+sao l?u volume `pgadmin_data` theo quy tr?nh v?n h?nh tr??c khi c?p nh?t.
 
 ```bash
 docker compose --profile tools build --pull pgadmin
