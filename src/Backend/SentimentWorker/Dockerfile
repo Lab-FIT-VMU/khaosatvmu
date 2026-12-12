@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0.402 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src
 
 COPY ["SentimentWorker/SentimentWorker.csproj", "SentimentWorker/"]
@@ -13,6 +13,10 @@ RUN dotnet publish "SentimentWorker/SentimentWorker.csproj" -c Release -o /app/p
 # Ảnh aspnet chứ không phải runtime: Infrastructure dùng IHttpContextAccessor và
 # IHostEnvironment nên hợp ngữ cảnh phải là ASP.NET Core.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
+RUN apt-get update -o APT::Update::Error-Mode=any \
+    && apt-get upgrade -y --no-install-recommends \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge 2.39-0ubuntu8.13 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/publish .
 

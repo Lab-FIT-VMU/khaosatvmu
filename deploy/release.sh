@@ -84,7 +84,7 @@ deploy() (
     local candidate=("${compose[@]}" -f "$dir/candidate-images.yml")
     "${candidate[@]}" config --quiet
     for service in "${services[@]}"; do
-        "${candidate[@]}" build "$service"
+        "${candidate[@]}" build --pull "$service"
     done
 
     "${compose[@]}" exec -T db sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$dir/postgres.dump.partial"

@@ -12,7 +12,7 @@ RUN npm run build
 FROM nginx:1.30.9-alpine AS runner
 WORKDIR /usr/share/nginx/html
 
-RUN rm -rf ./*
+RUN apk upgrade --no-cache && rm -rf ./*
 
 COPY --from=builder /app/dist .
 ENV PUBLIC_FRONTEND_URL=http://localhost:8080

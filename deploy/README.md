@@ -36,6 +36,29 @@ sudo systemctl try-restart khaosatvmu-grade-analysis.service
 sudo systemctl try-restart khaosatvmu-sentiment-daemon.service
 ```
 
+## C?p nh?t PostgreSQL v? pgAdmin
+
+Sau khi workflow **Deploy** th?nh c?ng, ch?y c?c l?nh d??i ??y tr?n VPS trong c?a s? b?o tr? ??
+th?ng nh?t. X?c nh?n b?n dump c?a l?n ph?t h?nh ??c ???c, ki?m tra image trong
+`docker compose --profile tools config --images` v? l?u ID image PostgreSQL ?ang ch?y tr??c khi thay.
+PostgreSQL s? ng?t k?t n?i trong l?c Compose t?o l?i container. C?c l?nh d?ng volume hi?n t?i.
+
+```bash
+docker compose build --pull db
+docker compose up -d --no-deps --no-build --wait db
+docker compose exec -T db postgres --version
+```
+
+N?u VPS ?ang d?ng profile `tools`, c?p nh?t pgAdmin sau khi PostgreSQL ?? s?n s?ng.
+
+```bash
+docker compose --profile tools build --pull pgadmin
+docker compose --profile tools up -d --no-deps --no-build pgadmin
+```
+
+Ki?m tra ??ng nh?p v? truy v?n tr?n m?y ch? sau c?p nh?t. N?u ph?i quay lui PostgreSQL ho?c pgAdmin,
+d?ng image c? ?? ghi nh?n c?ng b?n sao l?u ph? h?p. L?nh `rollback-app` ? d??i ch? quay lui ?ng d?ng.
+
 ## Quay lui
 
 Nếu health check thất bại, workflow dừng và giữ lại thư mục phát hành cùng các image cũ. Với

@@ -91,7 +91,7 @@ dir=$(sed -n 's/^Release files: //p' <<< "$output")
 test "$(git rev-parse HEAD)" = "$sha"
 test "$(cat "$dir/postgres.dump")" = dump
 for service in api frontend audit-grade grade-analysis-worker sentiment-worker; do
-    grep -q " build $service\$" "$CALLS"
+    grep -q " build --pull $service\$" "$CALLS"
 done
 grep -q '^image tag khaosatvmu-candidate-sentiment-worker:' "$CALLS"
 

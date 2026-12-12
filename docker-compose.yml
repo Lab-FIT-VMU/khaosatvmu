@@ -19,7 +19,7 @@ x-logging: &rotated-logging
 services:
   db:
     logging: *rotated-logging
-    image: postgres:15-alpine
+    build: ./deploy/postgres
     container_name: khaosatvmu_db
     restart: always
     cpus: ${DB_CPU_LIMIT:-1.0}
@@ -237,7 +237,7 @@ services:
 
   pgadmin:
     logging: *rotated-logging
-    image: dpage/pgadmin4:latest
+    build: ./deploy/pgadmin
     container_name: khaosatvmu_pgadmin
     restart: unless-stopped
     profiles: ["tools"]
