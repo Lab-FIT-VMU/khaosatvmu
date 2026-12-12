@@ -349,7 +349,7 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
 
     private static string SafeFileName(string value)
     {
-        var fileName = Path.GetFileName(value?.Trim().Replace('\', '/') ?? string.Empty);
+        var fileName = Path.GetFileName(value?.Trim().Replace('\\', '/') ?? string.Empty);
         return string.IsNullOrWhiteSpace(fileName) ? "graduation.xlsx" : fileName;
     }
 
