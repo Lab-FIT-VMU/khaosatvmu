@@ -300,13 +300,18 @@ S.bomon=async()=>{
     ${fr.length?forest(fr,{w:wide(),label:VT('bomon.forest.tieu_de',{ten:IND.I7[0]})}):`<p>${V('bomon.forest.trong')}</p>`}</section>`};
 
 /* ================= MÀN HÌNH: TRUY VẾT ================= */
+function tuKhoaTimKiem(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').trim();
+}
+
 S.truyvet=async()=>{
   if(!st.ky)return chuaCoKy();
   const k=st.khoa,f=st.f;f.tq=f.tq||'';f.tf=f.tf||'any';f.tr2=f.tr2||'1';f.tab=f.tab||'hp';const kys=kyDen(st.ky);   // chỉ các kỳ đến kỳ đang xem
   const hpK=Object.entries(D.dm.hp).filter(([,v])=>v.khoa===k).map(([ma,v])=>({ma,...v}));
+  const tuKhoa=tuKhoaTimKiem(f.tq);
   const rows=hpK.map(h=>({h,fl:kys.map(z=>(D.lk.co_hp[h.ma]||{})[z]||[])})).filter(x=>{
     const n=x.fl.filter(a=>f.tf==='any'?a.length:a.includes(f.tf)).length;
-    return n>=(f.tr2==='1'?2:1)&&(!f.tq||(x.h.ten+x.h.ma).toLowerCase().includes(f.tq.toLowerCase()))}).sort((a,b)=>b.fl.filter(x=>x.length).length-a.fl.filter(x=>x.length).length);
+    return n>=(f.tr2==='1'?2:1)&&(!tuKhoa||tuKhoaTimKiem(`${x.h.ten} ${x.h.ma}`).includes(tuKhoa))}).sort((a,b)=>b.fl.filter(x=>x.length).length-a.fl.filter(x=>x.length).length);
   const gv=D.lk.gv_hp.filter(g=>g.bm===st.bm&&kys.some(z=>g.i7[z]!=null)).sort((a,b)=>a.gv.localeCompare(b.gv,'vi')||a.ten.localeCompare(b.ten,'vi'));
   const E0=TS('vung_gan_0')??0.05,E1=TS('d1_d2_lech_x')??1;
   const tron=(a,b,t)=>'#'+[0,2,4].map(i=>Math.round(parseInt(a.substr(i+1,2),16)*(1-t)+parseInt(b.substr(i+1,2),16)*t).toString(16).padStart(2,'0')).join('');

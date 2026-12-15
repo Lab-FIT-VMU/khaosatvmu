@@ -94,6 +94,14 @@ public sealed class Semester : ISoftDeletable
     public DateTime? DeletedAt { get; set; }
 }
 
+public sealed class CourseSemesterDepartment
+{
+    public int CourseId { get; set; }
+    public int SemesterId { get; set; }
+    public int DepartmentId { get; set; }
+    public int? FacultyId { get; set; }
+}
+
 /// <summary>Bảng "CourseSections". UNIQUE theo (CourseId, SemesterId, SectionName).</summary>
 public sealed class CourseSection : ISoftDeletable
 {

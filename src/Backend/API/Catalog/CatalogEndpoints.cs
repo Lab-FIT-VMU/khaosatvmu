@@ -1,4 +1,5 @@
 ﻿using API.Auth;
+using API.CourseGrades;
 using Application.Catalog;
 
 namespace API.Catalog;
@@ -366,7 +367,8 @@ public static class CatalogEndpoints
                 rows,
                 request.PreviewToken ?? string.Empty,
                 cancellationToken));
-        }).AddEndpointFilter<RequireAntiforgeryFilter>();
+        }).AddEndpointFilter<RequireAntiforgeryFilter>()
+            .AddEndpointFilter<WakeGradeAnalysisWorkerFilter>();
 
         courseSections.MapPost("/import/preview", async (
             ImportCourseSectionsRequest request, ICatalogService service, CancellationToken cancellationToken) =>
@@ -378,7 +380,8 @@ public static class CatalogEndpoints
             ImportCourseSectionsRequest request, ICatalogService service, CancellationToken cancellationToken) =>
             ToResult(await service.CommitCourseSectionsAsync(
                 request.SemesterId, request.ToRows(), request.PreviewToken ?? string.Empty, cancellationToken)))
-            .AddEndpointFilter<RequireAntiforgeryFilter>();
+            .AddEndpointFilter<RequireAntiforgeryFilter>()
+            .AddEndpointFilter<WakeGradeAnalysisWorkerFilter>();
 
         // ------------------------------------------------------------ Lecturers
 
@@ -443,6 +446,12 @@ public static class CatalogEndpoints
             ICatalogService service,
             CancellationToken cancellationToken) =>
             Results.Ok(await service.GetCoursesAsync(cancellationToken)));
+
+        courses.MapGet("/semester-units", async (
+            int semesterId,
+            ICatalogService service,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await service.GetCourseSemesterUnitsAsync(semesterId, cancellationToken)));
 
         courses.MapPost("", async (
             SaveCourseRequest request,
@@ -569,6 +578,7 @@ public static class CatalogEndpoints
             CatalogErrorCodes.SemesterNameExists => StatusCodes.Status409Conflict,
             CatalogErrorCodes.CourseSectionExists => StatusCodes.Status409Conflict,
             CatalogErrorCodes.CourseSectionSemesterLocked => StatusCodes.Status409Conflict,
+            CatalogErrorCodes.CourseSectionCourseLocked => StatusCodes.Status409Conflict,
             CatalogErrorCodes.SectionLecturerAlreadySet => StatusCodes.Status409Conflict,
             CatalogErrorCodes.LecturerAmbiguous => StatusCodes.Status409Conflict,
             CatalogErrorCodes.PrerequisiteNotFound => StatusCodes.Status404NotFound,

@@ -174,6 +174,7 @@ public sealed class EndpointAuthorizationTests
     [InlineData("/api/catalog/majors", "GET", AuthPolicies.MajorsRead)]
     [InlineData("/api/catalog/majors", "POST", AuthPolicies.MajorsAccess)]
     [InlineData("/api/catalog/courses", "GET", AuthPolicies.CoursesRead)]
+    [InlineData("/api/catalog/courses/semester-units", "GET", AuthPolicies.CoursesRead)]
     [InlineData("/api/catalog/courses", "POST", AuthPolicies.CoursesAccess)]
     [InlineData("/api/catalog/course-sections", "GET", AuthPolicies.CourseSectionsAccess)]
     [InlineData("/api/catalog/lecturers", "GET", AuthPolicies.LecturersRead)]

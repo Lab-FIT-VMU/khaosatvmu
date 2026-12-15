@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Application.Catalog;
 using Domain;
 using Infrastructure.CourseGrades;
 using Infrastructure.Persistence;
@@ -307,7 +308,11 @@ public sealed class WakeGradeAnalysisWorkerFilter(GradeAnalysisWorkerLauncher la
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var result = await next(context);
-        launcher.Wake();
+        if (result is not IStatusCodeHttpResult { StatusCode: >= 400 }
+            && result is not IValueHttpResult { Value: CourseSectionImportDto { GradeAnalysisQueued: false } })
+        {
+            launcher.Wake();
+        }
         return result;
     }
 }

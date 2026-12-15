@@ -13,6 +13,7 @@ import {
 import { courseGradeAnalysisApi } from '../../services/courseGradeAnalysisApi';
 import { courseGradeErrorMessage } from '../../services/courseGradesApi';
 import type { AnalysisCourse, AnalysisLecturerCourse, AnalysisOverview } from '../../types/courseGradeAnalysis';
+import { createVietnameseSearch } from '../../utils/vietnamese';
 import { FLAG_CODES, FLAG_LABELS, MARKER_LABELS } from './courseGradeLabels';
 import { COLORS, deviationColor, signed, vi, viInt } from './courseGradeFormat';
 import { EXPLAIN } from './courseGradeExplanations';
@@ -46,6 +47,7 @@ export function TrendsView({ overview, termCode, courses, facultyId, departmentI
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const matchesSearch = createVietnameseSearch(search);
   const [flagFilter, setFlagFilter] = useState('');
   const [repeatedOnly, setRepeatedOnly] = useState(true);
   const [examCode, setExamCode] = useState<string | null>(null);
@@ -84,8 +86,7 @@ export function TrendsView({ overview, termCode, courses, facultyId, departmentI
     .map((c) => ({ course: c, flags: visibleTerms.map((ky) => overview.crossTerm?.co_hp?.[c.baseCourseCode]?.[ky] ?? []) }))
     .filter((row) => {
       const hits = row.flags.filter((f) => (flagFilter ? f.includes(flagFilter) : f.length > 0)).length;
-      const text = `${row.course.name} ${row.course.baseCourseCode}`.toLowerCase();
-      return hits >= (repeatedOnly ? 2 : 1) && (!search.trim() || text.includes(search.trim().toLowerCase()));
+      return hits >= (repeatedOnly ? 2 : 1) && matchesSearch(`${row.course.name} ${row.course.baseCourseCode}`);
     })
     .sort((a, b) => b.flags.filter((f) => f.length).length - a.flags.filter((f) => f.length).length
       || a.course.name.localeCompare(b.course.name, 'vi'));

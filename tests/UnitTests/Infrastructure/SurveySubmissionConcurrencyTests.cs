@@ -83,13 +83,62 @@ public sealed class SurveySubmissionConcurrencyTests
         await using var db = fixture.Db();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var nextSemester = new Semester { AcademicYearId = fixture.YearId, SemesterName = "Next semester" };
-        db.Add(nextSemester);
+        var otherCourse = new Course { CourseCode = Guid.NewGuid().ToString("N"), CourseName = "Other course" };
+        db.AddRange(nextSemester, otherCourse);
         await db.SaveChangesAsync();
         var catalog = new EfCatalogService(db, new AdminScope());
         var update = await catalog.UpdateCourseSectionAsync(fixture.SectionId, new(
             fixture.CourseId, nextSemester.SemesterId, null, "Regression", 1, null));
         update.ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionSemesterLocked);
+        var changeCourse = await catalog.UpdateCourseSectionAsync(fixture.SectionId, new(
+            otherCourse.CourseId, fixture.SemesterId, null, "Regression", 1, null));
+        changeCourse.ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionCourseLocked);
+        (await db.CourseSections.AsNoTracking().SingleAsync(x => x.CourseSectionId == fixture.SectionId))
+            .CourseId.Should().Be(fixture.CourseId);
         (await fixture.Service(db, cache).GetPublicSurveyAsync(fixture.Token)).Succeeded.Should().BeTrue();
+    }
+
+    [CatalogDatabaseFact]
+    public async Task SurveyTargetTracksClassSizeUntilFirstOpening()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        using var cacheVersion = new SchoolOverviewCacheVersion();
+        await using var db = fixture.Db();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var surveyService = fixture.Service(db, cache);
+        var now = DateTime.UtcNow;
+        var created = await surveyService.CreateSemesterSurveyAsync(new(
+            "Future survey", fixture.SemesterId, fixture.TemplateId, now.AddDays(1), now.AddDays(2),
+            SurveyScopeTypes.Section, fixture.SectionId));
+        created.Succeeded.Should().BeTrue(created.ErrorCode);
+        var futureId = created.Value!.SemesterSurveyId;
+        var futureLink = await db.CourseSectionSurveys.AsNoTracking().SingleAsync(x => x.SemesterSurveyId == futureId);
+        futureLink.TargetCount.Should().Be(1);
+
+        (await surveyService.SubmitSurveyResponseAsync(fixture.Token, fixture.Answers)).Succeeded.Should().BeTrue();
+        var catalog = new EfCatalogService(db, new AdminScope());
+        (await catalog.UpdateCourseSectionAsync(fixture.SectionId,
+            new(fixture.CourseId, fixture.SemesterId, null, "Regression", 10, null))).Succeeded.Should().BeTrue();
+
+        var reports = new EfReportService(db, cacheVersion,
+            new FixedScoringThresholdProvider(), new PublishedSurveyPublicationService(), new AdminScope());
+        var result = (await reports.GetSurveyResultsAsync(fixture.SemesterId, null, null, null, fixture.CampaignId, null))
+            .Should().ContainSingle().Subject;
+        result.ClassSize.Should().Be(1);
+        result.CompletionRate.Should().Be(100m);
+        (await surveyService.RecalculateSemesterSurveyScoresAsync(fixture.CampaignId)).Succeeded.Should().BeTrue();
+        (await db.CourseSectionSurveys.AsNoTracking().SingleAsync(x => x.CourseSectionSurveyId == fixture.LinkId))
+            .AverageScore.Should().Be(5m);
+        (await surveyService.GetCourseSectionSurveysAsync(futureId)).Should().ContainSingle().Which.ClassSize.Should().Be(10);
+
+        var rescheduled = await surveyService.UpdateSemesterSurveyAsync(fixture.CampaignId,
+            new("Rescheduled", now.AddDays(3), now.AddDays(4)));
+        rescheduled.Succeeded.Should().BeTrue(rescheduled.ErrorCode);
+        (await catalog.UpdateCourseSectionAsync(fixture.SectionId,
+            new(fixture.CourseId, fixture.SemesterId, null, "Regression", 20, null))).Succeeded.Should().BeTrue();
+        (await surveyService.GetCourseSectionSurveysAsync(fixture.CampaignId)).Should().ContainSingle().Which.ClassSize.Should().Be(1);
+        (await surveyService.GetCourseSectionSurveysAsync(futureId)).Should().ContainSingle().Which.ClassSize.Should().Be(20);
     }
 
     private sealed class FixedScope(UserScope scope) : IUserScopeResolver

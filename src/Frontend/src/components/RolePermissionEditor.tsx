@@ -7,6 +7,7 @@ import { RoleFormDialog } from './RoleFormDialog';
 import { adminApi } from '../services/adminApi';
 import { ApiError, apiErrorMessage } from '../services/apiClient';
 import { adminErrorMessage } from '../services/adminErrorMessages';
+import { createVietnameseSearch } from '../utils/vietnamese';
 import type { AdminRole, RolePermissionMatrix, SaveAdminRole } from '../types';
 import '../styles/auth-admin.css';
 
@@ -261,16 +262,13 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
 
   const groupedPermissions = useMemo(() => {
     if (!roleData) return [];
-    const query = searchQuery.trim().toLowerCase();
+    const matchesSearch = createVietnameseSearch(searchQuery);
     const permissions = roleData.permissions;
     // Tìm ra một tab thì hiện kèm module cha của nó: nhiều module có tab trùng tên
     // ("Học phần"), đứng một mình không biết là tab của trang nào.
     const visibleIds = new Set<string>();
     for (const p of permissions) {
-      const matches = !query
-        || p.permissionName.toLowerCase().includes(query)
-        || p.permissionCode.toLowerCase().includes(query);
-      if (!matches) continue;
+      if (!matchesSearch(p.permissionName, p.permissionCode)) continue;
       visibleIds.add(p.permissionId);
       for (const ancestor of ancestorsOf(permissions, p)) visibleIds.add(ancestor.permissionId);
     }

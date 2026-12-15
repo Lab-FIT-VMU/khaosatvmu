@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
+import { createVietnameseSearch } from '../utils/vietnamese';
 // Kiểu dáng của chính ô chọn nằm trong tệp này. Thành phần tự import lấy, chứ để
 // từng trang tự nhớ thì trang nào quên là ô chọn bung ra không còn hình hài gì —
 // nhất là các trang được nạp lười, tệp CSS chỉ về khi trang đó được mở.
@@ -77,9 +78,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const selected = allOptions.find((option) => option.value === value) ?? null;
 
   const visibleOptions = useMemo(() => {
-    const term = keyword.trim().toLowerCase();
-    if (!term) return allOptions;
-    return allOptions.filter((option) => option.label.toLowerCase().includes(term));
+    if (!keyword.trim()) return allOptions;
+    const matchesSearch = createVietnameseSearch(keyword);
+    return allOptions.filter((option) => matchesSearch(option.label));
   }, [allOptions, keyword]);
 
   const open = () => {

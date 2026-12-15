@@ -1,6 +1,7 @@
-﻿using Application.Auth;
+using Application.Auth;
 using Application.Surveys;
 using Domain;
+using Infrastructure.Auth;
 using Infrastructure.Persistence;
 using Infrastructure.Reports;
 using Microsoft.EntityFrameworkCore;
@@ -670,7 +671,8 @@ public sealed partial class EfSurveyService(
         await using var transaction = db.Database.IsNpgsql() && db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync(cancellationToken)
             : null;
-        if (!await LockSurveySectionsAsync(command.SemesterId, sectionIds, cancellationToken))
+        var classSizes = await LockSurveySectionSizesAsync(command.SemesterId, sectionIds, cancellationToken);
+        if (classSizes.Count != sectionIds.Count)
         {
             return Failed<SemesterSurveyDto>(SurveyErrorCodes.ScopeHasNoSections);
         }
@@ -694,6 +696,8 @@ public sealed partial class EfSurveyService(
         {
             SemesterSurveyId = survey.SemesterSurveyId,
             CourseSectionId = sectionId,
+            TargetCount = classSizes[sectionId],
+            TargetCountLockTime = startTime,
             LinkToken = Guid.NewGuid().ToString("N"),
             StartTime = startTime,
             EndTime = endTime,
@@ -756,24 +760,33 @@ public sealed partial class EfSurveyService(
         var sectionSurveys = await db.CourseSectionSurveys
             .Where(x => x.SemesterSurveyId == semesterSurveyId)
             .ToListAsync(cancellationToken);
+        var now = DateTime.UtcNow;
         foreach (var sectionSurvey in sectionSurveys)
         {
+            var originalOpensAt = sectionSurvey.StartTime > oldStartTime ? sectionSurvey.StartTime : oldStartTime;
             if (sectionSurvey.StartTime == oldStartTime && sectionSurvey.EndTime == oldEndTime)
             {
                 sectionSurvey.StartTime = startTime;
                 sectionSurvey.EndTime = endTime;
-                continue;
+            }
+            else
+            {
+                var clampedStart = sectionSurvey.StartTime < startTime ? startTime : sectionSurvey.StartTime;
+                var clampedEnd = sectionSurvey.EndTime > endTime ? endTime : sectionSurvey.EndTime;
+                if (clampedEnd <= clampedStart)
+                {
+                    clampedStart = startTime;
+                    clampedEnd = endTime;
+                }
+                sectionSurvey.StartTime = clampedStart;
+                sectionSurvey.EndTime = clampedEnd;
             }
 
-            var clampedStart = sectionSurvey.StartTime < startTime ? startTime : sectionSurvey.StartTime;
-            var clampedEnd = sectionSurvey.EndTime > endTime ? endTime : sectionSurvey.EndTime;
-            if (clampedEnd <= clampedStart)
+            if (sectionSurvey.CourseSectionId.HasValue)
             {
-                clampedStart = startTime;
-                clampedEnd = endTime;
+                var lockTime = sectionSurvey.TargetCountLockTime ?? originalOpensAt;
+                sectionSurvey.TargetCountLockTime = lockTime <= now ? lockTime : sectionSurvey.StartTime;
             }
-            sectionSurvey.StartTime = clampedStart;
-            sectionSurvey.EndTime = clampedEnd;
         }
 
         survey.SurveyName = surveyName;
@@ -932,71 +945,13 @@ public sealed partial class EfSurveyService(
     /// Khác hai chỗ kia ở chỗ chạy trên toàn bộ lớp của kỳ, không lọc theo phiếu đã
     /// thu — vì lúc chọn phạm vi thì chưa có phiếu nào.
     /// </summary>
-    private async Task<List<SectionUnit>> ResolveSectionUnitsAsync(
+    private Task<List<SectionUnit>> ResolveSectionUnitsAsync(
         IReadOnlyCollection<int> semesterIds,
-        CancellationToken cancellationToken)
-    {
-        if (semesterIds.Count == 0) return [];
-
-        var sections = await db.CourseSections.AsNoTracking()
-            .Where(x => semesterIds.Contains(x.SemesterId))
-            .Select(x => new { x.CourseSectionId, x.SemesterId, x.CourseId, x.LecturerId })
+        CancellationToken cancellationToken) =>
+        AcademicScopeQuery.EffectiveSectionUnits(db,
+                db.CourseSections.AsNoTracking().Where(x => semesterIds.Contains(x.SemesterId)))
+            .Select(x => new SectionUnit(x.SemesterId, x.CourseSectionId, x.DepartmentId, x.FacultyId))
             .ToListAsync(cancellationToken);
-        if (sections.Count == 0) return [];
-
-        var courseIds = sections.Select(x => x.CourseId).Distinct().ToList();
-        var courses = await db.Courses.AsNoTracking()
-            .Where(x => courseIds.Contains(x.CourseId))
-            .Select(x => new { x.CourseId, x.DepartmentId, x.FacultyId })
-            .ToDictionaryAsync(x => x.CourseId, x => x, cancellationToken);
-
-        var lecturerIds = sections
-            .Where(x => x.LecturerId != null)
-            .Select(x => x.LecturerId!.Value)
-            .Distinct()
-            .ToList();
-        var lecturers = await db.Lecturers.AsNoTracking()
-            .Where(x => lecturerIds.Contains(x.LecturerId))
-            .Select(x => new { x.LecturerId, x.DepartmentId, x.FacultyId })
-            .ToDictionaryAsync(x => x.LecturerId, x => x, cancellationToken);
-
-        var facultyOfDepartment = await db.Departments.AsNoTracking()
-            .Select(x => new { x.DepartmentId, x.FacultyId })
-            .ToDictionaryAsync(x => x.DepartmentId, x => x.FacultyId, cancellationToken);
-
-        var units = new List<SectionUnit>(sections.Count);
-        foreach (var section in sections)
-        {
-            int? courseDepartmentId = null;
-            int? courseFacultyId = null;
-            if (courses.TryGetValue(section.CourseId, out var course))
-            {
-                courseDepartmentId = course.DepartmentId;
-                courseFacultyId = course.FacultyId;
-            }
-
-            int? lecturerDepartmentId = null;
-            int? lecturerFacultyId = null;
-            if (section.LecturerId is { } lecturerId && lecturers.TryGetValue(lecturerId, out var lecturer))
-            {
-                lecturerDepartmentId = lecturer.DepartmentId;
-                lecturerFacultyId = lecturer.FacultyId;
-            }
-
-            var departmentId = courseDepartmentId ?? lecturerDepartmentId;
-            var facultyId = courseFacultyId;
-            if (facultyId is null && departmentId is { } dId
-                && facultyOfDepartment.TryGetValue(dId, out var owningFacultyId))
-            {
-                facultyId = owningFacultyId;
-            }
-            facultyId ??= lecturerFacultyId;
-
-            units.Add(new SectionUnit(section.SemesterId, section.CourseSectionId, departmentId, facultyId));
-        }
-
-        return units;
-    }
 
     /// <summary>Trả mã lỗi nếu phạm vi không dùng được, null nếu hợp lệ.</summary>
     private static string? ValidateScope(string scopeType, int? scopeId)
@@ -1168,7 +1123,8 @@ public sealed partial class EfSurveyService(
             return Failed<AddSectionsToSemesterSurveyDto>(SurveyErrorCodes.ScopeSectionsAlreadyAdded);
         }
 
-        if (!await LockSurveySectionsAsync(survey.SemesterId, newSectionIds, cancellationToken))
+        var classSizes = await LockSurveySectionSizesAsync(survey.SemesterId, newSectionIds, cancellationToken);
+        if (classSizes.Count != newSectionIds.Count)
         {
             return Failed<AddSectionsToSemesterSurveyDto>(SurveyErrorCodes.ScopeHasNoSections);
         }
@@ -1178,6 +1134,8 @@ public sealed partial class EfSurveyService(
         {
             SemesterSurveyId = semesterSurveyId,
             CourseSectionId = sectionId,
+            TargetCount = classSizes[sectionId],
+            TargetCountLockTime = startTime,
             LinkToken = Guid.NewGuid().ToString("N"),
             StartTime = startTime,
             EndTime = endTime,
@@ -1199,20 +1157,20 @@ public sealed partial class EfSurveyService(
             endTime));
     }
 
-    // Prevent a class from changing semester between scope selection and link creation.
-    private async Task<bool> LockSurveySectionsAsync(
+    // Coordinate with class edits so the initial target matches the locked class size.
+    private Task<Dictionary<int, int>> LockSurveySectionSizesAsync(
         int semesterId, List<int> sectionIds, CancellationToken cancellationToken)
     {
-        if (!db.Database.IsNpgsql()) return true;
-
         var ids = sectionIds.ToArray();
-        var locked = await db.CourseSections.FromSqlInterpolated($"""
-            SELECT * FROM "CourseSections"
-            WHERE "SemesterId" = {semesterId} AND "CourseSectionId" = ANY({ids}) AND NOT "IsDeleted"
-            ORDER BY "CourseSectionId"
-            FOR SHARE
-            """).AsNoTracking().Select(x => x.CourseSectionId).ToListAsync(cancellationToken);
-        return locked.Count == ids.Length;
+        var sections = db.Database.IsNpgsql()
+            ? db.CourseSections.FromSqlInterpolated($"""
+                SELECT * FROM "CourseSections"
+                WHERE "SemesterId" = {semesterId} AND "CourseSectionId" = ANY({ids}) AND NOT "IsDeleted"
+                ORDER BY "CourseSectionId"
+                FOR SHARE
+                """)
+            : db.CourseSections.Where(x => x.SemesterId == semesterId && ids.Contains(x.CourseSectionId));
+        return sections.AsNoTracking().ToDictionaryAsync(x => x.CourseSectionId, x => x.ClassSize, cancellationToken);
     }
 
     public Task<IReadOnlyList<CourseSectionSurveyDto>> GetCourseSectionSurveysAsync(
@@ -1288,6 +1246,9 @@ public sealed partial class EfSurveyService(
             .Select(group => new { CourseSectionSurveyId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(x => x.CourseSectionSurveyId, x => x.Count, cancellationToken);
         var sectionIds = sectionSurveys.Select(x => x.CourseSectionId).Distinct().ToList();
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                db.CourseSections.AsNoTracking().Where(x => sectionIds.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
         var sections = await db.CourseSections.AsNoTracking()
             .Where(x => sectionIds.Contains(x.CourseSectionId))
             .ToListAsync(cancellationToken);
@@ -1323,16 +1284,9 @@ public sealed partial class EfSurveyService(
                     lecturerById.TryGetValue(section.LecturerId.Value, out lecturer);
                 }
 
-                // Cùng thứ tự quy thuộc đơn vị với LoadAnalysedSectionsAsync và trang
-                // Lớp học phần, để ba màn hình không xếp một lớp vào ba khoa khác nhau.
-                var departmentId = course?.DepartmentId ?? lecturer?.DepartmentId;
-                var facultyId = course?.FacultyId;
-                if (facultyId is null && departmentId is { } dId
-                    && departments.TryGetValue(dId, out var owningDepartment))
-                {
-                    facultyId = owningDepartment.FacultyId;
-                }
-                facultyId ??= lecturer?.FacultyId;
+                var unit = units.GetValueOrDefault(sectionSurvey.CourseSectionId ?? 0);
+                var departmentId = unit?.DepartmentId;
+                var facultyId = unit?.FacultyId;
 
                 var tally = responseCounts
                     .GetValueOrDefault(sectionSurvey.CourseSectionSurveyId, (Total: 0, Valid: 0));
@@ -1357,7 +1311,7 @@ public sealed partial class EfSurveyService(
                     facultyId is { } fId && faculties.TryGetValue(fId, out var facultyName)
                         ? facultyName
                         : "Chưa thuộc khoa",
-                    section?.ClassSize ?? 0,
+                    sectionSurvey.TargetCount ?? section?.ClassSize ?? 0,
                     tally.Total,
                     tally.Valid,
                     tally.Total - tally.Valid,
@@ -1730,9 +1684,10 @@ public sealed partial class EfSurveyService(
                 : await db.AcademicYears.AsNoTracking()
                     .FirstOrDefaultAsync(x => x.AcademicYearId == semester.AcademicYearId, cancellationToken);
 
-            // Khoa và bộ môn lấy theo HỌC PHẦN. Lớp học phần không có hai cột này, và
-            // phiếu chỉ hiện chúng khi quản trị bật trong màn soạn phiếu.
-            var department = course?.DepartmentId is not { } departmentId
+            var unit = section is null ? null : await AcademicScopeQuery.EffectiveSectionUnits(db,
+                    db.CourseSections.AsNoTracking().Where(x => x.CourseSectionId == section.CourseSectionId))
+                .FirstOrDefaultAsync(cancellationToken);
+            var department = (unit?.AssignedDepartmentId ?? course?.DepartmentId) is not { } departmentId
                 ? null
                 : await db.Departments.AsNoTracking()
                     .FirstOrDefaultAsync(x => x.DepartmentId == departmentId, cancellationToken);
@@ -1754,7 +1709,8 @@ public sealed partial class EfSurveyService(
 
             // Khoa trên phiếu: khảo sát giảng viên là chính khoa được phát link, CTĐT là
             // khoa của ngành, học phần là khoa của học phần.
-            var facultyIdOnForm = sectionSurvey.FacultyId ?? major?.FacultyId ?? course?.FacultyId;
+            var facultyIdOnForm = sectionSurvey.FacultyId ?? major?.FacultyId
+                ?? (unit?.AssignedDepartmentId is not null ? unit.FacultyId : course?.FacultyId);
             var faculty = facultyIdOnForm is not { } facultyId
                 ? null
                 : await db.Faculties.AsNoTracking().IgnoreQueryFilters()
@@ -1905,7 +1861,7 @@ public sealed partial class EfSurveyService(
                 && (survey.SurveyType != SurveyTypes.Course || db.CourseSections.Any(section =>
                     section.CourseSectionId == link.CourseSectionId && section.SemesterId == survey.SemesterId
                     && db.Courses.Any(course => course.CourseId == section.CourseId)))
-            let capacity = link.TargetCount ?? db.CourseSections
+            let capacity = link.CourseSectionId == null ? (link.TargetCount ?? 0) : db.CourseSections
                 .Where(section => section.CourseSectionId == link.CourseSectionId)
                 .Select(section => section.ClassSize).FirstOrDefault()
             select new PublicSurveyState(
@@ -2261,9 +2217,9 @@ public sealed partial class EfSurveyService(
                        count(r.*)                                        AS total_count,
                        count(r.*) FILTER (WHERE r.counted)               AS valid_count,
                        round(avg(r."Score") FILTER (WHERE r.counted), 2) AS average_score,
-                       s."ClassSize" > 0
+                       COALESCE(c."TargetCount", s."ClassSize") > 0
                        AND count(r.*) > 0
-                       AND count(r.*)::numeric / s."ClassSize" * 100 >= {minimumResponseRate}
+                       AND count(r.*)::numeric / NULLIF(COALESCE(c."TargetCount", s."ClassSize"), 0) * 100 >= {minimumResponseRate}
                        AND count(r.*) FILTER (WHERE r.counted)::numeric
                            / count(r.*) * 100 >= {minimumValidRate} AS has_enough
                 FROM "CourseSectionSurveys" c
@@ -2284,7 +2240,7 @@ public sealed partial class EfSurveyService(
                 ) r ON r."CourseSectionSurveyId" = c."CourseSectionSurveyId"
                 WHERE c."SemesterSurveyId" = {semesterSurveyId}
                   AND NOT c."IsDeleted"
-                GROUP BY c."CourseSectionSurveyId", s."ClassSize"
+                GROUP BY c."CourseSectionSurveyId", c."TargetCount", s."ClassSize"
             ) AS agg
             WHERE css."CourseSectionSurveyId" = agg.id
             """, cancellationToken);
@@ -2414,18 +2370,20 @@ public sealed partial class EfSurveyService(
         var sectionSurveys = await sectionSurveyQuery.ToListAsync(cancellationToken);
         var cssIds = sectionSurveys.Select(x => x.CourseSectionSurveyId).ToList();
 
+        var sectionIds = sectionSurveys.Select(x => x.CourseSectionId).ToList();
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                db.CourseSections.AsNoTracking().Where(x => sectionIds.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
+
         var sections = await db.CourseSections.AsNoTracking()
-            .Where(x => sectionSurveys.Select(s => s.CourseSectionId).Contains(x.CourseSectionId))
+            .Where(x => sectionIds.Contains(x.CourseSectionId))
             .ToListAsync(cancellationToken);
         var courses = await db.Courses.AsNoTracking()
             .Where(x => sections.Select(s => s.CourseId).Contains(x.CourseId))
             .ToDictionaryAsync(x => x.CourseId, x => x, cancellationToken);
         var lecturers = await db.Lecturers.AsNoTracking().ToDictionaryAsync(x => x.LecturerId, x => x, cancellationToken);
-        var departments = await db.Departments.AsNoTracking().ToDictionaryAsync(x => x.DepartmentId, x => x.DepartmentName, cancellationToken);
-        // Khoa/viện của dòng suy từ bộ môn của dòng, để giao diện tìm theo khoa/viện.
-        var facultyIdOfDepartment = await db.Departments.AsNoTracking()
-            .Where(x => x.FacultyId != null)
-            .ToDictionaryAsync(x => x.DepartmentId, x => x.FacultyId!.Value, cancellationToken);
+        var departments = await db.Departments.AsNoTracking()
+            .ToDictionaryAsync(x => x.DepartmentId, cancellationToken);
         var facultyNames = await db.Faculties.AsNoTracking()
             .ToDictionaryAsync(x => x.FacultyId, x => x.FacultyName, cancellationToken);
 
@@ -2497,7 +2455,10 @@ public sealed partial class EfSurveyService(
             var section = sections.FirstOrDefault(x => x.CourseSectionId == css.CourseSectionId);
             var course = section is not null && courses.TryGetValue(section.CourseId, out var c) ? c : null;
             var lecturer = section?.LecturerId is { } lecId && lecturers.TryGetValue(lecId, out var l) ? l : null;
-            var departmentId = course?.DepartmentId ?? lecturer?.DepartmentId;
+            var unit = units.GetValueOrDefault(css.CourseSectionId ?? 0);
+            var departmentId = unit?.DepartmentId;
+            var department = departments.GetValueOrDefault(departmentId ?? 0);
+            var facultyId = unit?.AssignedDepartmentId is not null ? unit.FacultyId : department?.FacultyId;
 
             // Câu chưa được chốt điểm trả về AnswerCount = 0; giao diện đọc đúng
             // dấu hiệu đó để hiện gạch ngang thay vì số 0 gây hiểu nhầm là điểm kém.
@@ -2522,14 +2483,14 @@ public sealed partial class EfSurveyService(
             var totalResponses = tally?.Total ?? 0;
             var validResponses = tally?.Valid ?? 0;
 
-            var classSize = section?.ClassSize ?? 0;
+            var classSize = css.TargetCount ?? section?.ClassSize ?? 0;
             rows.Add(new SectionStatisticsRowDto(
                 css.CourseSectionId ?? 0,
                 css.CourseSectionSurveyId,
                 course?.CourseCode ?? string.Empty,
                 course?.CourseName ?? string.Empty,
                 section?.SectionName ?? string.Empty,
-                departmentId is { } dId && departments.TryGetValue(dId, out var dn) ? dn : "Chưa thuộc bộ môn",
+                department?.DepartmentName ?? "Chưa thuộc bộ môn",
                 // Lớp import thiếu email giảng viên thì hiện tên đọc được từ tệp.
                 lecturer?.FullName ?? section?.UnidentifiedLecturerName ?? "Chưa phân công",
                 classSize,
@@ -2546,9 +2507,8 @@ public sealed partial class EfSurveyService(
                 weakest?.QuestionId,
                 weakest?.AverageScore,
                 columnScores,
-                departmentId is { } fdId
-                    && facultyIdOfDepartment.TryGetValue(fdId, out var facultyId)
-                    && facultyNames.TryGetValue(facultyId, out var facultyName)
+                facultyId is { } id
+                    && facultyNames.TryGetValue(id, out var facultyName)
                     ? facultyName
                     : string.Empty));
         }
@@ -2710,6 +2670,9 @@ public sealed partial class EfSurveyService(
             });
 
         var sectionIds = sectionSurveys.Select(x => x.CourseSectionId).ToList();
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                db.CourseSections.AsNoTracking().Where(x => sectionIds.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
         var sections = await db.CourseSections.AsNoTracking()
             .Where(x => sectionIds.Contains(x.CourseSectionId))
             .ToListAsync(cancellationToken);
@@ -2744,15 +2707,9 @@ public sealed partial class EfSurveyService(
             var course = section is not null && courses.TryGetValue(section.CourseId, out var c) ? c : null;
             var lecturer = section?.LecturerId is { } lecId && lecturers.TryGetValue(lecId, out var l) ? l : null;
 
-            // Quy thuộc đơn vị: ưu tiên đơn vị sở hữu học phần, không có thì lấy
-            // theo giảng viên. Khoa suy từ bộ môn nếu học phần không ghi khoa.
-            var departmentId = course?.DepartmentId ?? lecturer?.DepartmentId;
-            var facultyId = course?.FacultyId;
-            if (facultyId is null && departmentId is { } dId && departments.TryGetValue(dId, out var dept))
-            {
-                facultyId = dept.FacultyId;
-            }
-            facultyId ??= lecturer?.FacultyId;
+            var unit = units.GetValueOrDefault(css.CourseSectionId ?? 0);
+            var departmentId = unit?.DepartmentId;
+            var facultyId = unit?.FacultyId;
 
             result.Add(new AnalysedSection(
                 css.CourseSectionSurveyId,
@@ -2764,7 +2721,7 @@ public sealed partial class EfSurveyService(
                 lecturer?.FullName ?? section?.UnidentifiedLecturerName ?? "Chưa phân công",
                 section?.LecturerId,
                 section?.UnidentifiedLecturerName,
-                section?.ClassSize ?? 0,
+                css.TargetCount ?? section?.ClassSize ?? 0,
                 tally.TotalCount,
                 tally.ValidCount,
                 tally.ValidTotal,
@@ -3606,19 +3563,23 @@ public sealed partial class EfSurveyService(
         // kể cả phiếu bị lọc nhiễu — đó vẫn là phiếu sinh viên đã nộp. Phần điểm
         // bên dưới mới lọc phiếu hợp lệ.
         var scope = await userScope.ResolveAsync(cancellationToken);
-        var allSectionSurveys = await VisibleSurveyScope.InScope(
-                db,
-                db.CourseSectionSurveys.AsNoTracking()
-                    .Where(x => x.SemesterSurveyId == semesterSurveyId && x.CourseSectionId != null),
-                scope)
-            .Select(x => new { x.CourseSectionSurveyId, x.CourseSectionId })
-            .ToListAsync(cancellationToken);
+        var visibleLinks = VisibleSurveyScope.InScope(
+            db,
+            db.CourseSectionSurveys.AsNoTracking()
+                .Where(x => x.SemesterSurveyId == semesterSurveyId && x.CourseSectionId != null),
+            scope);
+        var allSectionSurveys = await (
+            from link in visibleLinks
+            join sectionRow in db.CourseSections.AsNoTracking()
+                on link.CourseSectionId equals (int?)sectionRow.CourseSectionId into sectionsByLink
+            from section in sectionsByLink.DefaultIfEmpty()
+            select new
+            {
+                link.CourseSectionSurveyId,
+                Target = link.TargetCount ?? (section == null ? 0 : section.ClassSize),
+            }).ToListAsync(cancellationToken);
 
-        var allSectionIds = allSectionSurveys.Select(x => x.CourseSectionId).ToList();
-        var totalClassSize = await db.CourseSections.AsNoTracking()
-            .Where(x => allSectionIds.Contains(x.CourseSectionId))
-            .SumAsync(x => (int?)x.ClassSize, cancellationToken) ?? 0;
-
+        var totalClassSize = allSectionSurveys.Sum(x => x.Target);
         var allCssIds = allSectionSurveys.Select(x => x.CourseSectionSurveyId).ToList();
         var totalResponseCount = await db.SurveyResponses.AsNoTracking()
             .CountAsync(x => allCssIds.Contains(x.CourseSectionSurveyId), cancellationToken);

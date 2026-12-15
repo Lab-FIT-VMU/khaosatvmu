@@ -201,6 +201,7 @@ export function CourseSectionImportDialog({
   };
 
   const activeReport = result ?? preview?.result ?? null;
+  const assignmentOnlyRows = new Set(activeReport?.assignmentOnlyRowNumbers ?? []);
   const failedItems = activeReport?.items.filter((item) => !item.succeeded) ?? [];
   const failedByRow = new Map(failedItems.map(item => [item.rowNumber, item]));
 
@@ -426,9 +427,10 @@ export function CourseSectionImportDialog({
               <div>
                 <strong>Hoàn tất import {result.totalCount} dòng</strong>
                 <span>
-                  {result.createdCount} đã thêm, {result.skippedCount} bị bỏ qua
+                  {result.createdCount - result.updatedSectionCount - assignmentOnlyRows.size} lớp mới, {result.skippedCount} dòng bị bỏ qua
                   {result.updatedSectionCount > 0 &&
                     `, ${result.updatedSectionCount} lớp được cập nhật giảng viên`}
+                  {assignmentOnlyRows.size > 0 && `, ${assignmentOnlyRows.size} lớp đã có được bổ sung phân công`}
                 </span>
               </div>
             </div>
@@ -575,13 +577,21 @@ export function CourseSectionImportDialog({
                   <section className="course-section-import-check" aria-label="Kết quả kiểm tra trước khi lưu">
                     <strong>Đã kiểm tra {preview.result.totalCount.toLocaleString('vi-VN')} dòng — chưa lưu dữ liệu.</strong>
                     <span>
-                      {preview.result.createdCount - preview.result.updatedSectionCount} lớp sẽ thêm ·{' '}
+                      {preview.result.createdCount - preview.result.updatedSectionCount - assignmentOnlyRows.size} lớp sẽ thêm ·{' '}
                       {preview.result.updatedSectionCount} lớp sẽ bổ sung giảng viên ·{' '}
+                      {assignmentOnlyRows.size > 0 && `${assignmentOnlyRows.size} lớp đã có sẽ được bổ sung phân công · `}
                       {preview.result.skippedCount} dòng bị từ chối.
                     </span>
                     {(preview.result.createdCourseCount > 0 || preview.result.createdLecturerCount > 0) && (
                       <span>Sẽ tạo {preview.result.createdCourseCount} học phần; tạo hoặc khôi phục {preview.result.createdLecturerCount} giảng viên.</span>
                     )}
+                    {preview.result.departmentAssignments
+                      ?.filter(assignment => assignment.departmentId !== assignment.catalogDepartmentId)
+                      .map(assignment => (
+                        <span key={assignment.courseCode}>
+                          Học phần {assignment.courseCode} sẽ thuộc {assignment.departmentName} ({assignment.departmentId}) trong học kỳ này.
+                        </span>
+                      ))}
                     {unidentifiedLecturers.length > 0 && (
                       <span className="admin-import-invalid">
                         {unidentifiedLecturers.length} dòng thiếu email hoặc email sai định dạng, thuộc {unidentifiedDepartmentCount} bộ môn. Sau khi xác nhận, lớp vẫn được lưu nhưng chưa gắn giảng viên.
@@ -608,10 +618,11 @@ export function CourseSectionImportDialog({
                 ]}
                 rowStatus={row => {
                   const failed = failedByRow.get(row.rowNumber);
-                  return failed ? <span className="admin-import-invalid">{reasonOf(failed)}</span>
-                    : unidentifiedRowNumbers.has(row.rowNumber) ? 'Hợp lệ · chưa gắn giảng viên' : 'Hợp lệ';
+                  if (failed) return <span className="admin-import-invalid">{reasonOf(failed)}</span>;
+                  if (assignmentOnlyRows.has(row.rowNumber)) return 'Hợp lệ · bổ sung bộ môn/khoa cho kỳ';
+                  return unidentifiedRowNumbers.has(row.rowNumber) ? 'Hợp lệ · chưa gắn giảng viên' : 'Hợp lệ';
                 }}
-                description="Học phần chưa có sẽ được tạo mới. Email hợp lệ chưa có sẽ tạo hồ sơ và tài khoản; email đã xóa sẽ khôi phục hồ sơ cũ. Lớp đã có nhưng chưa gắn giảng viên có thể được bổ sung giảng viên. Nếu email trống hoặc sai định dạng, lớp mới vẫn được lưu với giảng viên chưa xác định."
+                description="Học phần chưa có sẽ được tạo mới. Các lớp đã có có thể được bổ sung phân công bộ môn/khoa hoặc giảng viên còn thiếu. Lớp mới có email trống hoặc sai định dạng vẫn được lưu với giảng viên chưa xác định."
                 columns={[
                   { key: 'courseCode', label: 'Mã học phần' },
                   { key: 'courseName', label: 'Tên học phần' },

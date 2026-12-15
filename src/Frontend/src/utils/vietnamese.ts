@@ -31,3 +31,8 @@ export function toVietnameseFileSlug(value: string, fallback = 'tep-du-lieu'): s
     .replace(/^-+|-+$/g, '');
   return slug || fallback;
 }
+
+export function createVietnameseSearch(query: string): (...values: (string | null | undefined)[]) => boolean {
+  const term = foldVietnamese(query);
+  return (...values) => !term || values.some((value) => value != null && foldVietnamese(value).includes(term));
+}

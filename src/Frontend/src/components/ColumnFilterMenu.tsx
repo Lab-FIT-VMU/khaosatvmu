@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDownAZ, ArrowDownZA, ListFilter, Search } from 'lucide-react';
+import { createVietnameseSearch } from '../utils/vietnamese';
 import '../styles/column-filter.css';
 
 export type SortDirection = 'asc' | 'desc';
@@ -55,9 +56,6 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
     setIsOpen(true);
   };
 
-  const matching = (keyword: string) =>
-    values.filter((value) => value.toLowerCase().includes(keyword));
-
   /**
    * Gõ vào Search là chọn lại đúng những giá trị khớp, giống Excel. Nếu chỉ ẩn
    * bớt dòng mà giữ nguyên bản nháp thì các giá trị đang bị ẩn vẫn còn được
@@ -66,8 +64,8 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
    */
   const handleSearchChange = (next: string) => {
     setSearch(next);
-    const keyword = next.trim().toLowerCase();
-    setDraft(keyword ? matching(keyword) : (selected ?? values));
+    const matchesSearch = createVietnameseSearch(next);
+    setDraft(next.trim() ? values.filter((value) => matchesSearch(value)) : (selected ?? values));
   };
 
   // Khung neo theo tọa độ màn hình vì bảng nằm trong vùng cuộn ngang, dùng
@@ -125,9 +123,9 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
   }, [isOpen]);
 
   const visibleValues = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-    if (!keyword) return values;
-    return values.filter((value) => value.toLowerCase().includes(keyword));
+    if (!search.trim()) return values;
+    const matchesSearch = createVietnameseSearch(search);
+    return values.filter((value) => matchesSearch(value));
   }, [values, search]);
 
   const checkedCount = visibleValues.filter((value) => draft.includes(value)).length;

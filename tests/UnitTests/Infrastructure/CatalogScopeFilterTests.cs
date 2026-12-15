@@ -108,10 +108,15 @@ public class CatalogScopeFilterTests
 
             var all = await serviceFor(UserScope.Unrestricted(RoleCodes.Admin)).GetCoursesAsync();
             var mine = await serviceFor(ManagerOf(departmentId.Value)).GetCoursesAsync();
+            var assignedCourseIds = await db.CourseSemesterDepartments
+                .Where(x => x.DepartmentId == departmentId
+                    && db.CourseSections.Any(section => section.CourseId == x.CourseId && section.SemesterId == x.SemesterId))
+                .Select(x => x.CourseId)
+                .ToListAsync();
 
             mine.Should().NotBeEmpty();
             mine.Count.Should().BeLessThan(all.Count);
-            mine.Should().OnlyContain(x => x.DepartmentId == departmentId);
+            mine.Should().OnlyContain(x => x.DepartmentId == departmentId || assignedCourseIds.Contains(x.CourseId));
         });
     }
 
@@ -120,29 +125,22 @@ public class CatalogScopeFilterTests
     {
         await RunAsync(async (db, serviceFor) =>
         {
-            var departmentId = await db.Courses
-                .Where(x => x.DepartmentId != null && db.CourseSections.Any(s => s.CourseId == x.CourseId))
+            var all = await serviceFor(UserScope.Unrestricted(RoleCodes.Admin))
+                .GetCourseSectionsAsync(semesterId: null);
+            var departmentId = all
+                .Where(x => x.DepartmentId != null)
                 .GroupBy(x => x.DepartmentId)
                 .OrderByDescending(x => x.Count())
                 .Select(x => x.Key)
-                .FirstOrDefaultAsync();
+                .FirstOrDefault();
             if (departmentId is null) return;
 
-            var all = await serviceFor(UserScope.Unrestricted(RoleCodes.Admin))
-                .GetCourseSectionsAsync(semesterId: null);
             var mine = await serviceFor(ManagerOf(departmentId.Value))
                 .GetCourseSectionsAsync(semesterId: null);
 
             mine.Should().NotBeEmpty();
-            mine.Count.Should().BeLessThan(all.Count);
-
-            // Quy đơn vị theo học phần sở hữu, đúng câu D-b. Kiểm bằng cách đối chiếu
-            // ngược lại danh mục học phần của chính bộ môn đó.
-            var courseIds = await db.Courses
-                .Where(x => x.DepartmentId == departmentId)
-                .Select(x => x.CourseId)
-                .ToListAsync();
-            mine.Should().OnlyContain(x => courseIds.Contains(x.CourseId));
+            mine.Select(x => x.CourseSectionId).Should().BeEquivalentTo(
+                all.Where(x => x.DepartmentId == departmentId).Select(x => x.CourseSectionId));
         });
     }
 

@@ -27,7 +27,7 @@ import type {
 } from '../types';
 import '../styles/survey-operations.css';
 import '../styles/reports.css';
-import { foldVietnamese, toVietnameseFileSlug } from '../utils/vietnamese';
+import { createVietnameseSearch, toVietnameseFileSlug } from '../utils/vietnamese';
 import { hasEnoughResponsesToScore } from '../utils/reportThresholds';
 import type { QuestionAnalysisExportMetadata } from '../services/exportQuestionAnalysisService';
 import { formatDecimal, formatDecimalOrDash } from '../utils/formatNumber';
@@ -195,12 +195,9 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
   // Ý kiến của phiếu bị lọc không dùng được vào kết quả nào nên không đếm.
   const commentedCount = validResponses.filter((response) => response.additionalComments).length;
 
-  const normalized = foldVietnamese(search);
+  const matchesSearch = createVietnameseSearch(search);
   const filtered = responses.filter(
-    (response) =>
-      !normalized ||
-      String(response.responseId).includes(normalized) ||
-      (response.additionalComments ?? '').toLowerCase().includes(normalized)
+    (response) => matchesSearch(String(response.responseId), response.additionalComments)
   );
 
   // Bề rộng chia theo phần trăm chứ không theo pixel: bảng để table-layout: fixed nên

@@ -7,8 +7,10 @@ namespace Infrastructure.Persistence;
 public static class ReportSearchText
 {
     public const string Accented = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ";
-    public static readonly string From = Accented + string.Concat(Enumerable.Range(0x300, 0x70).Select(x => (char)x));
-    public const string To = "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd";
+    private const string Unaccented = "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd";
+    public static readonly string From = Accented + Accented.ToUpperInvariant()
+        + string.Concat(Enumerable.Range(0x300, 0x70).Select(x => (char)x));
+    public const string To = Unaccented + Unaccented;
 
     public static string Fold(string value) => string.Concat(value.Normalize(NormalizationForm.FormD)
         .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark))

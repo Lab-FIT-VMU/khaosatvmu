@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
+import { createVietnameseSearch } from '../../utils/vietnamese';
 
 export interface GraduationFilterOption {
   value: string;
@@ -41,10 +42,9 @@ export function GraduationFilterMultiSelect({
     .sort((a, b) => a.label.localeCompare(b.label, 'vi', { numeric: true })), [options]);
   const optionByValue = useMemo(() => new Map(options.map((option) => [option.value, option])), [options]);
   const visibleOptions = useMemo(() => {
-    const term = keyword.trim().toLocaleLowerCase('vi');
-    return term
-      ? sortedOptions.filter((option) => option.label.toLocaleLowerCase('vi').includes(term))
-      : sortedOptions;
+    if (!keyword.trim()) return sortedOptions;
+    const matchesSearch = createVietnameseSearch(keyword);
+    return sortedOptions.filter((option) => matchesSearch(option.label));
   }, [keyword, sortedOptions]);
   const buttonLabel = value.length === 0
     ? allLabel

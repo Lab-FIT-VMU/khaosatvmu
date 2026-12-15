@@ -10,13 +10,15 @@ using Application.Cohorts;
 using Application.UserAdministration;
 using Domain;
 using Infrastructure.Auth;
+using Infrastructure.CourseGrades;
 using Infrastructure.Persistence;
 using Infrastructure.Reports;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Catalog;
 
-public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver userScope) : ICatalogService
+public sealed partial class EfCatalogService(
+    AppDbContext db, IUserScopeResolver userScope, SchoolOverviewCacheVersion? schoolOverviewCache = null) : ICatalogService
 {
     // ---------------------------------------------------------------- Faculties
 
@@ -87,6 +89,9 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         if (await db.Lecturers.AnyAsync(x => x.FacultyId == facultyId, cancellationToken)
             || await db.Courses.AnyAsync(x => x.FacultyId == facultyId, cancellationToken)
             || await db.Departments.AnyAsync(x => x.FacultyId == facultyId, cancellationToken)
+            || await db.CourseSemesterDepartments.AnyAsync(x => x.FacultyId == facultyId
+                && db.Courses.Any(course => course.CourseId == x.CourseId)
+                && db.Semesters.Any(semester => semester.SemesterId == x.SemesterId), cancellationToken)
             || await (from cohortMajor in db.CohortMajors
                       join major in db.Majors on cohortMajor.MajorId equals major.MajorId
                       where major.FacultyId == facultyId
@@ -239,7 +244,10 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         }
 
         if (await db.Lecturers.AnyAsync(x => x.DepartmentId == departmentId, cancellationToken)
-            || await db.Courses.AnyAsync(x => x.DepartmentId == departmentId, cancellationToken))
+            || await db.Courses.AnyAsync(x => x.DepartmentId == departmentId, cancellationToken)
+            || await db.CourseSemesterDepartments.AnyAsync(x => x.DepartmentId == departmentId
+                && db.Courses.Any(course => course.CourseId == x.CourseId)
+                && db.Semesters.Any(semester => semester.SemesterId == x.SemesterId), cancellationToken))
         {
             return Failed<bool>(CatalogErrorCodes.DepartmentInUse);
         }
@@ -923,12 +931,23 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         // phạm vi của bộ môn B. Xem congviec3.md mục H2.
         query = AcademicScopeQuery.CourseSectionsInScope(db, query, scope);
 
-        var sections = await query.OrderBy(x => x.SectionName).ToListAsync(cancellationToken);
+        var rows = await (
+            from section in query
+            join unit in AcademicScopeQuery.EffectiveSectionUnits(db)
+                on section.CourseSectionId equals unit.CourseSectionId
+            orderby section.SectionName
+            select new
+            {
+                Section = section, unit.DepartmentId, unit.DepartmentName, unit.FacultyId, unit.AssignedFacultyId,
+                SurveyLinked = db.CourseSectionSurveys.IgnoreQueryFilters()
+                    .Any(link => link.CourseSectionId == section.CourseSectionId),
+            })
+            .ToListAsync(cancellationToken);
 
         // Tra tên người dạy ngay tại đây, KHÔNG lọc theo bộ môn của người xem: đây là
         // giảng viên của chính những lớp mà họ đã được phép thấy, giấu tên đi thì cột
         // Giảng viên trống trơn mà lớp vẫn hiện.
-        var lecturerIds = sections
+        var lecturerIds = rows.Select(row => row.Section)
             .Where(x => x.LecturerId.HasValue)
             .Select(x => x.LecturerId!.Value)
             .Distinct()
@@ -939,12 +958,19 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 .Where(x => lecturerIds.Contains(x.LecturerId))
                 .ToDictionaryAsync(x => x.LecturerId, x => x, cancellationToken);
 
-        return sections
-            .Select(section => ToDto(
-                section,
-                section.LecturerId is { } lecturerId
+        return rows
+            .Select(row => ToDto(
+                row.Section,
+                row.Section.LecturerId is { } lecturerId
                     ? lecturerById.GetValueOrDefault(lecturerId)
-                    : null))
+                    : null) with
+                {
+                    DepartmentId = row.DepartmentId,
+                    FacultyId = row.FacultyId,
+                    NeedsFacultyReview = row.DepartmentId.HasValue && !row.AssignedFacultyId.HasValue,
+                    DepartmentName = row.DepartmentName,
+                    SurveyLinked = row.SurveyLinked,
+                })
             .ToList();
     }
 
@@ -961,8 +987,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         {
             return Failed<CourseSectionDto>(CatalogErrorCodes.OutOfScope);
         }
-        var departmentId = await DepartmentOfCourseAsync(command.CourseId, cancellationToken);
-        if (await CheckDepartmentInScopeAsync(scope, departmentId, cancellationToken) is { } outOfScope)
+        if (await CheckCourseSemesterInScopeAsync(scope, command.CourseId, command.SemesterId, cancellationToken) is { } outOfScope)
         {
             return Failed<CourseSectionDto>(outOfScope);
         }
@@ -1018,15 +1043,13 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         {
             return Failed<CourseSectionDto>(CatalogErrorCodes.OutOfScope);
         }
-        var currentDepartmentId = await DepartmentOfCourseAsync(section.CourseId, cancellationToken);
-        if (await CheckDepartmentInScopeAsync(scope, currentDepartmentId, cancellationToken) is { } currentOutOfScope)
+        if (await CheckCourseSemesterInScopeAsync(scope, section.CourseId, section.SemesterId, cancellationToken) is { } currentOutOfScope)
         {
             return Failed<CourseSectionDto>(currentOutOfScope);
         }
-        if (command.CourseId != section.CourseId)
+        if (command.CourseId != section.CourseId || command.SemesterId != section.SemesterId)
         {
-            var nextDepartmentId = await DepartmentOfCourseAsync(command.CourseId, cancellationToken);
-            if (await CheckDepartmentInScopeAsync(scope, nextDepartmentId, cancellationToken) is { } nextOutOfScope)
+            if (await CheckCourseSemesterInScopeAsync(scope, command.CourseId, command.SemesterId, cancellationToken) is { } nextOutOfScope)
             {
                 return Failed<CourseSectionDto>(nextOutOfScope);
             }
@@ -1038,11 +1061,34 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             return Failed<CourseSectionDto>(validation);
         }
 
-        if (section.SemesterId != command.SemesterId && await db.CourseSectionSurveys
+        var changedSemester = section.SemesterId != command.SemesterId;
+        var changedCourse = section.CourseId != command.CourseId;
+        if ((changedSemester || changedCourse) && await db.CourseSectionSurveys
             .IgnoreQueryFilters()
             .AnyAsync(x => x.CourseSectionId == courseSectionId, cancellationToken))
         {
-            return Failed<CourseSectionDto>(CatalogErrorCodes.CourseSectionSemesterLocked);
+            return Failed<CourseSectionDto>(changedSemester
+                ? CatalogErrorCodes.CourseSectionSemesterLocked : CatalogErrorCodes.CourseSectionCourseLocked);
+        }
+
+        var targetsChanged = false;
+        if (section.ClassSize != command.ClassSize)
+        {
+            var now = DateTime.UtcNow;
+            var links = await (
+                from link in db.CourseSectionSurveys.IgnoreQueryFilters()
+                join survey in db.SemesterSurveys.IgnoreQueryFilters() on link.SemesterSurveyId equals survey.SemesterSurveyId
+                where link.CourseSectionId == courseSectionId
+                    && (link.TargetCount == null || link.TargetCountLockTime > now)
+                select new { Link = link, survey.StartTime })
+                .ToListAsync(cancellationToken);
+            foreach (var row in links)
+            {
+                var opensAt = row.Link.StartTime > row.StartTime ? row.Link.StartTime : row.StartTime;
+                row.Link.TargetCountLockTime ??= opensAt;
+                row.Link.TargetCount = row.Link.TargetCountLockTime > now ? command.ClassSize : section.ClassSize;
+                targetsChanged = true;
+            }
         }
 
         section.CourseId = command.CourseId;
@@ -1055,6 +1101,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             : null;
         await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        if (targetsChanged && transaction is not null) schoolOverviewCache?.Bump();
 
         return Succeeded(ToDto(section));
     }
@@ -1075,8 +1122,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         {
             return Failed<bool>(CatalogErrorCodes.OutOfScope);
         }
-        var departmentId = await DepartmentOfCourseAsync(section.CourseId, cancellationToken);
-        if (await CheckDepartmentInScopeAsync(scope, departmentId, cancellationToken) is { } outOfScope)
+        if (await CheckCourseSemesterInScopeAsync(scope, section.CourseId, section.SemesterId, cancellationToken) is { } outOfScope)
         {
             return Failed<bool>(outOfScope);
         }
@@ -1159,6 +1205,12 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         await using var transaction = !previewOnly && db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        if (!previewOnly && db.Database.IsNpgsql())
+        {
+            // Imports can also create shared catalog entries across semesters.
+            await db.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(1447908658, 1)", cancellationToken);
+        }
 
         // Các map tra ngược. Học phần và giảng viên được tạo giữa chừng cũng ghi
         // vào đây để dòng sau dùng lại, tránh tạo trùng trong cùng một tệp.
@@ -1174,6 +1226,10 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             courseInfoById[course.CourseId] = (course.CourseName, course.Credits, course.DepartmentId, course.FacultyId);
         }
 
+        var departmentAssignments = await db.CourseSemesterDepartments.AsNoTracking()
+            .Where(x => x.SemesterId == semesterId)
+            .ToDictionaryAsync(x => x.CourseId, cancellationToken);
+
         var departmentNameById = await db.Departments
             .ToDictionaryAsync(x => x.DepartmentId, x => x.DepartmentName, cancellationToken);
         var departmentFacultyById = await db.Departments
@@ -1182,6 +1238,15 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             .GroupBy(x => NormalizeKey(x.Value))
             .Where(group => group.Count() == 1)
             .ToDictionary(group => group.Key, group => group.Single().Key);
+        var departmentReferences = rows.ToDictionary(row => row.RowNumber,
+            row => ResolveImportDepartment(row, departmentNameById, departmentIdByName));
+        var suppliedDepartmentsByCourse = rows
+            .Where(row => row.CourseCode.Length > 0 && row.SectionName.Length > 0
+                && departmentReferences[row.RowNumber].DepartmentId.HasValue)
+            .GroupBy(row => NormalizeKey(row.CourseCode))
+            .ToDictionary(group => group.Key,
+                group => group.Select(row => departmentReferences[row.RowNumber].DepartmentId!.Value)
+                    .Distinct().ToList());
         var faculties = await LoadImportFacultiesAsync(cancellationToken);
         var facultyNameById = faculties.NamesById;
 
@@ -1216,6 +1281,9 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         var seenInFile = new HashSet<string>();
         var itemsByRow = new Dictionary<int, CatalogImportItemDto>();
         var departmentByRow = new Dictionary<int, int?>();
+        var assignmentOnlyRowNumbers = new HashSet<int>();
+        var facultyByCourse = new Dictionary<string, int>();
+        var coursesWithVerifiedLegacyFaculty = new HashSet<string>();
         var facultyNameByRow = new Dictionary<int, string?>();
         var unidentifiedLecturers = new List<UnidentifiedLecturerDto>();
         var createdSections = new List<CourseSection>();
@@ -1260,7 +1328,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 continue;
             }
 
-            var (departmentId, departmentError) = ResolveImportDepartment(row, departmentNameById, departmentIdByName);
+            var (departmentId, departmentError) = departmentReferences[row.RowNumber];
+            var fileDepartmentId = departmentId;
             if (departmentError is not null)
             {
                 itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, departmentError);
@@ -1269,15 +1338,39 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
             var courseKey = NormalizeKey(courseCode);
             var existsInCatalog = courseIdByCode.TryGetValue(courseKey, out var existingCourseId);
+            var sectionKey = NormalizeKey(sectionName);
+            var existingSection = existsInCatalog
+                ? sectionByKey.GetValueOrDefault($"{existingCourseId}|{sectionKey}")
+                : null;
+            var existingSectionNeedsNoLecturerChange = existingSection is not null
+                && (existingSection.LecturerId is not null || lecturerEmail.Length == 0);
             var existingCourse = courseInfoById.GetValueOrDefault(existingCourseId);
             pendingCourses.TryGetValue(courseKey, out var pendingCourse);
             var catalogDepartment = existsInCatalog ? existingCourse.DepartmentId : pendingCourse?.DepartmentId;
             var catalogFaculty = existsInCatalog ? existingCourse.FacultyId : pendingCourse?.FacultyId;
-            if ((existsInCatalog || pendingCourse is not null) && departmentId is { } suppliedDepartment
-                && catalogDepartment != suppliedDepartment)
+            departmentAssignments.TryGetValue(existingCourseId, out var assignment);
+            if (assignment is not null)
             {
-                itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionDepartmentMismatch);
-                continue;
+                if (departmentId is { } suppliedDepartment && suppliedDepartment != assignment.DepartmentId)
+                {
+                    itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionDepartmentMismatch);
+                    continue;
+                }
+                if (catalogDepartment != assignment.DepartmentId)
+                    catalogFaculty = null;
+                catalogDepartment = assignment.DepartmentId;
+            }
+            else if (suppliedDepartmentsByCourse.TryGetValue(courseKey, out var suppliedDepartments))
+            {
+                if (suppliedDepartments.Count > 1)
+                {
+                    itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionDepartmentConflictInFile);
+                    continue;
+                }
+                var semesterDepartment = suppliedDepartments[0];
+                if (catalogDepartment != semesterDepartment)
+                    catalogFaculty = departmentFacultyById.GetValueOrDefault(semesterDepartment);
+                catalogDepartment = semesterDepartment;
             }
 
             departmentId ??= catalogDepartment;
@@ -1287,11 +1380,21 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 continue;
             }
 
-            var departmentFaculty = departmentId is { } department ? departmentFacultyById.GetValueOrDefault(department) : null;
-            var facultyId = catalogFaculty ?? departmentFaculty;
             var facultyReference = row.FacultyName ?? string.Empty;
             if (CourseSectionImportRules.IsSpreadsheetError(facultyReference))
                 facultyReference = string.Empty;
+
+            var currentDepartmentFaculty = departmentId is { } department
+                ? departmentFacultyById.GetValueOrDefault(department) : null;
+            var mayRecoverFacultyFromFile = assignment is { FacultyId: null }
+                || (assignment is null && existingSection is not null && fileDepartmentId.HasValue);
+            int? legacyFacultyFromFile = mayRecoverFacultyFromFile
+                && facultyReference.Length > 0 && faculties.TryResolve(facultyReference, out var fileFaculty)
+                    ? fileFaculty : null;
+            var departmentFaculty = assignment?.FacultyId ?? legacyFacultyFromFile ?? currentDepartmentFaculty;
+            var facultyId = departmentFaculty ?? catalogFaculty;
+            if (facultyByCourse.TryGetValue(courseKey, out var courseFaculty))
+                facultyId = courseFaculty;
 
             var hasFacultyCode = int.TryParse(facultyReference, out var suppliedFaculty);
             if (row.DepartmentCode is { Length: > 0 }
@@ -1299,14 +1402,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 && departmentFaculty is { } facultyFromDepartment
                 && facultyNameById.ContainsKey(facultyFromDepartment))
             {
-                if (catalogFaculty is { } existingFaculty && existingFaculty != facultyFromDepartment)
-                {
-                    itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionFacultyMismatch);
-                    continue;
-                }
-
                 // Mã bộ môn đã xác định khoa, nên tên khoa trong tệp có thể là tên cũ.
-                if (!hasFacultyCode)
+                if (!hasFacultyCode && legacyFacultyFromFile is null)
                     facultyReference = string.Empty;
             }
 
@@ -1326,10 +1423,10 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 facultyId = suppliedFaculty;
             }
 
-            // Từ chối lớp đã có giảng viên trước khi tạo hay khôi phục dữ liệu phụ.
-            if (existsInCatalog
-                && sectionByKey.TryGetValue($"{existingCourseId}|{NormalizeKey(sectionName)}", out var existing)
-                && (existing.LecturerId is not null || lecturerEmail.Length == 0))
+            var assignmentOnly = existingSectionNeedsNoLecturerChange
+                && (assignment is null && fileDepartmentId.HasValue
+                    || assignment is { FacultyId: null } && legacyFacultyFromFile.HasValue);
+            if (existingSectionNeedsNoLecturerChange && !assignmentOnly)
             {
                 itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionExists);
                 continue;
@@ -1366,7 +1463,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
             Lecturer? newLecturer = null;
             Lecturer? restoringLecturer = null;
-            if (lecturerEmail.Length > 0)
+            if (!assignmentOnly && lecturerEmail.Length > 0)
             {
                 var emailKey = NormalizeKey(lecturerEmail);
                 if (!lecturerIdByEmail.ContainsKey(emailKey) && !pendingLecturers.ContainsKey(emailKey)
@@ -1404,13 +1501,19 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 }
             }
 
-            if (!seenInFile.Add($"{courseKey}|{NormalizeKey(sectionName)}"))
+            if (!seenInFile.Add($"{courseKey}|{sectionKey}"))
             {
                 itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, false, CatalogErrorCodes.CourseSectionDuplicateInFile);
                 continue;
             }
             // Chỉ nhận dữ liệu phụ sau khi toàn bộ dòng hợp lệ và không trùng lớp.
+            if (assignmentOnly)
+                assignmentOnlyRowNumbers.Add(row.RowNumber);
             departmentByRow[row.RowNumber] = departmentId;
+            if (facultyId is { } acceptedFaculty)
+                facultyByCourse[courseKey] = acceptedFaculty;
+            if (legacyFacultyFromFile.HasValue || (currentDepartmentFaculty.HasValue && currentDepartmentFaculty == catalogFaculty))
+                coursesWithVerifiedLegacyFaculty.Add(courseKey);
             facultyNameByRow[row.RowNumber] = facultyId is { } resolvedFaculty
                 ? facultyNameById.GetValueOrDefault(resolvedFaculty)
                 : null;
@@ -1422,11 +1525,32 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         // Build the exact validation report BEFORE any Add, restore, account update,
         // or SaveChanges. Preview returns here without writing to the database.
         var acceptedRows = rows.Where(row => !itemsByRow.ContainsKey(row.RowNumber)).ToList();
+        var proposedAssignments = acceptedRows
+            .Where(row => departmentByRow[row.RowNumber].HasValue)
+            .GroupBy(row => NormalizeKey(row.CourseCode))
+            .Select(group =>
+            {
+                var row = group.First();
+                var departmentId = departmentByRow[row.RowNumber]!.Value;
+                var catalogDepartmentId = courseIdByCode.TryGetValue(group.Key, out var id)
+                    ? courseInfoById[id].DepartmentId : pendingCourses[group.Key].DepartmentId;
+                int? facultyId = facultyByCourse.TryGetValue(group.Key, out var resolvedFaculty) ? resolvedFaculty : null;
+                if (departmentAssignments.TryGetValue(id, out var existingAssignment)
+                    && existingAssignment.FacultyId is null && !coursesWithVerifiedLegacyFaculty.Contains(group.Key))
+                {
+                    facultyId = null;
+                }
+                return new CourseSectionDepartmentAssignmentDto(
+                    row.CourseCode, departmentId, departmentNameById[departmentId], catalogDepartmentId, facultyId);
+            })
+            .ToList();
         var proposedUpdates = acceptedRows.Count(row =>
-            courseIdByCode.TryGetValue(NormalizeKey(row.CourseCode), out var courseId)
+            !assignmentOnlyRowNumbers.Contains(row.RowNumber)
+            && courseIdByCode.TryGetValue(NormalizeKey(row.CourseCode), out var courseId)
             && sectionByKey.ContainsKey($"{courseId}|{NormalizeKey(row.SectionName)}"));
         var proposedUnidentified = new List<UnidentifiedLecturerDto>();
-        foreach (var row in acceptedRows.Where(row => string.IsNullOrWhiteSpace(row.LecturerEmail)
+        foreach (var row in acceptedRows.Where(row => !assignmentOnlyRowNumbers.Contains(row.RowNumber)
+                     && string.IsNullOrWhiteSpace(row.LecturerEmail)
                      && !string.IsNullOrWhiteSpace(row.LecturerFullName)))
         {
             var key = NormalizeKey(row.CourseCode);
@@ -1448,7 +1572,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             rows.Select(row => itemsByRow.GetValueOrDefault(row.RowNumber,
                 new CatalogImportItemDto(row.RowNumber, row.SectionName, row.CourseCode, true, null))).ToList(),
             pendingCourses.Count, pendingLecturers.Count + restoringLecturers.Count,
-            proposedUpdates, proposedUnidentified);
+            proposedUpdates, proposedUnidentified, proposedAssignments, assignmentOnlyRowNumbers.ToList());
         if (previewOnly) return Succeeded(proposed);
         if (expectedPreviewToken is not null
             && !string.Equals(expectedPreviewToken, CourseSectionPreviewToken(semesterId, rows, proposed), StringComparison.Ordinal))
@@ -1495,6 +1619,11 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
             var courseCode = row.CourseCode?.Trim() ?? string.Empty;
             var sectionName = row.SectionName?.Trim() ?? string.Empty;
+            if (assignmentOnlyRowNumbers.Contains(row.RowNumber))
+            {
+                itemsByRow[row.RowNumber] = new CatalogImportItemDto(row.RowNumber, sectionName, courseCode, true, null);
+                continue;
+            }
             var classSizeText = row.ClassSize?.Trim() ?? string.Empty;
             int.TryParse(classSizeText, out var classSize);
 
@@ -1573,15 +1702,48 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         {
             db.CourseSections.AddRange(createdSections);
         }
+        var hasAssignmentChanges = false;
+        foreach (var proposedAssignment in proposedAssignments)
+        {
+            var courseKey = NormalizeKey(proposedAssignment.CourseCode);
+            var courseId = courseIdByCode[courseKey];
+            if (!departmentAssignments.TryGetValue(courseId, out var existingAssignment))
+            {
+                db.CourseSemesterDepartments.Add(new CourseSemesterDepartment
+                {
+                    CourseId = courseId, SemesterId = semesterId,
+                    DepartmentId = proposedAssignment.DepartmentId, FacultyId = proposedAssignment.FacultyId,
+                });
+                hasAssignmentChanges = true;
+            }
+            else if (existingAssignment.FacultyId is null && proposedAssignment.FacultyId is { } capturedFaculty)
+            {
+                var trackedAssignment = await db.CourseSemesterDepartments.FindAsync(
+                    [courseId, semesterId], cancellationToken);
+                if (trackedAssignment is { FacultyId: null })
+                {
+                    trackedAssignment.FacultyId = capturedFaculty;
+                    hasAssignmentChanges = true;
+                }
+            }
+        }
         await db.SaveChangesAsync(cancellationToken);
 
+        var gradeAnalysisQueued = hasAssignmentChanges && db.Database.IsNpgsql()
+            && await db.GradeImportRevisions.AnyAsync(x => x.SemesterId == semesterId && x.IsActive, cancellationToken);
+        if (gradeAnalysisQueued)
+        {
+            await GradeAnalysisRunQueue.QueueAsync(
+                db, GradeAnalysisRunTriggers.Recompute, Guid.Empty, DateTime.UtcNow, cancellationToken);
+        }
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        if (hasAssignmentChanges && transaction is not null) schoolOverviewCache?.Bump();
 
         var items = rows
             .Select(r => itemsByRow.GetValueOrDefault(r.RowNumber, new CatalogImportItemDto(r.RowNumber, r.SectionName?.Trim() ?? string.Empty, r.CourseCode?.Trim(), false, null)))
             .ToList();
 
-        var succeededCount = createdSections.Count + updatedSectionCount;
+        var succeededCount = createdSections.Count + updatedSectionCount + assignmentOnlyRowNumbers.Count;
         return Succeeded(new CourseSectionImportDto(
             rows.Count,
             succeededCount,
@@ -1590,7 +1752,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             createdCourseCount,
             createdLecturerCount,
             updatedSectionCount,
-            unidentifiedLecturers));
+            unidentifiedLecturers, proposedAssignments, assignmentOnlyRowNumbers.ToList(), gradeAnalysisQueued));
     }
 
     // ---------------------------------------------------------------- Lecturers
@@ -1629,6 +1791,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
         var query =
             from section in sectionQuery
+            join unit in AcademicScopeQuery.EffectiveSectionUnits(db)
+                on section.CourseSectionId equals unit.CourseSectionId
             join course in db.Courses.AsNoTracking() on section.CourseId equals course.CourseId
             select new
             {
@@ -1640,8 +1804,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 course.CourseCode,
                 course.CourseName,
                 course.Credits,
-                course.DepartmentId,
-                course.FacultyId,
+                unit.DepartmentId,
+                unit.FacultyId,
             };
 
         var rows = await query
@@ -1724,8 +1888,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         {
             return Failed<ResolveUnidentifiedLecturerDto>(CatalogErrorCodes.OutOfScope);
         }
-        var sectionDepartmentId = await DepartmentOfCourseAsync(section.CourseId, cancellationToken);
-        if (await CheckDepartmentInScopeAsync(scope, sectionDepartmentId, cancellationToken) is { } outOfScope)
+        var sectionDepartmentId = await DepartmentOfCourseAsync(section.CourseId, section.SemesterId, cancellationToken);
+        if (await CheckCourseSemesterInScopeAsync(scope, section.CourseId, section.SemesterId, cancellationToken) is { } outOfScope)
         {
             return Failed<ResolveUnidentifiedLecturerDto>(outOfScope);
         }
@@ -1771,17 +1935,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
             {
                 return Failed<ResolveUnidentifiedLecturerDto>(CatalogErrorCodes.OutOfScope);
             }
-            departmentId = await db.Courses
-                .Where(x => x.CourseId == section.CourseId)
-                .Select(x => x.DepartmentId)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (departmentId is { } courseDepartmentId
-                && !await db.Departments.AnyAsync(
-                    x => x.DepartmentId == courseDepartmentId && x.FacultyId == ownFacultyId,
-                    cancellationToken))
-            {
-                return Failed<ResolveUnidentifiedLecturerDto>(CatalogErrorCodes.OutOfScope);
-            }
+            departmentId = sectionDepartmentId;
             facultyId = ownFacultyId;
         }
         else if (!scope.SeesEverything)
@@ -1791,8 +1945,8 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 return Failed<ResolveUnidentifiedLecturerDto>(CatalogErrorCodes.OutOfScope);
             }
             departmentId = ownDepartmentId;
-            facultyId = await db.Courses
-                .Where(x => x.CourseId == section.CourseId)
+            facultyId = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                    db.CourseSections.AsNoTracking().Where(x => x.CourseSectionId == courseSectionId))
                 .Select(x => x.FacultyId)
                 .FirstOrDefaultAsync(cancellationToken);
             facultyId ??= await db.Departments
@@ -1824,6 +1978,13 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
 
         if (lecturer is null)
         {
+            if (scope.SeesWholeFaculty && departmentId is { } courseDepartmentId
+                && !await db.Departments.AnyAsync(
+                    x => x.DepartmentId == courseDepartmentId && x.FacultyId == facultyId,
+                    cancellationToken))
+            {
+                return Failed<ResolveUnidentifiedLecturerDto>(CatalogErrorCodes.OutOfScope);
+            }
             if (await DeletedLecturerEmailExistsAsync(email, cancellationToken))
             {
                 return Failed<ResolveUnidentifiedLecturerDto>(CatalogErrorCodes.LecturerEmailDeleted);
@@ -2231,6 +2392,31 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
                 x.FacultyId,
                 x.PrerequisiteCourseId))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CourseSemesterUnitDto>> GetCourseSemesterUnitsAsync(
+        int semesterId, CancellationToken cancellationToken = default)
+    {
+        var scope = await userScope.ResolveAsync(cancellationToken);
+        if (scope.SeesNothing) return [];
+
+        var sections = AcademicScopeQuery.CourseSectionsInScope(db,
+            db.CourseSections.AsNoTracking().Where(x => x.SemesterId == semesterId), scope);
+        var units = AcademicScopeQuery.EffectiveSectionUnits(db, sections);
+        var query =
+            from unit in units
+            where unit.AssignedDepartmentId != null
+            join course in db.Courses.AsNoTracking() on unit.CourseId equals course.CourseId
+            join facultyRow in db.Faculties.AsNoTracking()
+                on unit.FacultyId equals (int?)facultyRow.FacultyId into faculties
+            from faculty in faculties.DefaultIfEmpty()
+            select new { unit.CourseId, unit.DepartmentName, FacultyName = faculty == null ? null : faculty.FacultyName };
+
+        var rows = await query.Distinct().ToListAsync(cancellationToken);
+        // Legacy assignments can have sections with different lecturer-based faculty fallbacks.
+        return rows.GroupBy(row => row.CourseId).Select(group => new CourseSemesterUnitDto(
+            group.Key, group.First().DepartmentName, group.Select(row => row.FacultyName).Distinct().Count() == 1
+                ? group.First().FacultyName : null)).ToList();
     }
 
     public async Task<CatalogOperationResult<CourseDto>> CreateCourseAsync(
@@ -2760,11 +2946,33 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
     private static string? CheckAdminOnly(UserScope scope) =>
         scope.ManagesEverything ? null : CatalogErrorCodes.OutOfScope;
 
+    private async Task<string?> CheckCourseSemesterInScopeAsync(
+        UserScope scope, int courseId, int semesterId, CancellationToken cancellationToken)
+    {
+        if (CheckReadOnly(scope) is { } readOnly) return readOnly;
+        if (scope.SeesEverything) return null;
+        if (scope.SeesWholeFaculty)
+        {
+            var assignedFacultyId = await db.CourseSemesterDepartments
+                .Where(x => x.CourseId == courseId && x.SemesterId == semesterId)
+                .Select(x => x.FacultyId)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (assignedFacultyId is not null)
+                return assignedFacultyId == scope.FacultyId ? null : CatalogErrorCodes.OutOfScope;
+        }
+
+        var departmentId = await DepartmentOfCourseAsync(courseId, semesterId, cancellationToken);
+        return await CheckDepartmentInScopeAsync(scope, departmentId, cancellationToken);
+    }
+
     /// <summary>Bộ môn sở hữu học phần của một lớp, dùng để quy phạm vi cho lớp.</summary>
-    private Task<int?> DepartmentOfCourseAsync(int courseId, CancellationToken cancellationToken) =>
+    private Task<int?> DepartmentOfCourseAsync(int courseId, int semesterId, CancellationToken cancellationToken) =>
         db.Courses
             .Where(x => x.CourseId == courseId)
-            .Select(x => x.DepartmentId)
+            .Select(x => db.CourseSemesterDepartments
+                .Where(assignment => assignment.CourseId == x.CourseId && assignment.SemesterId == semesterId)
+                .Select(assignment => (int?)assignment.DepartmentId)
+                .FirstOrDefault() ?? x.DepartmentId)
             .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
@@ -3466,8 +3674,7 @@ public sealed partial class EfCatalogService(AppDbContext db, IUserScopeResolver
         if (validation is not null) return Failed<CourseSectionDto>(validation);
 
         // Khôi phục đi cùng cặp với xoá và cũng chỉ dành cho quản trị.
-        var departmentId = await DepartmentOfCourseAsync(section.CourseId, cancellationToken);
-        if (await CheckDepartmentInScopeAsync(scope, departmentId, cancellationToken) is { } outOfScope)
+        if (await CheckCourseSemesterInScopeAsync(scope, section.CourseId, section.SemesterId, cancellationToken) is { } outOfScope)
         {
             return Failed<CourseSectionDto>(outOfScope);
         }

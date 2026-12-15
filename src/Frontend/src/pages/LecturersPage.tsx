@@ -298,7 +298,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
     const matchesSearch =
       !normalized ||
       foldVietnamese(lecturer.fullName).includes(normalized) ||
-      (lecturer.email ?? '').toLowerCase().includes(normalized);
+      foldVietnamese(lecturer.email ?? '').includes(normalized);
     const matchesFaculty = !facultyFilter || String(lecturer.facultyId) === facultyFilter;
     return matchesSearch && matchesFaculty;
   });

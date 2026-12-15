@@ -231,11 +231,12 @@ public sealed class CourseSectionSurvey : ISoftDeletable
     public int? FacultyId { get; set; }
 
     /// <summary>
-    /// Sĩ số của đơn vị khi nó không tự có: số giảng viên của khoa, chốt lúc phát link để
-    /// tỷ lệ phản hồi không trượt theo mỗi lần sửa danh mục giảng viên. Null với lớp học
-    /// phần (đọc "ClassSize" của lớp) và với khoá ngành (khảo sát CTĐT không có sĩ số).
+    /// Mẫu số báo cáo: sĩ số lớp ở thời điểm mở hoặc số giảng viên của khoa lúc phát link.
+    /// Khảo sát CTĐT không có sĩ số.
     /// </summary>
     public int? TargetCount { get; set; }
+    /// <summary>Thời điểm ngừng đồng bộ sĩ số lớp vào chỉ tiêu của link.</summary>
+    public DateTime? TargetCountLockTime { get; set; }
 
     /// <summary>UNIQUE. Chuỗi ngẫu nhiên dùng trong link và mã QR của lớp.</summary>
     public string LinkToken { get; set; } = string.Empty;

@@ -97,6 +97,11 @@ export interface AcademicYear {
 
 /** Bảng "CourseSections" */
 export interface CourseSection {
+  surveyLinked?: boolean;
+  needsFacultyReview?: boolean;
+  departmentName?: string | null;
+  departmentId?: number | null;
+  facultyId?: number | null;
   courseSectionId: number;
   courseId: number;
   semesterId: number;

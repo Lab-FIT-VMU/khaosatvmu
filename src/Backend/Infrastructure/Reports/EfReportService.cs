@@ -2,6 +2,7 @@ using Application.Auth;
 using Application.Reports;
 using Application.Surveys;
 using Domain;
+using Infrastructure.Auth;
 using Infrastructure.Persistence;
 using Infrastructure.Surveys;
 using Microsoft.EntityFrameworkCore;
@@ -299,7 +300,7 @@ public sealed class EfReportService(
                 ? lecturerById.GetValueOrDefault(lecturerId)
                 : null;
 
-            int classSize = sec?.ClassSize ?? 0;
+            int classSize = ss.TargetCount ?? (sec?.ClassSize ?? 0);
             int responseCount = responseCounts.TryGetValue(ss.CourseSectionSurveyId, out var cnt) ? cnt : 0;
             decimal rate = classSize > 0 ? Math.Round((decimal)responseCount / classSize * 100, 3) : 0;
 
@@ -491,7 +492,7 @@ public sealed class EfReportService(
 
             validResponses += tally.ValidCount;
 
-            int classSize = sec?.ClassSize ?? 0;
+            int classSize = css.TargetCount ?? (sec?.ClassSize ?? 0);
             if (tally.IsScored)
             {
                 scoredValidResponses += tally.ValidCount;
@@ -554,23 +555,11 @@ public sealed class EfReportService(
         var departments = await db.Departments.AsNoTracking()
             .ToDictionaryAsync(x => x.DepartmentId, x => x, cancellationToken);
 
-        // Đơn vị của lớp theo đúng thứ tự của bảng Tra cứu chi tiết: đơn vị sở hữu học
-        // phần, khoa suy từ bộ môn nếu học phần không ghi khoa. Lớp chưa gắn mã nên không
-        // có nhánh giảng viên để lùi về.
-        int? DepartmentOf(CourseSection section) =>
-            courses.TryGetValue(section.CourseId, out var course) ? course.DepartmentId : null;
-
-        int? FacultyOf(CourseSection section)
-        {
-            if (!courses.TryGetValue(section.CourseId, out var course)) return null;
-            if (course.FacultyId is { } courseFacultyId) return courseFacultyId;
-            return course.DepartmentId is { } departmentId
-                && departments.TryGetValue(departmentId, out var department)
-                    ? department.FacultyId
-                    : null;
-        }
-
-        var sections = namedSections.Where(x => FacultyOf(x) == targetFacultyId).ToList();
+        var namedSectionIds = namedSections.Select(x => x.CourseSectionId).ToList();
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                candidateQuery.Where(x => namedSectionIds.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
+        var sections = namedSections.Where(x => units.GetValueOrDefault(x.CourseSectionId)?.FacultyId == targetFacultyId).ToList();
         if (sections.Count == 0) return null;
 
         var sectionIds = sections.Select(x => x.CourseSectionId).ToList();
@@ -599,7 +588,7 @@ public sealed class EfReportService(
 
         // Một người có thể dạy học phần của nhiều bộ môn trong khoa: ghi đủ các bộ môn.
         var departmentNames = sections
-            .Select(DepartmentOf)
+            .Select(section => units.GetValueOrDefault(section.CourseSectionId)?.DepartmentId)
             .Distinct()
             .Select(id => id is { } departmentId && departments.TryGetValue(departmentId, out var department)
                 ? department.DepartmentName
@@ -761,9 +750,8 @@ public sealed class EfReportService(
             var visibleLecturerIds = sections.Select(x => x.LecturerId).ToHashSet();
             lecturers = lecturers.Where(x => visibleLecturerIds.Contains(x.LecturerId)).ToList();
             faculties = faculties.Where(x => x.FacultyId == scope.FacultyId).ToList();
-            departments = scope.SeesWholeFaculty
-                ? departments.Where(x => x.FacultyId == scope.FacultyId).ToList()
-                : departments.Where(x => x.DepartmentId == scope.DepartmentId).ToList();
+            if (!scope.SeesWholeFaculty)
+                departments = departments.Where(x => x.DepartmentId == scope.DepartmentId).ToList();
         }
 
         var cssIds = sectionSurveys.Select(x => x.CourseSectionSurveyId).ToList();
@@ -771,9 +759,24 @@ public sealed class EfReportService(
         var responseStats = await ResponseTalliesAsync(cssIds, cancellationToken);
         var departmentsByFacultyId = departments.ToLookup(x => x.FacultyId);
         var lecturersByFacultyId = lecturers.ToLookup(x => x.FacultyId);
-        var sectionsByLecturerId = sections
-            .Where(x => x.LecturerId.HasValue)
-            .ToLookup(x => x.LecturerId!.Value);
+        var visibleSectionIdsForUnits = sections.Select(x => x.CourseSectionId).ToList();
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                sectionQuery.Where(x => visibleSectionIdsForUnits.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
+        var departmentsById = departments.ToDictionary(x => x.DepartmentId);
+        var historicalDepartments = units.Values.Where(x => x.AssignedDepartmentId.HasValue && x.FacultyId.HasValue)
+            .ToLookup(x => x.FacultyId, x => x.AssignedDepartmentId!.Value);
+        var lecturersById = lecturers.ToDictionary(x => x.LecturerId);
+        var sectionsByFaculty = sections.ToLookup(section =>
+        {
+            var unit = units.GetValueOrDefault(section.CourseSectionId);
+            return unit?.AssignedDepartmentId is not null
+                ? unit.FacultyId
+                : lecturersById.GetValueOrDefault(section.LecturerId ?? 0)?.FacultyId;
+        });
+        var sectionsByDepartment = sections.ToLookup(section =>
+            units.GetValueOrDefault(section.CourseSectionId)?.AssignedDepartmentId
+                ?? lecturersById.GetValueOrDefault(section.LecturerId ?? 0)?.DepartmentId);
         var sectionSurveysBySectionId = sectionSurveys.ToLookup(x => x.CourseSectionId ?? 0);
         var classSizeBySectionId = sections.ToDictionary(x => x.CourseSectionId, x => x.ClassSize);
 
@@ -784,12 +787,14 @@ public sealed class EfReportService(
 
         foreach (var fac in faculties)
         {
-            var facDepts = departmentsByFacultyId[fac.FacultyId].ToList();
+            var facDepts = departmentsByFacultyId[fac.FacultyId]
+                .Concat(historicalDepartments[fac.FacultyId].Distinct()
+                    .Select(id => departmentsById.GetValueOrDefault(id)).OfType<Department>())
+                .DistinctBy(x => x.DepartmentId).ToList();
             var facLecturers = lecturersByFacultyId[fac.FacultyId].ToList();
             var facLecturersByDepartmentId = facLecturers.ToLookup(x => x.DepartmentId);
-            var facSections = facLecturers
-                .SelectMany(lecturer => sectionsByLecturerId[lecturer.LecturerId])
-                .ToList();
+            var facSections = sectionsByFaculty[fac.FacultyId].ToList();
+            var facSectionIds = facSections.Select(x => x.CourseSectionId).ToHashSet();
             var facCss = facSections
                 .SelectMany(section => sectionSurveysBySectionId[section.CourseSectionId])
                 .ToList();
@@ -820,9 +825,8 @@ public sealed class EfReportService(
             foreach (var dept in facDepts)
             {
                 var deptLecs = facLecturersByDepartmentId[dept.DepartmentId].ToList();
-                var deptSections = deptLecs
-                    .SelectMany(lecturer => sectionsByLecturerId[lecturer.LecturerId])
-                    .ToList();
+                var deptSections = sectionsByDepartment[dept.DepartmentId]
+                    .Where(section => facSectionIds.Contains(section.CourseSectionId)).ToList();
                 var deptCss = deptSections
                     .SelectMany(section => sectionSurveysBySectionId[section.CourseSectionId])
                     .ToList();
@@ -1000,7 +1004,7 @@ public sealed class EfReportService(
                 course?.CourseName ?? string.Empty,
                 section?.SectionName ?? string.Empty,
                 LecturerNameOf(lecturer, section),
-                section?.ClassSize ?? 0,
+                sectionSurvey.TargetCount ?? section?.ClassSize ?? 0,
                 0,
                 0m,
                 template?.TemplateName ?? string.Empty,
@@ -1055,7 +1059,7 @@ public sealed class EfReportService(
             course?.CourseName ?? string.Empty,
             section?.SectionName ?? string.Empty,
             LecturerNameOf(lecturer, section),
-            section?.ClassSize ?? 0,
+            sectionSurvey.TargetCount ?? section?.ClassSize ?? 0,
             sectionSurvey.ValidResponseCount,
             averageScore,
             template?.TemplateName ?? string.Empty,
@@ -1096,10 +1100,13 @@ public sealed class EfReportService(
             from course in courses.DefaultIfEmpty()
             join lecturer in db.Lecturers.AsNoTracking() on section.LecturerId equals lecturer.LecturerId into lecturers
             from lecturer in lecturers.DefaultIfEmpty()
-            let departmentOfSection = course.DepartmentId ?? lecturer.DepartmentId
+            join unitRow in AcademicScopeQuery.EffectiveSectionUnits(db)
+                on link.CourseSectionId equals (int?)unitRow.CourseSectionId into units
+            from unit in units.DefaultIfEmpty()
+            let departmentOfSection = unit.DepartmentId
             join department in db.Departments.AsNoTracking() on departmentOfSection equals department.DepartmentId into departments
             from department in departments.DefaultIfEmpty()
-            let facultyOfSection = course.FacultyId ?? department.FacultyId ?? lecturer.FacultyId
+            let facultyOfSection = unit.FacultyId
             join faculty in db.Faculties.AsNoTracking() on facultyOfSection equals faculty.FacultyId into faculties
             from faculty in faculties.DefaultIfEmpty()
             where (!facultyId.HasValue || facultyOfSection == facultyId)
@@ -1120,22 +1127,22 @@ public sealed class EfReportService(
                 CourseCode = course.CourseCode ?? string.Empty,
                 CourseName = course.CourseName ?? string.Empty,
                 SectionName = section.SectionName ?? string.Empty,
-                ClassSize = (int?)section.ClassSize ?? 0,
+                ClassSize = link.TargetCount ?? (int?)section.ClassSize ?? 0,
             }).ToListAsync(cancellationToken);
 
-        var term = search?.Trim().ToLowerInvariant();
+        var term = ReportSearchText.Fold(search ?? string.Empty);
         var results = new List<SurveyResultDetailDto>();
         foreach (var row in metadata)
         {
             var unidentifiedName = row.UnidentifiedLecturerName?.Trim();
             var hasUnidentifiedName = unidentifiedName is { Length: > 0 };
             var lecturerName = row.LecturerName ?? (hasUnidentifiedName ? unidentifiedName! : "Chưa phân công");
-            if (!string.IsNullOrEmpty(term)
-                && !row.CourseCode.ToLowerInvariant().Contains(term)
-                && !row.CourseName.ToLowerInvariant().Contains(term)
-                && !row.SectionName.ToLowerInvariant().Contains(term)
-                && !lecturerName.ToLowerInvariant().Contains(term)
-                && !row.TemplateName.ToLowerInvariant().Contains(term))
+            if (term.Length > 0
+                && !ReportSearchText.Fold(row.CourseCode).Contains(term)
+                && !ReportSearchText.Fold(row.CourseName).Contains(term)
+                && !ReportSearchText.Fold(row.SectionName).Contains(term)
+                && !ReportSearchText.Fold(lecturerName).Contains(term)
+                && !ReportSearchText.Fold(row.TemplateName).Contains(term))
             {
                 continue;
             }
@@ -1280,42 +1287,19 @@ public sealed class EfReportService(
             .Where(x => sectionIds.Contains(x.CourseSectionId))
             .ToListAsync(cancellationToken);
 
-        var courseIds = sections.Select(x => x.CourseId).Distinct().ToList();
-        Dictionary<int, Course> courses = courseIds.Count == 0
-            ? []
-            : await db.Courses.AsNoTracking()
-                .Where(x => courseIds.Contains(x.CourseId))
-                .ToDictionaryAsync(x => x.CourseId, x => x, cancellationToken);
-
-        var lecturerIds = sections.Select(x => x.LecturerId).Distinct().ToList();
-        List<Lecturer> lecturers = lecturerIds.Count == 0
-            ? []
-            : await db.Lecturers.AsNoTracking()
-                .Where(x => lecturerIds.Contains(x.LecturerId))
-                .ToListAsync(cancellationToken);
         var sectionById = sections.ToDictionary(x => x.CourseSectionId);
-        var lecturerById = lecturers.ToDictionary(x => x.LecturerId);
-
-        var deptIds = lecturers.Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value)
-            .Concat(courses.Values.Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value))
-            .Distinct()
-            .ToList();
-        Dictionary<int, Department> departments = deptIds.Count == 0
-            ? []
-            : await db.Departments.AsNoTracking()
-                .Where(x => deptIds.Contains(x.DepartmentId))
-                .ToDictionaryAsync(x => x.DepartmentId, x => x, cancellationToken);
-
-        var facultyIds = lecturers.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value)
-            .Concat(courses.Values.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value))
-            .Concat(departments.Values.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value))
-            .Distinct()
-            .ToList();
-        Dictionary<int, Faculty> faculties = facultyIds.Count == 0
-            ? []
-            : await db.Faculties.AsNoTracking()
-                .Where(x => facultyIds.Contains(x.FacultyId))
-                .ToDictionaryAsync(x => x.FacultyId, x => x, cancellationToken);
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                db.CourseSections.AsNoTracking().Where(x => sectionIds.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
+        var deptIds = units.Values.Select(x => x.DepartmentId).OfType<int>().Distinct().ToList();
+        var departments = await db.Departments.AsNoTracking()
+            .Where(x => deptIds.Contains(x.DepartmentId))
+            .ToDictionaryAsync(x => x.DepartmentId, cancellationToken);
+        var facultyIds = units.Values.Select(x => x.FacultyId)
+            .Concat(departments.Values.Select(x => x.FacultyId)).OfType<int>().Distinct().ToList();
+        var faculties = await db.Faculties.AsNoTracking()
+            .Where(x => facultyIds.Contains(x.FacultyId))
+            .ToDictionaryAsync(x => x.FacultyId, cancellationToken);
 
         // Gộp phiếu theo lớp (1 query duy nhất).
         var responseStats = await ResponseTalliesAsync(cssIds, cancellationToken);
@@ -1340,7 +1324,7 @@ public sealed class EfReportService(
 
         // Duyệt từng lớp để gộp theo Khoa / Bộ môn và phân loại trạng thái thu phiếu.
         var facultyStats = new Dictionary<int, (int SectionCount, int Target, int Responses, int ScoredResponses, decimal ScoreSum)>();
-        var deptStats = new Dictionary<int, (int SectionCount, int Target, int Responses, int ScoredResponses, decimal ScoreSum)>();
+        var deptStats = new Dictionary<(int DepartmentId, int? FacultyId), (int SectionCount, int Target, int Responses, int ScoredResponses, decimal ScoreSum)>();
         int completedCount = 0;
         int inProgressCount = 0;
         int laggingCount = 0;
@@ -1361,24 +1345,12 @@ public sealed class EfReportService(
         foreach (var ss in sectionSurveys)
         {
             var sec = sectionById.GetValueOrDefault(ss.CourseSectionId ?? 0);
-            var lec = sec?.LecturerId is { } sectionLecturerId
-                ? lecturerById.GetValueOrDefault(sectionLecturerId)
-                : null;
-            var course = sec is not null && courses.TryGetValue(sec.CourseId, out var matchedCourse)
-                ? matchedCourse
-                : null;
-            int? reportDepartmentId = course?.DepartmentId ?? lec?.DepartmentId;
-            int? reportFacultyId = course?.FacultyId;
-            if (reportFacultyId is null
-                && reportDepartmentId is { } owningDepartmentId
-                && departments.TryGetValue(owningDepartmentId, out var owningDepartment))
-            {
-                reportFacultyId = owningDepartment.FacultyId;
-            }
-            reportFacultyId ??= lec?.FacultyId;
+            var unit = units.GetValueOrDefault(ss.CourseSectionId ?? 0);
+            int? reportDepartmentId = unit?.DepartmentId;
+            int? reportFacultyId = unit?.FacultyId;
             var tally = responseStats.GetValueOrDefault(ss.CourseSectionSurveyId, ResponseTally.Empty);
             var cnt = tally.ValidCount;
-            int classSize = sec?.ClassSize ?? 0;
+            int classSize = ss.TargetCount ?? (sec?.ClassSize ?? 0);
             // Tiến độ tính trên phiếu hợp lệ: phiếu bị bộ lọc nhiễu loại vẫn là một
             // lượt nộp nhưng không dùng được vào kết quả nào.
             decimal rate = classSize > 0 ? Math.Round((decimal)cnt / classSize * 100, 3) : 0;
@@ -1419,7 +1391,8 @@ public sealed class EfReportService(
 
             if (reportDepartmentId is { } dId)
             {
-                var d = deptStats.TryGetValue(dId, out var ds) ? ds : (SectionCount: 0, Target: 0, Responses: 0, ScoredResponses: 0, ScoreSum: 0m);
+                var key = (dId, reportFacultyId);
+                var d = deptStats.TryGetValue(key, out var ds) ? ds : (SectionCount: 0, Target: 0, Responses: 0, ScoredResponses: 0, ScoreSum: 0m);
                 d.SectionCount++;
                 d.Target += classSize;
                 d.Responses += cnt;
@@ -1428,7 +1401,7 @@ public sealed class EfReportService(
                     d.ScoredResponses += tally.SnapshotValidCount;
                     d.ScoreSum += tally.ValidTotalScore;
                 }
-                deptStats[dId] = d;
+                deptStats[key] = d;
             }
         }
 
@@ -1437,7 +1410,7 @@ public sealed class EfReportService(
         foreach (var (fId, stats) in facultyStats)
         {
             var fac = faculties.TryGetValue(fId, out var f) ? f : null;
-            int deptCount = departments.Values.Count(d => d.FacultyId == fId);
+            int deptCount = deptStats.Keys.Count(key => key.FacultyId == fId);
             int responses = stats.Responses;
             decimal avg = stats.ScoredResponses > 0
                 ? Math.Round(stats.ScoreSum / stats.ScoredResponses, 3)
@@ -1456,10 +1429,10 @@ public sealed class EfReportService(
 
         // Danh sách Bộ môn cho bảng "chậm tiến độ nhất".
         var deptList = new List<DepartmentOverviewDto>();
-        foreach (var (dId, stats) in deptStats)
+        foreach (var ((dId, historicalFacultyId), stats) in deptStats)
         {
             var dept = departments.TryGetValue(dId, out var d) ? d : null;
-            string facName = dept?.FacultyId is { } dfId && faculties.TryGetValue(dfId, out var ff)
+            string facName = historicalFacultyId is { } dfId && faculties.TryGetValue(dfId, out var ff)
                 ? ff.FacultyName
                 : "Chưa thuộc khoa";
             int responses = stats.Responses;
@@ -1470,7 +1443,7 @@ public sealed class EfReportService(
             deptList.Add(new DepartmentOverviewDto(
                 dId,
                 dept?.DepartmentName ?? "Chưa thuộc bộ môn",
-                dept?.FacultyId ?? 0,
+                historicalFacultyId ?? 0,
                 facName,
                 stats.SectionCount,
                 stats.Target,
@@ -1482,7 +1455,7 @@ public sealed class EfReportService(
         // Tổng hợp trực tiếp từ toàn bộ bài khảo sát lớp. Không cộng ngược từ Khoa vì các lớp
         // chưa ánh xạ đơn vị vẫn phải nằm trong mẫu số của tiến độ toàn trường.
         int totalTarget = sectionSurveys.Sum(x =>
-            sectionById.TryGetValue(x.CourseSectionId ?? 0, out var section) ? section.ClassSize : 0);
+            x.TargetCount ?? (sectionById.TryGetValue(x.CourseSectionId ?? 0, out var section) ? section.ClassSize : 0));
         // Tiến độ (mẫu số ở đây) đếm MỌI lớp, kể cả lớp chưa đủ ngưỡng — đó chính là
         // những lớp cần nhắc thu thêm phiếu.
         int totalResponses = sectionSurveys.Sum(x =>
@@ -1864,7 +1837,7 @@ public sealed class EfReportService(
 
         var sectionSurveys = await (await VisibleSectionSurveysAsync(cancellationToken))
             .Where(x => ssIds.Contains(x.SemesterSurveyId))
-            .Select(x => new { x.CourseSectionSurveyId, x.CourseSectionId })
+            .Select(x => new { x.CourseSectionSurveyId, x.CourseSectionId, x.TargetCount })
             .ToListAsync(cancellationToken);
         if (sectionSurveys.Count == 0) return (0, 0, 0, 0m);
 
@@ -1874,7 +1847,7 @@ public sealed class EfReportService(
             .Where(x => sectionIds.Contains(x.CourseSectionId))
             .ToDictionaryAsync(x => x.CourseSectionId, x => x.ClassSize, cancellationToken);
 
-        int target = sectionSurveys.Sum(x => classSizeBySectionId.GetValueOrDefault(x.CourseSectionId ?? 0));
+        int target = sectionSurveys.Sum(x => x.TargetCount ?? classSizeBySectionId.GetValueOrDefault(x.CourseSectionId ?? 0));
 
         var tallies = await ResponseTalliesAsync(cssIds, cancellationToken);
 
@@ -1892,7 +1865,6 @@ public sealed class EfReportService(
         foreach (var section in sectionSurveys)
         {
             if (!tallies.TryGetValue(section.CourseSectionSurveyId, out var tally)) continue;
-            var classSize = classSizeBySectionId.GetValueOrDefault(section.CourseSectionId ?? 0);
             if (!tally.IsScored || tally.SnapshotValidCount == 0)
             {
                 continue;
@@ -2141,26 +2113,17 @@ public sealed class EfReportService(
         var sectionById = sections.ToDictionary(x => x.CourseSectionId);
         var lecturerById = lecturers.ToDictionary(x => x.LecturerId);
 
-        var deptIds = lecturers.Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value)
-            .Concat(courses.Values.Where(x => x.DepartmentId.HasValue).Select(x => x.DepartmentId!.Value))
-            .Distinct()
-            .ToList();
-        var departments = deptIds.Count == 0
-            ? new Dictionary<int, Department>()
-            : await db.Departments.AsNoTracking()
-                .Where(x => deptIds.Contains(x.DepartmentId))
-                .ToDictionaryAsync(x => x.DepartmentId, x => x, cancellationToken);
-
-        var facIds = lecturers.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value)
-            .Concat(courses.Values.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value))
-            .Concat(departments.Values.Where(x => x.FacultyId.HasValue).Select(x => x.FacultyId!.Value))
-            .Distinct()
-            .ToList();
-        var faculties = facIds.Count == 0
-            ? new Dictionary<int, string>()
-            : await db.Faculties.AsNoTracking()
-                .Where(x => facIds.Contains(x.FacultyId))
-                .ToDictionaryAsync(x => x.FacultyId, x => x.FacultyName, cancellationToken);
+        var units = await AcademicScopeQuery.EffectiveSectionUnits(db,
+                db.CourseSections.AsNoTracking().Where(x => sectionIds.Contains(x.CourseSectionId)))
+            .ToDictionaryAsync(x => x.CourseSectionId, cancellationToken);
+        var deptIds = units.Values.Select(x => x.DepartmentId).OfType<int>().Distinct().ToList();
+        var departments = await db.Departments.AsNoTracking()
+            .Where(x => deptIds.Contains(x.DepartmentId))
+            .ToDictionaryAsync(x => x.DepartmentId, cancellationToken);
+        var facIds = units.Values.Select(x => x.FacultyId).OfType<int>().Distinct().ToList();
+        var faculties = await db.Faculties.AsNoTracking()
+            .Where(x => facIds.Contains(x.FacultyId))
+            .ToDictionaryAsync(x => x.FacultyId, x => x.FacultyName, cancellationToken);
 
         var matchedSections = new Dictionary<int, (CourseSection? Section, Course? Course, Lecturer? Lecturer, int? FacultyId, string FacultyName, int? DepartmentId, string DepartmentName, string LecturerName)>();
 
@@ -2170,15 +2133,9 @@ public sealed class EfReportService(
             courses.TryGetValue(sec?.CourseId ?? 0, out var crs);
             lecturerById.TryGetValue(sec?.LecturerId ?? 0, out var lec);
 
-            int? reportDepartmentId = crs?.DepartmentId ?? lec?.DepartmentId;
-            int? reportFacultyId = crs?.FacultyId;
-            if (reportFacultyId is null
-                && reportDepartmentId is { } owningDepartmentId
-                && departments.TryGetValue(owningDepartmentId, out var owningDepartment))
-            {
-                reportFacultyId = owningDepartment.FacultyId;
-            }
-            reportFacultyId ??= lec?.FacultyId;
+            var unit = units.GetValueOrDefault(css.CourseSectionId ?? 0);
+            int? reportDepartmentId = unit?.DepartmentId;
+            int? reportFacultyId = unit?.FacultyId;
 
             if (facultyId is { } fId && reportFacultyId != fId) continue;
             if (departmentId is { } dId && reportDepartmentId != dId) continue;
@@ -2234,7 +2191,8 @@ public sealed class EfReportService(
                 metadataKeys.Any(key => ReportSearchText.Fold(MetadataValue(id, key)).Contains(term))
                 || ReportSearchText.Fold($"{MetadataValue(id, "courseCode")} {MetadataValue(id, "courseName")}").Contains(term)).ToArray();
             commentsQuery = commentsQuery.Where(x => metadataMatches.Contains(x.CourseSectionSurveyId)
-                || ReportSearchText.Translate(x.AdditionalComments!.ToLower(), ReportSearchText.From, ReportSearchText.To).Contains(term));
+                || ReportSearchText.Translate(x.AdditionalComments!, ReportSearchText.From, ReportSearchText.To)
+                    .ToLower().Contains(term));
         }
 
         // All rows originate from the publication- and scope-filtered comments query.
@@ -2319,9 +2277,11 @@ public sealed class EfReportService(
                            from course in courseRows.DefaultIfEmpty()
                            join lecturer in db.Lecturers on section.LecturerId equals lecturer.LecturerId into lecturerRows
                            from lecturer in lecturerRows.DefaultIfEmpty()
-                           join department in db.Departments on (course.DepartmentId ?? lecturer.DepartmentId) equals department.DepartmentId into departmentRows
+                           join unit in AcademicScopeQuery.EffectiveSectionUnits(db)
+                               on section.CourseSectionId equals unit.CourseSectionId
+                           join department in db.Departments on unit.DepartmentId equals department.DepartmentId into departmentRows
                            from department in departmentRows.DefaultIfEmpty()
-                           join faculty in db.Faculties on (course.FacultyId ?? department.FacultyId ?? lecturer.FacultyId) equals faculty.FacultyId into facultyRows
+                           join faculty in db.Faculties on unit.FacultyId equals faculty.FacultyId into facultyRows
                            from faculty in facultyRows.DefaultIfEmpty()
                            select new { Row = row, Value = sortKey == "facultyName" ? faculty.FacultyName ?? "Chưa thuộc khoa"
                                : sortKey == "departmentName" ? department.DepartmentName ?? "Chưa thuộc bộ môn"

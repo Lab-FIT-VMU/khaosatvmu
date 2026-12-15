@@ -38,7 +38,10 @@ export function courseSectionFailureReason(
       return departmentNotFoundReason(row.departmentName, row.departmentCode, context.departments);
 
     case 'CATALOG_COURSE_SECTION_DEPARTMENT_MISMATCH':
-      return `Bộ môn trong tệp khác danh mục của học phần ${code}. Kiểm tra lại cột "Mã BM" và "Bộ môn".`;
+      return `Học phần ${code} đã có bộ môn phụ trách trong học kỳ này. Kiểm tra học kỳ và cột "Mã BM".`;
+
+    case 'CATALOG_COURSE_SECTION_DEPARTMENT_CONFLICT_IN_FILE':
+      return `Các lớp của học phần ${code} trong tệp ghi nhiều bộ môn. Điền cùng một mã bộ môn cho các lớp của học phần trong kỳ này.`;
 
     case 'CATALOG_COURSE_SECTION_FACULTY_MISMATCH':
       return `Khoa / viện của học phần ${code} không khớp giữa tệp và danh mục. Kiểm tra mã bộ môn, khoa của học phần và mã số trong cột "Khoa" nếu có.`;

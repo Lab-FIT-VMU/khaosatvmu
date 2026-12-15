@@ -65,13 +65,20 @@ def load_sections(conn, semester_id):
     return conn.execute(
         """SELECT cs."CourseSectionId", c."CourseCode", c."CourseName", c."Credits",
                   cs."SectionName", cs."ClassSize", cs."LecturerId", l."FullName" AS "LecturerName",
-                  -- Cùng thứ tự với AcademicScopeQuery bên C#: khoa của học phần trước, rồi
-                  -- khoa của bộ môn, để lọc theo phạm vi người xem khớp các module khác.
-                  c."DepartmentId", COALESCE(c."FacultyId", d."FacultyId") AS "FacultyId"
+                  COALESCE(a."DepartmentId", c."DepartmentId", l."DepartmentId") AS "DepartmentId",
+                  COALESCE(a."FacultyId",
+                           CASE WHEN a."CourseId" IS NULL THEN c."FacultyId" END,
+                           d."FacultyId",
+                           CASE WHEN a."DepartmentId" = c."DepartmentId" THEN c."FacultyId" END,
+                           l."FacultyId") AS "FacultyId"
            FROM "CourseSections" cs
            JOIN "Courses" c ON c."CourseId" = cs."CourseId"
-           LEFT JOIN "Lecturers" l ON l."LecturerId" = cs."LecturerId"
-           LEFT JOIN "Departments" d ON d."DepartmentId" = c."DepartmentId"
+           LEFT JOIN "CourseSemesterDepartments" a
+             ON a."CourseId" = cs."CourseId" AND a."SemesterId" = cs."SemesterId"
+           LEFT JOIN "Lecturers" l ON l."LecturerId" = cs."LecturerId" AND NOT l."IsDeleted"
+           LEFT JOIN "Departments" d
+             ON d."DepartmentId" = COALESCE(a."DepartmentId", c."DepartmentId", l."DepartmentId")
+             AND NOT d."IsDeleted"
            WHERE cs."SemesterId" = %s AND NOT cs."IsDeleted"
            ORDER BY cs."CourseSectionId\"""", (semester_id,)).fetchall()
 

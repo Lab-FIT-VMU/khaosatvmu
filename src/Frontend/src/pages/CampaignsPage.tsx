@@ -36,7 +36,7 @@ import type {
   Criterion,
 } from '../types';
 import '../styles/survey-operations.css';
-import { foldVietnamese, toVietnameseFileSlug } from '../utils/vietnamese';
+import { createVietnameseSearch, toVietnameseFileSlug } from '../utils/vietnamese';
 
 interface CampaignsPageProps {
   campaigns: SurveyCampaign[];
@@ -187,19 +187,17 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
   };
 
   // Filter Campaigns Data by Tab, Search, Semester & Academic Year
-  const filteredCampaigns = React.useMemo(() => campaigns.filter((cmp) => {
+  const filteredCampaigns = React.useMemo(() => {
+    const matchesSearch = createVietnameseSearch(search);
+    return campaigns.filter((cmp) => {
       const matchesTab = cmp.type === activeTab;
-      const matchesSearch =
-        foldVietnamese(cmp.title).includes(search.toLowerCase()) ||
-        (cmp.classCode && foldVietnamese(cmp.classCode).includes(search.toLowerCase())) ||
-        (cmp.courseName && foldVietnamese(cmp.courseName).includes(search.toLowerCase())) ||
-        (cmp.majorName && foldVietnamese(cmp.majorName).includes(search.toLowerCase()));
-
       const matchesSemester = semesterFilter ? cmp.semester === semesterFilter : true;
       const matchesAcademicYear = academicYearFilter ? cmp.academicYear === academicYearFilter : true;
 
-      return matchesTab && matchesSearch && matchesSemester && matchesAcademicYear;
-    }), [campaigns, activeTab, search, semesterFilter, academicYearFilter]);
+      return matchesTab && matchesSemester && matchesAcademicYear
+        && matchesSearch(cmp.title, cmp.classCode, cmp.courseName, cmp.majorName);
+    });
+  }, [campaigns, activeTab, search, semesterFilter, academicYearFilter]);
   const campaignPagination = usePaginatedItems(filteredCampaigns, 20);
 
   // Group Campaigns by Academic Year -> Semester for Tree View

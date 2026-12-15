@@ -21,12 +21,14 @@ public sealed partial class EfUserAdministrationService(AppDbContext db) : IUser
     {
         (page, pageSize) = NormalizePaging(page, pageSize);
         var query = db.Users.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(search))
+        var term = ReportSearchText.Fold(search ?? string.Empty);
+        if (term.Length > 0)
         {
-            var term = search.Trim().ToLower();
             query = query.Where(x =>
-                x.Email.ToLower().Contains(term)
-                || (x.DisplayName != null && x.DisplayName.ToLower().Contains(term)));
+                ReportSearchText.Translate(x.Email, ReportSearchText.From, ReportSearchText.To).ToLower().Contains(term)
+                || (x.DisplayName != null
+                    && ReportSearchText.Translate(x.DisplayName, ReportSearchText.From, ReportSearchText.To)
+                        .ToLower().Contains(term)));
         }
 
         if (isActive is not null)

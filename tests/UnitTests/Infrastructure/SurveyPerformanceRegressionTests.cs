@@ -18,12 +18,12 @@ public sealed class SurveyPerformanceRegressionTests
     [Fact]
     public void VietnameseSqlFolding_MatchesClientFoldingForEveryVietnameseLetter()
     {
-        ReportSearchText.Accented.Length.Should().Be(ReportSearchText.To.Length);
-        foreach (var character in ReportSearchText.Accented)
+        var lowercase = ReportSearchText.Accented;
+        var uppercase = lowercase.ToUpperInvariant();
+        foreach (var text in new[] { lowercase, uppercase, uppercase.Normalize(System.Text.NormalizationForm.FormD) })
         {
-            var text = character.ToString();
             ReportSearchText.Translate(text, ReportSearchText.From, ReportSearchText.To)
-                .Should().Be(ReportSearchText.Fold(text));
+                .ToLowerInvariant().Should().Be(ReportSearchText.Fold(text));
         }
     }
     private sealed class Queries : DbCommandInterceptor

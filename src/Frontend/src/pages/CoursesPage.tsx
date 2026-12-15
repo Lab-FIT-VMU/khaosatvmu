@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileSpreadsheet, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataTable } from '../components/DataTable';
@@ -7,13 +7,16 @@ import { ConfirmDialog, Modal } from '../components/Modal';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { CourseImportDialog } from '../components/CourseImportDialog';
 import {
+  catalogApi,
   catalogErrorMessage,
   type CatalogImportResponse,
+  type CourseSemesterUnit,
   type SaveCoursePayload,
 } from '../services/catalogApi';
 import type { ImportCourseRow } from '../utils/courseImportExcel';
 import type { Course, CourseType, Department, Faculty } from '../types';
 import { useAuth } from '../auth/authContext';
+import { useSemester } from '../context/semesterContext';
 import { canCreateOrDeleteCatalog, isReadOnlyRole, isUnrestrictedRole } from '../auth/roles';
 import { foldVietnamese } from '../utils/vietnamese';
 
@@ -57,6 +60,26 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
   onImportCourses,
 }) => {
   const [search, setSearch] = useState('');
+  const { activeSemesterId, activeSemesterLabel } = useSemester();
+  const [semesterUnits, setSemesterUnits] = useState<{
+    semesterId: number;
+    byCourseId: ReadonlyMap<number, CourseSemesterUnit> | null;
+  } | null>(null);
+  useEffect(() => {
+    if (activeSemesterId === null) return;
+    const controller = new AbortController();
+    void catalogApi.courseSemesterUnits(activeSemesterId, controller.signal).then((rows) => {
+      if (!controller.signal.aborted) {
+        setSemesterUnits({ semesterId: activeSemesterId, byCourseId: new Map(rows.map(row => [row.courseId, row])) });
+      }
+    }, () => {
+      if (!controller.signal.aborted) {
+        setSemesterUnits({ semesterId: activeSemesterId, byCourseId: null });
+      }
+    });
+    return () => controller.abort();
+  }, [activeSemesterId]);
+  const currentSemesterUnits = semesterUnits?.semesterId === activeSemesterId ? semesterUnits : null;
   // Xoá học phần và import chỉ dành cho quản trị; ẩn nút cho gọn, chặn thật ở backend.
   const { activeProfile } = useAuth();
   const canManageAll = isUnrestrictedRole(activeProfile?.roleCode);
@@ -77,6 +100,14 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
     faculties.find((faculty) => faculty.facultyId === facultyId)?.facultyName ?? '—';
   const departmentNameOf = (departmentId: number | null) =>
     departments.find((department) => department.departmentId === departmentId)?.departmentName ?? '—';
+  const departmentForDisplay = (course: Course) => {
+    const unit = currentSemesterUnits?.byCourseId?.get(course.courseId);
+    return unit ? unit.departmentName ?? '—' : departmentNameOf(course.departmentId);
+  };
+  const facultyForDisplay = (course: Course) => {
+    const unit = currentSemesterUnits?.byCourseId?.get(course.courseId);
+    return unit ? unit.facultyName ?? '—' : facultyNameOf(course.facultyId);
+  };
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
@@ -203,17 +234,18 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
     },
     {
       key: 'departmentId',
-      header: 'Bộ môn',
+      header: currentSemesterUnits?.byCourseId ? 'Bộ môn theo kỳ' : 'Bộ môn mặc định',
+      headerHint: 'Học phần chưa có phân công trong kỳ hiển thị bộ môn mặc định.',
       width: '18%',
-      filterValue: (item) => (item.departmentId === null ? '—' : departmentNameOf(item.departmentId)),
-      render: (item) => (item.departmentId === null ? '—' : departmentNameOf(item.departmentId)),
+      filterValue: departmentForDisplay,
+      render: departmentForDisplay,
     },
     {
       key: 'facultyId',
-      header: 'Khoa/viện',
+      header: currentSemesterUnits?.byCourseId ? 'Khoa/viện theo kỳ' : 'Khoa/viện mặc định',
       width: '20%',
-      filterValue: (item) => (item.facultyId === null ? '—' : facultyNameOf(item.facultyId)),
-      render: (item) => (item.facultyId === null ? '—' : facultyNameOf(item.facultyId)),
+      filterValue: facultyForDisplay,
+      render: facultyForDisplay,
     },
   ];
 
@@ -255,11 +287,19 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
       <header className="catalog-page-header">
         <div>
           <h2>Danh mục học phần</h2>
-          <p>Bảng "Courses".</p>
+          {activeSemesterId !== null && <p>{activeSemesterLabel}</p>}
         </div>
       </header>
 
+      {activeSemesterId !== null && currentSemesterUnits === null && (
+        <p role="status">Đang tải phân công bộ môn theo học kỳ…</p>
+      )}
+      {currentSemesterUnits?.byCourseId === null && (
+        <p role="alert">Không tải được phân công của học kỳ. Bảng đang hiển thị danh mục mặc định.</p>
+      )}
+
       <DataTable
+        key={activeSemesterId ?? 'catalog'}
         columns={columns}
         data={filtered}
         searchValue={search}
@@ -267,6 +307,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
         searchPlaceholder="Tìm mã hoặc tên học phần..."
         exportConfig={{
           title: 'DANH SÁCH HỌC PHẦN',
+          subtitle: currentSemesterUnits?.byCourseId ? activeSemesterLabel : undefined,
           fileName: 'danh-sach-hoc-phan',
           breadcrumb: ['Học phần'],
         }}
@@ -349,7 +390,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
 
           <div className="catalog-form-grid catalog-form-grid--2">
             <div className="form-group">
-              <label htmlFor="course-faculty">Khoa/viện</label>
+              <label htmlFor="course-faculty">Khoa/viện mặc định</label>
               <SearchableSelect
                 id="course-faculty"
                 value={form.facultyId}
@@ -362,7 +403,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
               />
             </div>
             <div className="form-group">
-              <label htmlFor="course-department">Bộ môn</label>
+              <label htmlFor="course-department">Bộ môn mặc định</label>
               <SearchableSelect
                 id="course-department"
                 value={form.departmentId}

@@ -23,6 +23,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<AcademicYear> AcademicYears => Set<AcademicYear>();
     public DbSet<Semester> Semesters => Set<Semester>();
     public DbSet<CourseSection> CourseSections => Set<CourseSection>();
+    public DbSet<CourseSemesterDepartment> CourseSemesterDepartments => Set<CourseSemesterDepartment>();
     public DbSet<AnswerScale> AnswerScales => Set<AnswerScale>();
     public DbSet<AnswerScaleOption> AnswerScaleOptions => Set<AnswerScaleOption>();
     public DbSet<SurveyTemplate> SurveyTemplates => Set<SurveyTemplate>();
@@ -510,6 +511,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .WithMany()
                 .HasForeignKey(x => x.AcademicYearId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CourseSemesterDepartment>(entity =>
+        {
+            entity.ToTable("CourseSemesterDepartments");
+            entity.HasKey(x => new { x.CourseId, x.SemesterId });
+            entity.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Semester>().WithMany().HasForeignKey(x => x.SemesterId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Faculty>().WithMany().HasForeignKey(x => x.FacultyId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<CourseSection>(entity =>

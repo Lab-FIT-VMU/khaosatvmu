@@ -13,6 +13,7 @@ Khác bản file ở ba chỗ, đều không đổi phép tính:
 import math
 import re
 import unicodedata
+from collections import defaultdict
 
 import numpy as np
 
@@ -162,8 +163,19 @@ def result_rows(theo_ky, lk, semester_by_ky, section_ids_by_ky):
     for ky, kq in theo_ky.items():
         semester_id = semester_by_ky[ky]
         term_rows.append({'SemesterId': semester_id, 'DataJson': clean({'ky': ky, 'tong': kq['tong']})})
+        departments_by_course = defaultdict(set)
+        faculties_by_course = defaultdict(set)
+        for section in kq['lop']:
+            departments_by_course[section['goc']].add(_int_or_none(section.get('bm')))
+            faculties_by_course[section['goc']].add(_int_or_none(section.get('khoa')))
         for hp in kq['hp']:
             data = dict(hp)
+            departments = departments_by_course[hp['ma']]
+            faculties = faculties_by_course[hp['ma']]
+            department_id = next(iter(departments)) if len(departments) == 1 else None
+            faculty_id = next(iter(faculties)) if len(faculties) == 1 else None
+            data['bm'] = str(department_id) if department_id is not None else ''
+            data['khoa'] = str(faculty_id) if faculty_id is not None else ''
             if 'gp' in data:
                 data['gp'] = {
                     code: {**group, 'ds': [_lecturer_fields(x) for x in group.get('ds', [])]}
@@ -171,7 +183,7 @@ def result_rows(theo_ky, lk, semester_by_ky, section_ids_by_ky):
                 }
             course_rows.append({
                 'SemesterId': semester_id, 'BaseCourseCode': hp['ma'],
-                'DepartmentId': _int_or_none(hp.get('bm')), 'FacultyId': _int_or_none(hp.get('khoa')),
+                'DepartmentId': department_id, 'FacultyId': faculty_id,
                 'Flags': list(hp.get('co') or []), 'StableStates': list(hp.get('od') or []),
                 'DataJson': clean(data),
             })

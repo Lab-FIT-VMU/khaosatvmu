@@ -25,7 +25,8 @@ GRANT USAGE ON SCHEMA public TO grade_worker;
 -- Đầu vào
 GRANT SELECT ON "GradeAnalysisInputs" TO grade_worker;
 GRANT SELECT ON "Semesters", "AcademicYears", "CourseSections", "Courses", "Departments" TO grade_worker;
-GRANT SELECT ("LecturerId", "FullName") ON "Lecturers" TO grade_worker;
+GRANT SELECT ("CourseId", "SemesterId", "DepartmentId", "FacultyId") ON "CourseSemesterDepartments" TO grade_worker;
+GRANT SELECT ("LecturerId", "FullName", "DepartmentId", "FacultyId", "IsDeleted") ON "Lecturers" TO grade_worker;
 
 -- Lượt tính và kết quả
 GRANT SELECT, UPDATE, DELETE ON "GradeAnalysisRuns" TO grade_worker;

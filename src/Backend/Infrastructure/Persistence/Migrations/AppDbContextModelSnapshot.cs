@@ -455,6 +455,31 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("Courses", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.CourseSemesterDepartment", b =>
+                {
+                    b.Property<int>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FacultyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("CourseId", "SemesterId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("FacultyId");
+
+                    b.HasIndex("SemesterId");
+
+                    b.ToTable("CourseSemesterDepartments", (string)null);
+                });
+
             modelBuilder.Entity("Domain.CourseSection", b =>
                 {
                     b.Property<int>("CourseSectionId")
@@ -557,6 +582,9 @@ namespace Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("TargetCount")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("TargetCountLockTime")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("TotalResponseCount")
                         .ValueGeneratedOnAdd()
@@ -2604,6 +2632,32 @@ namespace Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("PrerequisiteCourseId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Domain.CourseSemesterDepartment", b =>
+                {
+                    b.HasOne("Domain.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Faculty", null)
+                        .WithMany()
+                        .HasForeignKey("FacultyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.CourseSection", b =>

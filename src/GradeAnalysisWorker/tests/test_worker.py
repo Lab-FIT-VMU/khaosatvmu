@@ -210,5 +210,18 @@ class EndToEndTests(unittest.TestCase):
         json.dumps(pipeline.clean(terms), allow_nan=False)
 
 
+class OwnershipResultTests(unittest.TestCase):
+    def test_shared_course_result_does_not_claim_one_department(self):
+        result = {'tong': {}, 'hp': [{'ma': '12117', 'bm': '122', 'khoa': '5'}], 'lop': [
+            {'ma': '12117', 'goc': '12117', 'nhom': 'N06', 'bm': '122', 'khoa': '5'},
+            {'ma': '12117E', 'goc': '12117', 'nhom': 'N94', 'bm': '123', 'khoa': '5'},
+        ]}
+        _, courses, sections, _, _ = pipeline.result_rows(
+            {'term': result}, {}, {'term': 1}, {'term': {('12117', 'N06'): 1, ('12117E', 'N94'): 2}})
+        self.assertIsNone(courses[0]['DepartmentId'])
+        self.assertEqual(courses[0]['FacultyId'], 5)
+        self.assertEqual([row['DepartmentId'] for row in sections], [122, 123])
+
+
 if __name__ == '__main__':
     unittest.main()

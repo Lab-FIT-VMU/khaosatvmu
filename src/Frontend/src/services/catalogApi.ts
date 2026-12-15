@@ -45,12 +45,25 @@ export interface CourseSectionImportResponse extends CatalogImportResponse {
   createdLecturerCount: number;
   /** Số lớp đã có sẵn và được cập nhật lại mã giảng viên. */
   updatedSectionCount: number;
+  assignmentOnlyRowNumbers?: number[];
   unidentifiedLecturers: UnidentifiedLecturer[];
+  departmentAssignments?: {
+    courseCode: string;
+    departmentId: number;
+    departmentName: string;
+    catalogDepartmentId: number | null;
+  }[];
 }
 
 export interface CourseSectionImportPreviewResponse {
   result: CourseSectionImportResponse;
   previewToken: string;
+}
+
+export interface CourseSemesterUnit {
+  courseId: number;
+  departmentName: string | null;
+  facultyName: string | null;
 }
 
 /** Một lớp chưa gắn được giảng viên, dựng lại từ dữ liệu chứ không từ tệp import. */
@@ -214,6 +227,8 @@ export const catalogApi = {
     csrfRequest<CatalogImportResponse>('/api/catalog/lecturers/import', 'POST', { rows }),
 
   courses: () => apiRequest<Course[]>('/api/catalog/courses'),
+  courseSemesterUnits: (semesterId: number, signal?: AbortSignal) =>
+    apiRequest<CourseSemesterUnit[]>(`/api/catalog/courses/semester-units?semesterId=${semesterId}`, { signal }),
   createCourse: (course: SaveCoursePayload) =>
     csrfRequest<Course>('/api/catalog/courses', 'POST', course),
   updateCourse: (courseId: number, course: SaveCoursePayload) =>
@@ -323,6 +338,7 @@ export const catalogErrorMessages: Record<string, string> = {
   CATALOG_COURSE_SECTION_NAME_REQUIRED: 'Thiếu tên lớp.',
   CATALOG_COURSE_SECTION_EXISTS: 'Học phần này trong học kỳ đã có lớp trùng tên.',
   CATALOG_COURSE_SECTION_SEMESTER_LOCKED: 'Lớp đã gắn với đợt khảo sát nên không thể chuyển sang học kỳ khác.',
+  CATALOG_COURSE_SECTION_COURSE_LOCKED: 'Lớp đã gắn với đợt khảo sát nên không thể đổi học phần.',
   CATALOG_COURSE_SECTION_SIZE_INVALID: 'Sĩ số không hợp lệ.',
   CATALOG_COURSE_SECTION_DUPLICATE_IN_FILE: 'Lớp bị lặp trong tệp.',
   CATALOG_SECTION_LECTURER_REQUIRED: 'Thiếu giảng viên (cần email hoặc họ tên).',

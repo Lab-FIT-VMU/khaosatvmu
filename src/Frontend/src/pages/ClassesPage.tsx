@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   ChevronDown,
@@ -34,7 +34,7 @@ import type {
 import { useSemester } from '../context/semesterContext';
 import { useAuth } from '../auth/authContext';
 import { canCreateOrDeleteCatalog, isUnitManagerRole, isUnrestrictedRole } from '../auth/roles';
-import { foldVietnamese } from '../utils/vietnamese';
+import { createVietnameseSearch } from '../utils/vietnamese';
 
 interface ClassesPageProps {
   courses: Course[];
@@ -116,11 +116,8 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   const [resolveError, setResolveError] = useState('');
   const [savingResolve, setSavingResolve] = useState(false);
 
-  // Khi học kỳ làm việc toàn cục (Header) thay đổi, đồng bộ sang trang lớp học phần
   useEffect(() => {
-    if (activeSemesterId !== null) {
-      setSelectedSemesterId(activeSemesterId);
-    }
+    if (activeSemesterId !== null) setSelectedSemesterId(activeSemesterId);
   }, [activeSemesterId]);
 
   // Tự động mở nhánh và chọn năm học tương ứng với học kỳ đang xem
@@ -154,18 +151,25 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   // để hai nơi không ra hai con số khác nhau.
   const departmentOfSection = (section: CourseSection): Department | undefined => {
     const departmentId =
-      courseOf(section.courseId)?.departmentId ??
-      (section.lecturerId === null ? null : lecturerOf(section.lecturerId)?.departmentId ?? null);
+      section.departmentId !== undefined
+        ? section.departmentId
+        : courseOf(section.courseId)?.departmentId ??
+          (section.lecturerId === null ? null : lecturerOf(section.lecturerId)?.departmentId ?? null);
     return departmentId === null
       ? undefined
-      : departments.find((department) => department.departmentId === departmentId);
+      : departments.find((department) => department.departmentId === departmentId)
+        ?? (section.departmentName
+          ? { departmentId, departmentName: section.departmentName, facultyId: section.facultyId ?? null }
+          : undefined);
   };
 
   const facultyOfSection = (section: CourseSection): Faculty | undefined => {
     const facultyId =
-      courseOf(section.courseId)?.facultyId ??
-      departmentOfSection(section)?.facultyId ??
-      (section.lecturerId === null ? null : lecturerOf(section.lecturerId)?.facultyId ?? null);
+      section.facultyId !== undefined
+        ? section.facultyId
+        : courseOf(section.courseId)?.facultyId ??
+          departmentOfSection(section)?.facultyId ??
+          (section.lecturerId === null ? null : lecturerOf(section.lecturerId)?.facultyId ?? null);
     return facultyId === null
       ? undefined
       : faculties.find((faculty) => faculty.facultyId === facultyId);
@@ -174,6 +178,9 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   // Import lấy bộ môn từ tệp nên chỉ quản trị mới được dùng; ẩn nút cho gọn.
   const { activeProfile } = useAuth();
   const canManageAll = isUnrestrictedRole(activeProfile?.roleCode);
+  const coursesNeedingFacultyReview = useMemo(() => [...new Set(sections
+    .filter(section => section.needsFacultyReview)
+    .map(section => section.courseId))], [sections]);
   // Thêm, sửa và xoá lớp là việc của quản trị.
   const canManageCatalog = canCreateOrDeleteCatalog(activeProfile?.roleCode);
   // Trưởng đơn vị chỉ được bổ sung email cho lớp chưa xác định trong phạm vi mình:
@@ -236,11 +243,18 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
 
   // ----- Nạp dữ liệu --------------------------------------------------------
 
+  const currentSemester = useRef(selectedSemesterId);
   useEffect(() => {
+    currentSemester.current = selectedSemesterId;
     let cancelled = false;
 
     setSections([]);
     setSelectedSectionIds(new Set());
+    setIsSectionModalOpen(false);
+    setIsImportOpen(false);
+    setSectionToDelete(null);
+    setBulkDeleteSections(null);
+    setResolvingSection(null);
     const load = async () => {
       if (selectedSemesterId === null) {
         setSections([]);
@@ -265,7 +279,8 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
 
   const reloadSections = async () => {
     if (selectedSemesterId === null) return;
-    setSections(await catalogApi.courseSections(selectedSemesterId));
+    const next = await catalogApi.courseSections(selectedSemesterId);
+    if (currentSemester.current === selectedSemesterId) setSections(next);
   };
 
   // ----- Năm học ------------------------------------------------------------
@@ -414,13 +429,14 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   // chính dòng đó, nên mặc định này khớp với đường import lại.
 
   const openResolveSection = (section: CourseSection) => {
-    const course = courseOf(section.courseId);
+    const departmentId = departmentOfSection(section)?.departmentId;
+    const facultyId = facultyOfSection(section)?.facultyId;
     setResolvingSection(section);
     setResolveForm({
       fullName: section.unidentifiedLecturerName ?? '',
       email: '',
-      departmentId: course?.departmentId == null ? '' : String(course.departmentId),
-      facultyId: course?.facultyId == null ? '' : String(course.facultyId),
+      departmentId: departmentId == null ? '' : String(departmentId),
+      facultyId: facultyId == null ? '' : String(facultyId),
     });
     setResolveError('');
   };
@@ -489,17 +505,12 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
 
   // ----- Bảng lớp học phần --------------------------------------------------
 
-  const normalized = foldVietnamese(search);
+  const matchesSearch = createVietnameseSearch(search);
   const filteredSections = sections
     .filter((section) => !showOnlyUnidentified || section.lecturerId === null)
     .filter((section) => {
-      if (!normalized) return true;
       const course = courseOf(section.courseId);
-      return (
-        foldVietnamese(section.sectionName).includes(normalized) ||
-        (course?.courseName ?? '').toLowerCase().includes(normalized) ||
-        (course?.courseCode ?? '').toLowerCase().includes(normalized)
-      );
+      return matchesSearch(section.sectionName, course?.courseName, course?.courseCode);
     })
     // Lớp chưa xác định giảng viên nằm đầu danh sách để dễ nhặt ra mà bổ sung
     // email. Sort ổn định nên các lớp còn lại giữ nguyên thứ tự cũ.
@@ -784,6 +795,18 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
             </span>
           </header>
 
+          {selectedSemester && canManageAll && coursesNeedingFacultyReview.length > 0 && (
+            <details className="unidentified-banner">
+              <summary>{coursesNeedingFacultyReview.length} học phần chưa có mã khoa được lưu cho kỳ này</summary>
+              <ul>
+                {coursesNeedingFacultyReview.map(courseId => {
+                  const course = courseOf(courseId);
+                  return <li key={courseId}>{course ? `${course.courseCode} – ${course.courseName}` : courseId}</li>;
+                })}
+              </ul>
+            </details>
+          )}
+
           {selectedSemester && unidentified !== null && unidentified.sectionCount > 0 && (
             <div className="unidentified-banner" role="status">
               <TriangleAlert aria-hidden="true" size={18} />
@@ -939,6 +962,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               id="section-course"
               value={sectionForm.courseId}
               onChange={(value) => setSectionForm((prev) => ({ ...prev, courseId: value }))}
+              disabled={editingSection?.surveyLinked}
               required
               placeholder="Chọn học phần"
               options={courses.map((course) => ({
@@ -946,6 +970,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                 label: `[${course.courseCode}] ${course.courseName}`,
               }))}
             />
+            {editingSection?.surveyLinked && <small>Lớp đã gắn với đợt khảo sát.</small>}
           </div>
 
           <div className="form-group">

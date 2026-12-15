@@ -1,4 +1,4 @@
-﻿namespace Application.Catalog;
+namespace Application.Catalog;
 
 public sealed record FacultyDto(int FacultyId, string FacultyName);
 
@@ -36,7 +36,12 @@ public sealed record CourseSectionDto(
     /// dạy hộ hiện ra dấu gạch — dù chính lớp đó vẫn nằm trong phạm vi người xem.
     /// </summary>
     string? LecturerName = null,
-    string? LecturerEmail = null);
+    string? LecturerEmail = null,
+    int? DepartmentId = null,
+    int? FacultyId = null,
+    bool NeedsFacultyReview = false,
+    string? DepartmentName = null,
+    bool SurveyLinked = false);
 
 /// <summary>
 /// Chỉ nhận ngày bắt đầu; ngày kết thúc luôn là ngày liền trước mốc đó của năm sau
@@ -152,7 +157,16 @@ public sealed record CourseSectionImportDto(
     int CreatedLecturerCount,
     /// <summary>Số lớp đã có sẵn và được cập nhật lại mã giảng viên.</summary>
     int UpdatedSectionCount,
-    IReadOnlyList<UnidentifiedLecturerDto> UnidentifiedLecturers);
+    IReadOnlyList<UnidentifiedLecturerDto> UnidentifiedLecturers,
+    IReadOnlyList<CourseSectionDepartmentAssignmentDto>? DepartmentAssignments = null,
+    IReadOnlyList<int>? AssignmentOnlyRowNumbers = null,
+    bool GradeAnalysisQueued = false);
+
+public sealed record CourseSectionDepartmentAssignmentDto(
+    string CourseCode, int DepartmentId, string DepartmentName, int? CatalogDepartmentId, int? FacultyId);
+
+public sealed record CourseSemesterUnitDto(
+    int CourseId, string? DepartmentName, string? FacultyName);
 
 /// <summary>Read-only validation result, bound to the rows and proposed changes.</summary>
 public sealed record CourseSectionImportPreviewDto(CourseSectionImportDto Result, string PreviewToken);
@@ -458,6 +472,8 @@ public interface ICatalogService
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CourseDto>> GetCoursesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CourseSemesterUnitDto>> GetCourseSemesterUnitsAsync(
+        int semesterId, CancellationToken cancellationToken = default);
 
     Task<CatalogOperationResult<CourseDto>> CreateCourseAsync(
         SaveCourseCommand command,
@@ -543,9 +559,11 @@ public static class CatalogErrorCodes
     public const string CourseSectionNameRequired = "CATALOG_COURSE_SECTION_NAME_REQUIRED";
     public const string CourseSectionExists = "CATALOG_COURSE_SECTION_EXISTS";
     public const string CourseSectionSemesterLocked = "CATALOG_COURSE_SECTION_SEMESTER_LOCKED";
+    public const string CourseSectionCourseLocked = "CATALOG_COURSE_SECTION_COURSE_LOCKED";
     public const string CourseSectionSizeInvalid = "CATALOG_COURSE_SECTION_SIZE_INVALID";
     public const string CourseSectionDuplicateInFile = "CATALOG_COURSE_SECTION_DUPLICATE_IN_FILE";
     public const string CourseSectionDepartmentMismatch = "CATALOG_COURSE_SECTION_DEPARTMENT_MISMATCH";
+    public const string CourseSectionDepartmentConflictInFile = "CATALOG_COURSE_SECTION_DEPARTMENT_CONFLICT_IN_FILE";
     public const string CourseSectionFacultyMismatch = "CATALOG_COURSE_SECTION_FACULTY_MISMATCH";
     public const string CourseSectionPreviewChanged = "CATALOG_COURSE_SECTION_PREVIEW_CHANGED";
     public const string SectionLecturerRequired = "CATALOG_SECTION_LECTURER_REQUIRED";

@@ -64,11 +64,53 @@ public sealed class CourseSectionImportPreviewTests
         Row(3, "11190", "N02", "rejected@example.com"),
         Row(4, "11191", "N01", null) with { DepartmentCode = "999" },
         Row(5, "11101", "N99", "restore@example.com"),
-        Row(6, "11101", "N01", "existing@example.com"),
+        Row(6, "11101", "N01", "existing@example.com") with { DepartmentCode = null },
         Row(7, "11101", "N02", "new@example.com"),
         Row(8, "11192", "N01", null) with { FacultyName = "2" },
         Row(9, "11193", "N01", "bad-email"),
     ];
+
+    [Fact]
+    public async Task FirstImportSavesTheFilesDepartmentForThatSemesterOnly()
+    {
+        var (db, service, guard) = await SetupAsync();
+        await using var lifetime = db;
+        guard.RejectWrites = false;
+        db.Departments.Add(new Department { DepartmentId = 122, DepartmentName = "Department B", FacultyId = 2 });
+        db.Semesters.Add(new Semester { SemesterId = 2, SemesterName = "Semester 2", AcademicYearId = 1 });
+        await db.SaveChangesAsync();
+
+        var firstSemesterRows = new[]
+        {
+            Row(1, "11101", "N03", null) with { DepartmentCode = "122" },
+            Row(2, "11101", "N04", null) with { DepartmentCode = null },
+        };
+        guard.RejectWrites = true;
+        var conflict = await service.PreviewCourseSectionsAsync(1,
+            [firstSemesterRows[0], firstSemesterRows[1] with { DepartmentCode = "111" }]);
+        conflict.Value!.Result.Items.Should().OnlyContain(item =>
+            item.ErrorCode == CatalogErrorCodes.CourseSectionDepartmentConflictInFile);
+
+        var preview = (await service.PreviewCourseSectionsAsync(1, firstSemesterRows)).Value!;
+        preview.Result.CreatedCount.Should().Be(2);
+        preview.Result.DepartmentAssignments.Should().ContainSingle().Which.DepartmentId.Should().Be(122);
+        (await db.CourseSemesterDepartments.CountAsync()).Should().Be(0);
+
+        guard.RejectWrites = false;
+        var commit = await service.CommitCourseSectionsAsync(1, firstSemesterRows, preview.PreviewToken);
+        commit.Succeeded.Should().BeTrue(commit.ErrorCode);
+        (await db.CourseSemesterDepartments.SingleAsync()).DepartmentId.Should().Be(122);
+        var mismatch = await service.PreviewCourseSectionsAsync(1, [Row(1, "11101", "N05", null)]);
+        mismatch.Value!.Result.Items.Single().ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionDepartmentMismatch);
+
+        var secondSemesterRows = new[] { Row(1, "11101", "N03", null) };
+        var secondPreview = (await service.PreviewCourseSectionsAsync(2, secondSemesterRows)).Value!;
+        (await service.CommitCourseSectionsAsync(2, secondSemesterRows, secondPreview.PreviewToken))
+            .Succeeded.Should().BeTrue();
+        (await db.CourseSemesterDepartments.OrderBy(x => x.SemesterId).Select(x => x.DepartmentId).ToListAsync())
+            .Should().Equal(122, 111);
+        (await db.Courses.SingleAsync()).DepartmentId.Should().Be(111);
+    }
 
     [Theory]
     [InlineData(null)]
@@ -107,13 +149,48 @@ public sealed class CourseSectionImportPreviewTests
     }
 
     [Fact]
+    public async Task ReimportCanSaveOwnershipForExistingSectionsWithoutReplacingThem()
+    {
+        var (db, service, guard) = await SetupAsync();
+        await using var lifetime = db;
+        guard.RejectWrites = false;
+        db.Departments.Add(new Department { DepartmentId = 122, DepartmentName = "Department B", FacultyId = 2 });
+        await db.SaveChangesAsync();
+
+        var rows = new[]
+        {
+            Row(1, "11101", "N01", "ignored@example.com") with { DepartmentCode = "122" },
+            Row(2, "11101", "N02", null) with { DepartmentCode = "122" },
+        };
+        guard.RejectWrites = true;
+        var preview = (await service.PreviewCourseSectionsAsync(1, rows)).Value!;
+        preview.Result.AssignmentOnlyRowNumbers.Should().Equal(1, 2);
+        preview.Result.CreatedCount.Should().Be(2);
+        preview.Result.UpdatedSectionCount.Should().Be(0);
+        preview.Result.UnidentifiedLecturers.Should().BeEmpty();
+        (await db.CourseSemesterDepartments.CountAsync()).Should().Be(0);
+
+        guard.RejectWrites = false;
+        var commit = await service.CommitCourseSectionsAsync(1, rows, preview.PreviewToken);
+        commit.Value.Should().BeEquivalentTo(preview.Result);
+        var assignment = await db.CourseSemesterDepartments.SingleAsync();
+        assignment.DepartmentId.Should().Be(122);
+        assignment.FacultyId.Should().Be(2);
+        (await db.CourseSections.Where(x => x.CourseId == 1).CountAsync()).Should().Be(2);
+        (await db.CourseSections.SingleAsync(x => x.SectionName == "N01")).LecturerId.Should().Be(1);
+        (await db.CourseSections.SingleAsync(x => x.SectionName == "N02")).UnidentifiedLecturerName.Should().Be("Unassigned lecturer");
+        (await db.Lecturers.AnyAsync(x => x.Email == "ignored@example.com")).Should().BeFalse();
+        (await service.PreviewCourseSectionsAsync(1, rows)).Value!.Result.CreatedCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task InvalidEmailDoesNotReplaceAnExistingLecturerOrBypassRequiredCatalogValidation()
     {
         var (db, service, guard) = await SetupAsync();
         await using var lifetime = db;
         var rows = new[]
         {
-            Row(1, "11101", "N01", "bad-email"),
+            Row(1, "11101", "N01", "bad-email") with { DepartmentCode = null },
             Row(2, "11194", "N01", "bad-email") with { DepartmentCode = "999" },
         };
         var preview = await service.PreviewCourseSectionsAsync(1, rows);
@@ -256,10 +333,10 @@ public sealed class CourseSectionImportPreviewTests
 
         var preview = (await service.PreviewCourseSectionsAsync(1, rows)).Value!;
         preview.Result.Items.Where(item => item.Succeeded).Select(item => item.RowNumber)
-            .Should().Equal(1, 2, 3, 5);
+            .Should().Equal(1, 2, 3, 5, 6);
         preview.Result.Items.Single(item => item.RowNumber == 4).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionFacultyMismatch);
-        preview.Result.Items.Single(item => item.RowNumber == 6).ErrorCode.Should().Be(CatalogErrorCodes.CourseSectionFacultyMismatch);
         preview.Result.Items.Single(item => item.RowNumber == 7).ErrorCode.Should().Be(CatalogErrorCodes.FacultyNotFound);
+        preview.Result.DepartmentAssignments!.Single(item => item.CourseCode == "11199").FacultyId.Should().Be(1);
         preview.Result.UnidentifiedLecturers.Single(item => item.RowNumber == 1).FacultyName.Should().Be("Faculty A");
 
         guard.RejectWrites = false;
