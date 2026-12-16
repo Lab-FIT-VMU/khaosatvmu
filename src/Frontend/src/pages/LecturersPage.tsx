@@ -529,7 +529,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
       </Modal>
 
       <Modal
-        isOpen={isPositionsOpen}
+        isOpen={isPositionsOpen && deletingPositionId === null}
         onClose={() => {
           if (positionSaving) return;
           setIsPositionsOpen(false);
@@ -551,48 +551,28 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
                 <div className="answer-scale-row-body">
                   <strong>{position.positionName}</strong>
                 </div>
-                {deletingPositionId === position.positionId ? (
-                  <div className="answer-scale-confirm">
-                    <span>Xóa chức vụ này?</span>
+                <div className="catalog-actions">
+                  <button
+                    type="button"
+                    className="catalog-icon-button"
+                    onClick={() => openPositionEdit(position)}
+                    aria-label={`Sửa chức vụ ${position.positionName}`}
+                    title="Sửa"
+                  >
+                    <Pencil aria-hidden="true" size={15} />
+                  </button>
+                  {canManageCatalog && (
                     <button
                       type="button"
-                      className="btn catalog-danger-button btn-sm"
-                      onClick={() => void handleDeletePosition(position.positionId)}
+                      className="catalog-icon-button catalog-icon-button--danger"
+                      onClick={() => setDeletingPositionId(position.positionId)}
+                      aria-label={`Xóa chức vụ ${position.positionName}`}
+                      title="Xóa"
                     >
-                      Xóa
+                      <Trash2 aria-hidden="true" size={15} />
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setDeletingPositionId(null)}
-                    >
-                      Hủy
-                    </button>
-                  </div>
-                ) : (
-                  <div className="catalog-actions">
-                    <button
-                      type="button"
-                      className="catalog-icon-button"
-                      onClick={() => openPositionEdit(position)}
-                      aria-label={`Sửa chức vụ ${position.positionName}`}
-                      title="Sửa"
-                    >
-                      <Pencil aria-hidden="true" size={15} />
-                    </button>
-                    {canManageCatalog && (
-                      <button
-                        type="button"
-                        className="catalog-icon-button catalog-icon-button--danger"
-                        onClick={() => setDeletingPositionId(position.positionId)}
-                        aria-label={`Xóa chức vụ ${position.positionName}`}
-                        title="Xóa"
-                      >
-                        <Trash2 aria-hidden="true" size={15} />
-                      </button>
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             ))}
           </section>
@@ -647,10 +627,28 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
       />
 
       <ConfirmDialog
+        isOpen={isPositionsOpen && deletingPositionId !== null}
+        onClose={() => setDeletingPositionId(null)}
+        onConfirm={() => {
+          if (deletingPositionId !== null) void handleDeletePosition(deletingPositionId);
+        }}
+        title="Bạn có chắc chắn muốn xóa chức vụ không?"
+        recordName={positions.find(position => position.positionId === deletingPositionId)?.positionName ?? ''}
+        beforeConfirm={{
+          title: 'Gỡ chức vụ khỏi danh sách sử dụng',
+          message: 'Hệ thống sẽ chặn xóa chức vụ đang được gán cho giảng viên.',
+        }}
+      />
+
+      <ConfirmDialog
         isOpen={toDelete !== null}
         onClose={() => setToDelete(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa giảng viên?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Xóa giảng viên sẽ khóa tài khoản",
+          message: "Nếu giảng viên có tài khoản, tài khoản sẽ bị khóa và các phiên đăng nhập sẽ bị thu hồi. Hệ thống sẽ chặn xóa khi giảng viên còn lớp.",
+        }}
         recordName={toDelete?.fullName ?? ''}
         confirmText="Xóa"
       />

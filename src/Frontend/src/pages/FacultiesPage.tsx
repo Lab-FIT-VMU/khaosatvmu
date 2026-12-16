@@ -245,7 +245,11 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
         isOpen={toDelete !== null}
         onClose={() => setToDelete(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa khoa / viện?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Khoa / viện có thể có ngành đào tạo",
+          message: "Các ngành thuộc khoa / viện sẽ bị xóa cùng nếu thao tác được phép. Hệ thống sẽ chặn xóa khi khoa / viện vẫn có dữ liệu đang sử dụng.",
+        }}
         recordName={toDelete?.facultyName ?? ''}
         confirmText="Xóa"
       />

@@ -565,7 +565,11 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
       <Modal
         isOpen={deletingRole !== null}
         onClose={() => !deletingBusy && setDeletingRole(null)}
-        title="Xóa vai trò"
+        title="Bạn có chắc chắn muốn xóa vai trò không?"
+        beforeConfirm={deletingRole && deletingRole.activeProfileCount > 0 ? {
+          title: 'Xóa vai trò sẽ vô hiệu hóa hồ sơ đang dùng',
+          message: `Vai trò ${deletingRole.name} đang được dùng bởi ${deletingRole.activeProfileCount} hồ sơ. Các hồ sơ này sẽ bị vô hiệu hóa và đăng xuất.`,
+        } : undefined}
       >
         <div className="catalog-confirm">
           <ShieldAlert aria-hidden="true" size={20} />

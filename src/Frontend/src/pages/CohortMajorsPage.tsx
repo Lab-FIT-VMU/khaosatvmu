@@ -525,7 +525,11 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
         isOpen={toDelete !== null}
         onClose={() => setToDelete(null)}
         onConfirm={() => void handleDelete()}
-        title="Xoá khoá ngành đào tạo?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Kiểm tra dữ liệu tốt nghiệp",
+          message: "Hệ thống sẽ chặn xóa khóa ngành đã có dữ liệu tốt nghiệp.",
+        }}
         recordName={toDelete?.cohortMajorCode ?? ''}
         confirmText="Xoá"
       />
@@ -534,7 +538,11 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
         isOpen={cohortToDelete !== null}
         onClose={() => setCohortToDelete(null)}
         onConfirm={() => void handleDeleteCohort()}
-        title="Xoá khoá học?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Kiểm tra các khóa ngành",
+          message: "Hệ thống sẽ chặn xóa khóa học còn khóa ngành đào tạo.",
+        }}
         recordName={cohortToDelete?.cohortName ?? ''}
         confirmText="Xoá"
       />

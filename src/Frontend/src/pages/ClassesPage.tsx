@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarDays,
   ChevronDown,
@@ -95,6 +95,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   const [isSectionModalOpen, setIsSectionModalOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<CourseSection | null>(null);
   const [sectionToDelete, setSectionToDelete] = useState<CourseSection | null>(null);
+  const [surveyDeleteConfirmed, setSurveyDeleteConfirmed] = useState(false);
   const [selectedSectionIds, setSelectedSectionIds] = useState<Set<string>>(new Set());
   const [bulkDeleteSections, setBulkDeleteSections] = useState<CourseSection[] | null>(null);
   const [bulkDeleteContext, setBulkDeleteContext] = useState('');
@@ -178,9 +179,6 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   // Import lấy bộ môn từ tệp nên chỉ quản trị mới được dùng; ẩn nút cho gọn.
   const { activeProfile } = useAuth();
   const canManageAll = isUnrestrictedRole(activeProfile?.roleCode);
-  const coursesNeedingFacultyReview = useMemo(() => [...new Set(sections
-    .filter(section => section.needsFacultyReview)
-    .map(section => section.courseId))], [sections]);
   // Thêm, sửa và xoá lớp là việc của quản trị.
   const canManageCatalog = canCreateOrDeleteCatalog(activeProfile?.roleCode);
   // Trưởng đơn vị chỉ được bổ sung email cho lớp chưa xác định trong phạm vi mình:
@@ -254,6 +252,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
     setIsImportOpen(false);
     setSectionToDelete(null);
     setBulkDeleteSections(null);
+    setSurveyDeleteConfirmed(false);
     setResolvingSection(null);
     const load = async () => {
       if (selectedSemesterId === null) {
@@ -385,6 +384,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   const openBulkDelete = () => {
     const selected = sections.filter(section => selectedSectionIds.has(String(section.courseSectionId)));
     if (!canManageCatalog || selected.length === 0 || deletingSections) return;
+    setSurveyDeleteConfirmed(false);
     setBulkDeleteContext(`${selectedSemester?.semesterName ?? ''} · ${selectedYear?.academicYearName ?? ''}`);
     setBulkDeleteErrors(new Map());
     setBulkDeleteSections(selected);
@@ -676,7 +676,10 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
             <button
               type="button"
               className="catalog-icon-button catalog-icon-button--danger"
-              onClick={() => setSectionToDelete(item)}
+              onClick={() => {
+                setSurveyDeleteConfirmed(false);
+                setSectionToDelete(item);
+              }}
               aria-label={`Xóa lớp ${item.sectionName}`}
               title="Xóa"
             >
@@ -689,6 +692,9 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   }
 
   const semesterCount = selectedYear?.semesters.length ?? 0;
+  const linkedBulkDeleteCount = bulkDeleteSections?.filter(section => section.surveyLinked).length ?? 0;
+  const showSurveyDeleteWarning = !surveyDeleteConfirmed &&
+    (sectionToDelete?.surveyLinked === true || linkedBulkDeleteCount > 0);
 
   return (
     <div className="catalog-page term-page">
@@ -794,18 +800,6 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               )}
             </span>
           </header>
-
-          {selectedSemester && canManageAll && coursesNeedingFacultyReview.length > 0 && (
-            <details className="unidentified-banner">
-              <summary>{coursesNeedingFacultyReview.length} học phần chưa có mã khoa được lưu cho kỳ này</summary>
-              <ul>
-                {coursesNeedingFacultyReview.map(courseId => {
-                  const course = courseOf(courseId);
-                  return <li key={courseId}>{course ? `${course.courseCode} – ${course.courseName}` : courseId}</li>;
-                })}
-              </ul>
-            </details>
-          )}
 
           {selectedSemester && unidentified !== null && unidentified.sectionCount > 0 && (
             <div className="unidentified-banner" role="status">
@@ -1229,18 +1223,41 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
       />
 
       <ConfirmDialog
-        isOpen={sectionToDelete !== null}
+        isOpen={showSurveyDeleteWarning}
+        onClose={() => {
+          setSectionToDelete(null);
+          setBulkDeleteSections(null);
+        }}
+        onConfirm={() => setSurveyDeleteConfirmed(true)}
+        title="Xóa lớp đã có lịch khảo sát?"
+        recordName={sectionToDelete?.sectionName ?? ''}
+        message={
+          <>
+            {sectionToDelete
+              ? <>Lớp <strong>{sectionToDelete.sectionName}</strong> đã được đưa vào lịch khảo sát.</>
+              : <>Có <strong>{linkedBulkDeleteCount} lớp đã được đưa vào lịch khảo sát</strong> trong danh sách đã chọn.</>}
+            {' Bạn có muốn tiếp tục xóa không?'}
+          </>
+        }
+        confirmText="Tiếp tục"
+        confirmVariant="primary"
+      />
+
+      <ConfirmDialog
+        isOpen={sectionToDelete !== null && !showSurveyDeleteWarning}
         onClose={() => setSectionToDelete(null)}
         onConfirm={() => void handleSectionDelete()}
-        title="Xóa lớp học phần?"
+        title="Bạn có chắc chắn muốn xóa lớp học phần này không?"
         recordName={sectionToDelete?.sectionName ?? ''}
+        message={<>Bạn sắp xóa lớp <strong>{sectionToDelete?.sectionName}</strong> khỏi danh mục.</>}
+        warning={sectionToDelete?.surveyLinked && 'Đường dẫn khảo sát đang dùng của lớp sẽ ngừng hoạt động.'}
         confirmText="Xóa"
       />
 
       <Modal
-        isOpen={bulkDeleteSections !== null}
+        isOpen={bulkDeleteSections !== null && !showSurveyDeleteWarning}
         onClose={() => { if (!deletingSections) setBulkDeleteSections(null); }}
-        title="Xóa các lớp học phần đã chọn?"
+        title="Bạn có chắc chắn muốn xóa các lớp đã chọn không?"
         closeOnBackdropClick={false}
       >
         <div className="admin-import-dialog" aria-busy={deletingSections}>

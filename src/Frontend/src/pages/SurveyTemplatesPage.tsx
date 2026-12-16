@@ -924,7 +924,7 @@ export const SurveyTemplatesPage: React.FC = () => {
       </Modal>
 
       <Modal
-        isOpen={isScalesOpen}
+        isOpen={isScalesOpen && deletingScaleId === null}
         onClose={() => {
           if (scaleSaving) return;
           setIsScalesOpen(false);
@@ -955,46 +955,26 @@ export const SurveyTemplatesPage: React.FC = () => {
                       .join(' · ')}
                   </span>
                 </div>
-                {deletingScaleId === scale.answerScaleId ? (
-                  <div className="answer-scale-confirm">
-                    <span>Xóa thang này?</span>
-                    <button
-                      type="button"
-                      className="btn catalog-danger-button btn-sm"
-                      onClick={() => void handleDeleteScale(scale.answerScaleId)}
-                    >
-                      Xóa
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setDeletingScaleId(null)}
-                    >
-                      Hủy
-                    </button>
-                  </div>
-                ) : (
-                  <div className="catalog-actions">
-                    <button
-                      type="button"
-                      className="catalog-icon-button"
-                      onClick={() => openScaleEdit(scale)}
-                      aria-label={`Sửa thang ${scale.answerScaleName}`}
-                      title="Sửa"
-                    >
-                      <Pencil aria-hidden="true" size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="catalog-icon-button catalog-icon-button--danger"
-                      onClick={() => setDeletingScaleId(scale.answerScaleId)}
-                      aria-label={`Xóa thang ${scale.answerScaleName}`}
-                      title="Xóa"
-                    >
-                      <Trash2 aria-hidden="true" size={15} />
-                    </button>
-                  </div>
-                )}
+                <div className="catalog-actions">
+                  <button
+                    type="button"
+                    className="catalog-icon-button"
+                    onClick={() => openScaleEdit(scale)}
+                    aria-label={`Sửa thang ${scale.answerScaleName}`}
+                    title="Sửa"
+                  >
+                    <Pencil aria-hidden="true" size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="catalog-icon-button catalog-icon-button--danger"
+                    onClick={() => setDeletingScaleId(scale.answerScaleId)}
+                    aria-label={`Xóa thang ${scale.answerScaleName}`}
+                    title="Xóa"
+                  >
+                    <Trash2 aria-hidden="true" size={15} />
+                  </button>
+                </div>
               </div>
             ))}
           </section>
@@ -1221,12 +1201,29 @@ export const SurveyTemplatesPage: React.FC = () => {
       />
 
       <ConfirmDialog
+        isOpen={isScalesOpen && deletingScaleId !== null}
+        onClose={() => setDeletingScaleId(null)}
+        onConfirm={() => {
+          if (deletingScaleId !== null) void handleDeleteScale(deletingScaleId);
+        }}
+        title="Bạn có chắc chắn muốn xóa thang trả lời không?"
+        recordName={answerScales.find(scale => scale.answerScaleId === deletingScaleId)?.answerScaleName ?? ''}
+        beforeConfirm={{
+          title: 'Gỡ thang trả lời khỏi danh sách sử dụng',
+          message: 'Hệ thống sẽ chặn xóa thang trả lời đang được dùng trong một bộ câu hỏi.',
+        }}
+      />
+
+      <ConfirmDialog
         isOpen={deleting !== null}
         onClose={() => setDeleting(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa bộ câu hỏi khảo sát"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Gỡ bộ câu hỏi khỏi danh sách sử dụng",
+          message: "Bộ câu hỏi và nội dung trong bộ sẽ không còn dùng để tạo đợt mới. Hệ thống sẽ chặn xóa nếu bộ đang được dùng trong một đợt khảo sát.",
+        }}
         recordName={deleting?.templateName ?? ''}
-        warning={'Các câu hỏi trong bộ bị xóa theo (ON DELETE CASCADE).'}
       />
     </div>
   );

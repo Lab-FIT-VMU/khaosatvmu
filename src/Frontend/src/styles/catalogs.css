@@ -1844,15 +1844,6 @@
   font-size: 13px;
 }
 
-.answer-scale-confirm {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #8d2525;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .answer-scale-options {
   display: grid;
   gap: 6px;

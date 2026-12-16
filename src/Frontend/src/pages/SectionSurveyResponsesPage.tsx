@@ -410,7 +410,11 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
         isOpen={isClearOpen}
         onClose={() => setIsClearOpen(false)}
         onConfirm={() => void handleClearResponses()}
-        title="Huỷ toàn bộ phiếu của lớp"
+        title="Bạn có chắc chắn muốn huỷ toàn bộ phiếu của lớp không?"
+        beforeConfirm={{
+          title: "Huỷ phiếu sẽ thay đổi điểm và báo cáo",
+          message: "Điểm trung bình của lớp và điểm từng câu sẽ bị xóa. Số liệu tổng hợp sẽ thay đổi. Lớp có thể làm lại bằng đường dẫn và mã QR hiện tại.",
+        }}
         recordName={
           sectionSurvey
             ? `${sectionSurvey.courseCode} - ${sectionSurvey.courseName} · Lớp ${sectionSurvey.sectionName}`

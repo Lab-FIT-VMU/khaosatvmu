@@ -42,7 +42,8 @@ public sealed class CatalogSoftDeleteTests
         public Task<UserScope> ResolveAsync(CancellationToken cancellationToken = default) => Task.FromResult(scope);
     }
 
-    private static async Task RunAsync(Func<AppDbContext, EfCatalogService, Task> test)
+    private static async Task RunAsync(Func<AppDbContext, EfCatalogService, Task> test,
+        SchoolOverviewCacheVersion? overviewCache = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -58,7 +59,7 @@ public sealed class CatalogSoftDeleteTests
         try
         {
             await DatabaseSeeder.SeedAsync(db, false);
-            await test(db, new EfCatalogService(db, new FixedScope(UserScope.Unrestricted(RoleCodes.Admin))));
+            await test(db, new EfCatalogService(db, new FixedScope(UserScope.Unrestricted(RoleCodes.Admin)), overviewCache));
         }
         finally { await tx.RollbackAsync(); }
     }
@@ -759,6 +760,7 @@ public sealed class CatalogSoftDeleteTests
     [CatalogDatabaseFact]
     public async Task SectionRestore_RestoresOnlyLinksDeletedWithIt()
     {
+        using var overviewCache = new SchoolOverviewCacheVersion();
         await RunAsync(async (db, catalog) =>
         {
             var year = await NewYear(catalog);
@@ -770,13 +772,31 @@ public sealed class CatalogSoftDeleteTests
             var links = campaigns.Select(x => new CourseSectionSurvey { SemesterSurveyId = x.SemesterSurveyId,
                 CourseSectionId = section.Value!.CourseSectionId, LinkToken = Guid.NewGuid().ToString("N"), StartTime = x.StartTime, EndTime = x.EndTime, CreatedAt = DateTime.UtcNow }).ToList();
             links[0].IsDeleted = true; links[0].DeletedAt = DateTime.UtcNow.AddDays(-1);
-            db.AddRange(links); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
-            (await catalog.DeleteCourseSectionAsync(section.Value!.CourseSectionId)).Succeeded.Should().BeTrue();
+            var sectionId = section.Value!.CourseSectionId;
+            db.Add(links[0]);
+            await db.SaveChangesAsync();
+            (await catalog.GetCourseSectionsAsync(semesterId)).Should()
+                .ContainSingle(x => x.CourseSectionId == sectionId).Which.SurveyLinked.Should().BeTrue();
+
+            db.Add(links[1]);
+            await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
-            (await catalog.RestoreCourseSectionAsync(section.Value.CourseSectionId)).Succeeded.Should().BeTrue();
-            (await db.CourseSectionSurveys.Where(x => x.CourseSectionId == section.Value.CourseSectionId).Select(x => x.CourseSectionSurveyId).ToListAsync())
+            var reports = new EfReportService(db, overviewCache, new FixedScoringThresholdProvider(),
+                new PublishedSurveyPublicationService(), new FixedScope(UserScope.Unrestricted(RoleCodes.Admin)));
+            async Task<int> CountReportedSections() =>
+                (await reports.GetSchoolSurveyOverviewAsync(semesterId, semesterSurveyId: links[1].SemesterSurveyId))!.TotalSections;
+
+            (await CountReportedSections()).Should().Be(1);
+            (await catalog.DeleteCourseSectionAsync(sectionId)).Succeeded.Should().BeTrue();
+            db.ChangeTracker.Clear();
+            (await catalog.GetCourseSectionsAsync(semesterId)).Should().NotContain(x => x.CourseSectionId == sectionId);
+            (await db.CourseSectionSurveys.AnyAsync(x => x.CourseSectionId == sectionId)).Should().BeFalse();
+            (await CountReportedSections()).Should().Be(0);
+            (await catalog.RestoreCourseSectionAsync(sectionId)).Succeeded.Should().BeTrue();
+            (await db.CourseSectionSurveys.Where(x => x.CourseSectionId == sectionId).Select(x => x.CourseSectionSurveyId).ToListAsync())
                 .Should().Equal(links[1].CourseSectionSurveyId);
-        });
+            (await CountReportedSections()).Should().Be(1);
+        }, overviewCache);
     }
 
     [CatalogDatabaseTheory]
@@ -796,10 +816,19 @@ public sealed class CatalogSoftDeleteTests
                 CourseSectionId = section.Value!.CourseSectionId, LinkToken = Guid.NewGuid().ToString("N"), StartTime = campaign.StartTime, EndTime = campaign.EndTime, CreatedAt = DateTime.UtcNow };
             db.Add(link); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
             using var cache = new MemoryCache(new MemoryCacheOptions());
-            var service = new EfSurveyService(db, cache, new FixedScope(UserScope.Unrestricted(RoleCodes.Admin)),
-                new FixedScoringThresholdProvider(), new PublishedSurveyPublicationService(), new SchoolOverviewCacheVersion());
+            using var overviewCache = new SchoolOverviewCacheVersion();
+            var scope = new FixedScope(UserScope.Unrestricted(RoleCodes.Admin));
+            var reports = new EfReportService(db, overviewCache, new FixedScoringThresholdProvider(),
+                new PublishedSurveyPublicationService(), scope);
+            async Task<int> CountReportedSections() =>
+                (await reports.GetSchoolSurveyOverviewAsync(semesterId, semesterSurveyId: campaign.SemesterSurveyId))!.TotalSections;
+
+            var service = new EfSurveyService(db, cache, scope,
+                new FixedScoringThresholdProvider(), new PublishedSurveyPublicationService(), overviewCache);
+            (await CountReportedSections()).Should().Be(1);
             (await service.DeleteSemesterSurveyAsync(campaign.SemesterSurveyId)).Succeeded.Should().BeTrue();
             db.ChangeTracker.Clear();
+            (await CountReportedSections()).Should().Be(0);
             if (deleteTemplate)
             {
                 (await db.SurveyTemplates.SingleAsync(x => x.SurveyTemplateId == campaign.SurveyTemplateId)).IsDeleted = true;
@@ -809,6 +838,7 @@ public sealed class CatalogSoftDeleteTests
             restored.Succeeded.Should().Be(!deleteTemplate);
             if (deleteTemplate) restored.ErrorCode.Should().Be(Application.Surveys.SurveyErrorCodes.TemplateNotFound);
             (await db.CourseSectionSurveys.AnyAsync(x => x.CourseSectionSurveyId == link.CourseSectionSurveyId)).Should().Be(!deleteTemplate);
+            (await CountReportedSections()).Should().Be(deleteTemplate ? 0 : 1);
         });
     }
 

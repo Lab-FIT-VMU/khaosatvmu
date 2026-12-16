@@ -312,7 +312,11 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
         isOpen={toDelete !== null}
         onClose={() => setToDelete(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa ngành?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Kiểm tra các khóa ngành",
+          message: "Hệ thống sẽ chặn xóa ngành đang có khóa ngành đào tạo.",
+        }}
         recordName={toDelete?.majorName ?? ''}
         confirmText="Xóa"
       />

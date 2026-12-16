@@ -346,7 +346,11 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
         isOpen={toDelete !== null}
         onClose={() => setToDelete(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa bộ môn?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Kiểm tra dữ liệu của bộ môn",
+          message: "Bộ môn đang được sử dụng bởi giảng viên hoặc học phần sẽ được giữ lại.",
+        }}
         recordName={toDelete?.departmentName ?? ''}
         confirmText="Xóa"
       />

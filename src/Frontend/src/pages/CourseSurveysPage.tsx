@@ -1181,9 +1181,12 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
         isOpen={deleting !== null}
         onClose={() => setDeleting(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa đợt khảo sát"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Đường dẫn khảo sát của các lớp sẽ ngừng hoạt động",
+          message: "Nếu đợt đã thu phiếu, hệ thống sẽ chặn xóa. Với đợt có thể xóa, các bài khảo sát của lớp trong đợt sẽ bị xóa cùng.",
+        }}
         recordName={deleting ? `${deleting.surveyName} - ${deleting.semesterName}` : ''}
-        warning="Toàn bộ bài khảo sát của các lớp trong đợt sẽ bị xóa theo."
       />
 
       <Modal

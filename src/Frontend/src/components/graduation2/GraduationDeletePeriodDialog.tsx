@@ -56,7 +56,11 @@ export function GraduationDeletePeriodDialog({
   return <Modal
     isOpen={Boolean(period)}
     onClose={close}
-    title="Xóa dữ liệu đợt tốt nghiệp"
+    title="Bạn có chắc chắn muốn xóa dữ liệu đợt tốt nghiệp không?"
+    beforeConfirm={{
+      title: 'Dữ liệu tốt nghiệp sẽ bị gỡ khỏi thống kê',
+      message: period && <>{period.academicYearLabel} · Đợt {period.roundNumber}. Dữ liệu đang dùng của {period.studentCount.toLocaleString('vi-VN')} sinh viên sẽ bị gỡ.</>,
+    }}
     size="compact"
   >
     {period && <form className="graduation-delete-dialog" onSubmit={(event) => void submit(event)}>

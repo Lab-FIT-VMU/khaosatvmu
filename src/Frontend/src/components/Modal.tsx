@@ -2,6 +2,11 @@ import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } f
 import { AlertTriangle, X } from 'lucide-react';
 import { ModalStepContext } from './modalStepContext';
 
+interface BeforeConfirm {
+  title: string;
+  message: React.ReactNode;
+}
+
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -17,6 +22,7 @@ interface ModalProps {
   closeOnBackdropClick?: boolean;
   /** Allow an import confirmation to replace the body with its next step. */
   stepFlow?: boolean;
+  beforeConfirm?: BeforeConfirm;
 }
 
 interface ConfirmDialogProps {
@@ -35,9 +41,15 @@ interface ConfirmDialogProps {
   message?: React.ReactNode;
   /** 'danger' cho việc xoá, 'primary' cho các việc không phá dữ liệu. */
   confirmVariant?: 'danger' | 'primary';
+  beforeConfirm?: BeforeConfirm;
 }
 
-export const Modal: React.FC<ModalProps> = ({
+export const Modal: React.FC<ModalProps> = ({ beforeConfirm, ...props }) => {
+  if (!beforeConfirm) return <ModalContent {...props} />;
+  return props.isOpen ? <ModalWithConfirmation {...props} beforeConfirm={beforeConfirm} /> : null;
+};
+
+const ModalContent: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   title,
@@ -180,15 +192,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   warning,
   message,
   confirmVariant = 'danger',
+  beforeConfirm,
 }) => (
-  <Modal isOpen={isOpen} onClose={onClose} title={title} size="compact">
+  <Modal isOpen={isOpen} onClose={onClose} title={title} size="compact" beforeConfirm={beforeConfirm}>
     <div className="catalog-confirm">
       <AlertTriangle aria-hidden="true" size={20} />
       <div>
         <p>
           {message ?? (
             <>
-              Bạn sắp xóa <strong>{recordName}</strong>. Thao tác này không thể hoàn tác.
+              Bạn sắp xóa <strong>{recordName}</strong>.
+              {!beforeConfirm && ' Thao tác này không thể hoàn tác.'}
             </>
           )}
         </p>
@@ -209,3 +223,21 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     </div>
   </Modal>
 );
+
+const ModalWithConfirmation: React.FC<ModalProps & { beforeConfirm: BeforeConfirm }> = ({
+  beforeConfirm, ...props
+}) => {
+  const [confirmed, setConfirmed] = useState(false);
+  return confirmed ? <ModalContent {...props} /> : (
+    <ConfirmDialog
+      isOpen
+      onClose={props.onClose}
+      onConfirm={() => setConfirmed(true)}
+      title={beforeConfirm.title}
+      recordName=""
+      message={beforeConfirm.message}
+      confirmText="Tiếp tục"
+      confirmVariant="primary"
+    />
+  );
+};

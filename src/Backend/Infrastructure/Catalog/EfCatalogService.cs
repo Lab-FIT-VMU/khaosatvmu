@@ -811,6 +811,7 @@ public sealed partial class EfCatalogService(
 
         MarkDeleted(year, deletedAt);
         await db.SaveChangesAsync(cancellationToken);
+        schoolOverviewCache?.Bump();
         return Succeeded(true);
     }
 
@@ -905,6 +906,7 @@ public sealed partial class EfCatalogService(
 
         MarkDeleted(semester, deletedAt);
         await db.SaveChangesAsync(cancellationToken);
+        schoolOverviewCache?.Bump();
         return Succeeded(true);
     }
 
@@ -939,10 +941,19 @@ public sealed partial class EfCatalogService(
             select new
             {
                 Section = section, unit.DepartmentId, unit.DepartmentName, unit.FacultyId, unit.AssignedFacultyId,
-                SurveyLinked = db.CourseSectionSurveys.IgnoreQueryFilters()
-                    .Any(link => link.CourseSectionId == section.CourseSectionId),
             })
             .ToListAsync(cancellationToken);
+
+        if (rows.Count == 0) return [];
+
+        // Cần tính cả liên kết khảo sát đã xóa. Truy vấn riêng để IgnoreQueryFilters
+        // không tắt bộ lọc xóa mềm của lớp và các danh mục dùng để xác định phạm vi.
+        var sectionIds = rows.Select(row => row.Section.CourseSectionId).ToArray();
+        var sectionIdsWithSurveyHistory = (await db.CourseSectionSurveys.IgnoreQueryFilters()
+            .Where(link => link.CourseSectionId.HasValue && sectionIds.Contains(link.CourseSectionId.Value))
+            .Select(link => link.CourseSectionId!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken)).ToHashSet();
 
         // Tra tên người dạy ngay tại đây, KHÔNG lọc theo bộ môn của người xem: đây là
         // giảng viên của chính những lớp mà họ đã được phép thấy, giấu tên đi thì cột
@@ -969,7 +980,7 @@ public sealed partial class EfCatalogService(
                     FacultyId = row.FacultyId,
                     NeedsFacultyReview = row.DepartmentId.HasValue && !row.AssignedFacultyId.HasValue,
                     DepartmentName = row.DepartmentName,
-                    SurveyLinked = row.SurveyLinked,
+                    SurveyLinked = sectionIdsWithSurveyHistory.Contains(row.Section.CourseSectionId),
                 })
             .ToList();
     }
@@ -1136,6 +1147,7 @@ public sealed partial class EfCatalogService(
 
         MarkDeleted(section, deletedAt);
         await db.SaveChangesAsync(cancellationToken);
+        if (sectionSurveys.Count > 0) schoolOverviewCache?.Bump();
         return Succeeded(true);
     }
 
@@ -3618,6 +3630,7 @@ public sealed partial class EfCatalogService(
         foreach (var section in sections) MarkRestored(section);
         foreach (var cohort in cohorts) MarkRestored(cohort);
         await db.SaveChangesAsync(cancellationToken);
+        schoolOverviewCache?.Bump();
         var visibleSemesters = await db.Semesters.Where(x => x.AcademicYearId == academicYearId)
             .OrderBy(x => x.SemesterId).ToListAsync(cancellationToken);
         return Succeeded(new AcademicYearDto(
@@ -3651,6 +3664,7 @@ public sealed partial class EfCatalogService(
         MarkRestored(semester);
         foreach (var section in sections) MarkRestored(section);
         await db.SaveChangesAsync(cancellationToken);
+        schoolOverviewCache?.Bump();
         return Succeeded(ToDto(semester));
     }
 
@@ -3690,6 +3704,7 @@ public sealed partial class EfCatalogService(
         MarkRestored(section);
         foreach (var link in links) MarkRestored(link);
         await db.SaveChangesAsync(cancellationToken);
+        if (links.Count > 0) schoolOverviewCache?.Bump();
         return Succeeded(ToDto(section));
     }
 

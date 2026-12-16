@@ -918,6 +918,7 @@ public sealed partial class EfSurveyService(
         survey.DeletedAt = deletedAt;
         await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        schoolOverviewCache.Bump();
         foreach (var sectionSurvey in sectionSurveys)
             RemovePublicContent(sectionSurvey.LinkToken);
 
@@ -3092,6 +3093,7 @@ public sealed partial class EfSurveyService(
             join question in db.SurveyQuestions.IgnoreQueryFilters().AsNoTracking()
                 on score.QuestionId equals question.QuestionId
             where sectionSurvey.SemesterSurveyId == semesterSurveyId
+                && !sectionSurvey.IsDeleted
                 && question.SectionId == questionSectionId
                 // Câu bẫy không bao giờ được tính vào điểm mục. Bảng ảnh chụp vốn đã
                 // loại câu bẫy lúc Cập nhật điểm, lọc lại ở đây cho chắc.
@@ -4623,6 +4625,7 @@ public sealed partial class EfSurveyService(
         await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         foreach (var link in links) RemovePublicContent(link.LinkToken);
+        schoolOverviewCache.Bump();
         return Succeeded(true);
     }
 }

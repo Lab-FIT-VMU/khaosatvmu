@@ -456,7 +456,11 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
         isOpen={toDelete !== null}
         onClose={() => setToDelete(null)}
         onConfirm={() => void handleDelete()}
-        title="Xóa học phần?"
+        title="Bạn có chắc chắn muốn xóa không?"
+        beforeConfirm={{
+          title: "Kiểm tra lớp và học phần tiên quyết",
+          message: "Hệ thống sẽ chặn xóa nếu học phần còn lớp hoặc đang là học phần tiên quyết của học phần khác.",
+        }}
         recordName={toDelete?.courseName ?? ''}
         confirmText="Xóa"
       />

@@ -422,7 +422,11 @@ export function CourseGradeUploadPage() {
       <Modal
         isOpen={removing !== null}
         onClose={() => setRemoving(null)}
-        title={`Gỡ điểm của ${removing?.semesterLabel ?? ''}`}
+        title={`Bạn có chắc chắn muốn gỡ điểm của ${removing?.semesterLabel ?? ''} không?`}
+        beforeConfirm={{
+          title: 'Dữ liệu điểm của kỳ sẽ bị xóa hẳn',
+          message: `${removing?.semesterLabel ?? ''} có ${formatNumber(removing?.importedRowCount ?? 0)} dòng điểm sẽ bị xóa. Hệ thống sẽ tính lại kết quả phân tích.`,
+        }}
         size="compact"
         submitText="Gỡ điểm"
         onSubmit={() => void confirmRemove()}
