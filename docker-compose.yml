@@ -57,6 +57,35 @@ services:
       retries: 5
       start_period: 30s
 
+  db-migrate:
+    build:
+      context: ./src/Backend
+      dockerfile: API/Dockerfile
+    command: ["--migrate-only"]
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db-roles:
+    image: postgres:15.20-alpine
+    entrypoint: ["psql", "-X", "-f", "/roles/runtime-roles.sql"]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-khaosatvmu}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?database password required}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:-}
+      SENTIMENT_DB_PASSWORD: ${SENTIMENT_DB_PASSWORD:-}
+      GRADE_DB_PASSWORD: ${GRADE_DB_PASSWORD:-}
+      EXTERNAL_GRADE_ROLE: ${GRADE_WORKER_DATABASE:+yes}
+    volumes:
+      - ./deploy/postgres:/roles:ro
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+
   api:
     logging: *rotated-logging
     build:
@@ -72,7 +101,9 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       DOTNET_SYSTEM_NET_DISABLEIPV6: ${DOTNET_SYSTEM_NET_DISABLEIPV6:-1}
       # Ngân sách kết nối: API 20 + sentiment 3 + tiến trình Python 1.
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password};Maximum Pool Size=20
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=vmu_api;Password=${API_DB_PASSWORD:-};Maximum Pool Size=20
+      Database__ExternallyMigrated: "true"
+      SurveyOrigin__RetentionDays: ${SURVEY_ORIGIN_RETENTION_DAYS:-90}
       Authentication__FrontendBaseUrl: ${FRONTEND_BASE_URL:-http://localhost:8080}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:?can-i-please-have-a-google-client-id}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:?can-i-please-have-a-google-client-secret}
@@ -113,8 +144,8 @@ services:
         ipv4_address: ${FRONTEND_PROXY_API_IP:-172.30.76.3}
       audit_private:
     depends_on:
-      db:
-        condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
 
   frontend:
     logging: *rotated-logging
@@ -132,6 +163,10 @@ services:
       - "${FRONTEND_BIND_IP:-127.0.0.1}:${FRONTEND_PORT:-8080}:80"
     environment:
       PUBLIC_FRONTEND_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      SURVEY_TRUSTED_EDGE: ${FRONTEND_EDGE_PROXY_IP:-unix:}
+      SURVEY_ORIGIN_RETENTION_DAYS: ${SURVEY_ORIGIN_RETENTION_DAYS:-90}
+    volumes:
+      - survey_origin_logs:/var/lib/survey-log
     networks:
       frontend_proxy:
         ipv4_address: ${FRONTEND_PROXY_IP:-172.30.76.2}
@@ -167,7 +202,7 @@ services:
     mem_limit: ${SENTIMENT_MEM_LIMIT:-1536m}
     environment:
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password};Maximum Pool Size=3
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=vmu_sentiment;Password=${SENTIMENT_DB_PASSWORD:-};Maximum Pool Size=3
       # Model nằm ngoài ảnh, gắn chỉ đọc: ảnh không phình thêm 515 MB và mỗi lần lên model mới
       # chỉ việc thay thư mục, không phải dựng lại ảnh.
       OpenCommentSentiment__ModelDirectory: /models
@@ -203,10 +238,9 @@ services:
     mem_limit: ${GRADE_WORKER_MEM_LIMIT:-768m}
     environment:
       # Nên dùng user CSDL riêng chỉ đọc được view GradeAnalysisInputs (deploy/postgres/).
-      # Bỏ trống thì dùng chung chuỗi kết nối với API.
+      # Khi không có DSN riêng, dùng role grade_worker do db-roles cấp.
       # psycopg mở một kết nối trực tiếp cho tiến trình worker.
-      GRADE_WORKER_DATABASE: ${GRADE_WORKER_DATABASE:-}
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?can-i-please-have-a-postgres-password}
+      GRADE_WORKER_DATABASE: ${GRADE_WORKER_DATABASE:-Host=db;Port=5432;Database=${POSTGRES_DB:-khaosatvmu};Username=grade_worker;Password=${GRADE_DB_PASSWORD:-}}
       # PHẢI trùng khóa của API, nếu không worker không giải mã được điểm.
       CourseGrades__EncryptionKeys__1: ${COURSE_GRADE_ENCRYPTION_KEY:-}
       GRADE_WORKER_PROCESSES: ${GRADE_WORKER_PROCESSES:-1}
@@ -261,6 +295,7 @@ networks:
     internal: true
 
 volumes:
+  survey_origin_logs:
   postgres_data:
   pgadmin_data:
   survey_form_assets:

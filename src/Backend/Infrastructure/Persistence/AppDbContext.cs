@@ -773,6 +773,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<SurveyResponseOrigin>(entity =>
+        {
+            entity.ToTable("SurveyResponseOrigin");
+            entity.HasKey(x => x.ResponseId);
+            entity.HasOne(x => x.Response).WithOne()
+                .HasForeignKey<SurveyResponseOrigin>(x => x.ResponseId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => !x.Response.IsDeleted);
+        });
+
         modelBuilder.Entity<SurveyResponse>(entity =>
         {
             entity.ToTable("SurveyResponses");

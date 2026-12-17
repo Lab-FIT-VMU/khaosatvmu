@@ -15,6 +15,7 @@ internal sealed class AuditInterceptor(ICurrentUserAccessor currentUser) : SaveC
         typeof(AuthAuditLog),
         typeof(AuthSession),
         typeof(SurveyResponse),
+        typeof(SurveyResponseOrigin),
         typeof(SurveyResponseAnswer),
         // Kết quả phân loại cảm xúc do worker nền ghi hàng nghìn dòng mỗi lượt quét; ghi
         // ChangeAuditLog cho từng dòng sẽ phình nhật ký mà không ai đọc. Việc hiệu chỉnh

@@ -38,6 +38,15 @@ LocalEnvironmentFile.LoadNearest();
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (args.Contains("--migrate-only", StringComparer.Ordinal))
+{
+    var options = new DbContextOptionsBuilder<AppDbContext>()
+        .UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")).Options;
+    await using var migrationDb = new AppDbContext(options);
+    await migrationDb.Database.MigrateAsync();
+    return;
+}
+
 if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
 {
     builder.Services.AddDataProtection()
@@ -184,18 +193,22 @@ builder.Services.AddScoped<IProgressTargetProvider, EfProgressTargetProvider>();
 builder.Services.AddScoped<ISurveyPublicationService, EfSurveyPublicationService>();
 // Kho ảnh của phiếu khảo sát; không giữ trạng thái nên dùng chung một thể hiện.
 builder.Services.AddSingleton<SurveyFormAssetStore>();
+var signingKey = builder.Configuration["SurveyTicket:SigningKey"];
+if (string.IsNullOrWhiteSpace(signingKey) || (builder.Environment.IsProduction()
+    && (signingKey.Length < 32 || signingKey.StartsWith("replace-me", StringComparison.OrdinalIgnoreCase)
+        || signingKey.StartsWith("dev-", StringComparison.OrdinalIgnoreCase))))
+{
+    throw new InvalidOperationException("Configure SurveyTicket__SigningKey with a private random production key of at least 32 characters.");
+}
+builder.Services.AddSingleton(new SurveyOriginCollector(signingKey));
+var retentionDays = builder.Configuration.GetValue("SurveyOrigin:RetentionDays", 90);
+if (retentionDays is < 1 or > 3650)
+    throw new InvalidOperationException("SurveyOrigin:RetentionDays must be between 1 and 3650.");
+builder.Services.AddHostedService(sp => new SurveyOriginRetention(
+    sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<ILogger<SurveyOriginRetention>>(), retentionDays));
 // Vé bắt đầu làm bài. Khóa ký khác nhau giữa máy dev và máy chạy thật, lấy từ
 // cấu hình chứ không viết trong mã. Đổi khóa thì mọi vé đang phát mất hiệu lực.
-builder.Services.AddSingleton(_ =>
-{
-    var signingKey = builder.Configuration["SurveyTicket:SigningKey"];
-    if (string.IsNullOrWhiteSpace(signingKey))
-    {
-        throw new InvalidOperationException(
-            "SurveyTicket:SigningKey is required. Set it via environment variable SurveyTicket__SigningKey.");
-    }
-    return new SurveyStartTicket(signingKey);
-});
+builder.Services.AddSingleton(new SurveyStartTicket(signingKey));
 // Singleton: số phiên bản cache tổng quan phải dùng chung cho cả tiến trình, một
 // request huỷ phiếu tăng nó là mọi request khác đọc ngay số mới.
 builder.Services.AddSingleton<SchoolOverviewCacheVersion>();
@@ -236,16 +249,28 @@ builder.Services.AddScoped<ApplicationCookieEvents>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, AnyPermissionAuthorizationHandler>();
 
+if (args.Contains("--validate-runtime-config", StringComparer.Ordinal))
+    return;
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseMiddleware<RequestTraceMiddleware>();
+// Verify the immediate TCP peer before forwarded headers rewrite RemoteIpAddress.
+var surveyProxy = builder.Configuration["ForwardedHeaders:KnownProxies:0"];
+var surveyProxyIp = IPAddress.TryParse(surveyProxy, out var proxyAddress) ? proxyAddress.MapToIPv6() : null;
+app.Use(async (context, next) =>
+{
+    SurveyOriginCollector.AcceptProxyRequestId(context, surveyProxyIp);
+    await next(context);
+});
 app.UseForwardedHeaders();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
+    if (!builder.Configuration.GetValue("Database:ExternallyMigrated", false))
+        await db.Database.MigrateAsync();
     await DatabaseSeeder.SeedAsync(db, app.Environment.IsDevelopment());
 }
 

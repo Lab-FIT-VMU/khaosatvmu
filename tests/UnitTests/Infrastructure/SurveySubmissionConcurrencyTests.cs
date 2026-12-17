@@ -26,6 +26,23 @@ public sealed class CommittedSurveyFixtureCollection { }
 public sealed class SurveySubmissionConcurrencyTests
 {
     [CatalogDatabaseFact]
+    public async Task SubmissionSavesOriginAlongsideAcceptedResponse()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        await using var db = fixture.Db();
+        var origin = new SubmissionOrigin(new byte[32], null, Guid.NewGuid());
+        var result = await fixture.Service(db, cache).SubmitSurveyResponseAsync(
+            fixture.Token, fixture.Answers with { Origin = origin });
+        result.Succeeded.Should().BeTrue(result.ErrorCode);
+        var stored = await db.Set<SurveyResponseOrigin>().AsNoTracking()
+            .SingleAsync(x => x.ResponseId == result.Value!.ResponseId);
+        stored.NetworkHash.Should().Equal(origin.NetworkHash!);
+        stored.RequestId.Should().Be(origin.RequestId);
+        stored.BrowserHash.Should().BeNull();
+    }
+
+    [CatalogDatabaseFact]
     public async Task OpenForm_UsesCurrentQuestionsAfterTemplateEdit()
     {
         await using var fixture = await Fixture.CreateAsync();

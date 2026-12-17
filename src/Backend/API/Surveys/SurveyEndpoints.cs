@@ -514,6 +514,7 @@ public static class SurveyEndpoints
         // được vì mỗi sinh viên phải nhận một vé riêng, và cũng không lưu gì.
         publicGroup.MapPost("/{linkToken}/start", async (
             string linkToken,
+            HttpContext context,
             ISurveyService service,
             [FromServices] SurveyStartTicket ticket,
             CancellationToken cancellationToken) =>
@@ -525,12 +526,15 @@ public static class SurveyEndpoints
                 return ToResult(start);
             }
 
+            SurveyOriginCollector.EnsureBrowserCookie(context, linkToken);
             return Results.Ok(new StartSurveyResponse(ticket.Issue(linkToken, DateTime.UtcNow)));
         }).WithMetadata(new PublicSurveyActionAttribute())
             .RequireRateLimiting("PublicSurveyStart");
 
         publicGroup.MapPost("/{linkToken}/responses", async (
             string linkToken,
+            HttpContext context,
+            [FromServices] SurveyOriginCollector collector,
             SubmitSurveyResponseRequest request,
             ISurveyService service,
             [FromServices] SurveyStartTicket ticket,
@@ -540,7 +544,8 @@ public static class SurveyEndpoints
                 request.ToCommand(
                     // Vé thiếu, sai chữ ký hay của lớp khác đều quy về 0 giây,
                     // để luật TOO_FAST của bộ lọc tự bắt.
-                    ticket.ElapsedSeconds(request.StartTicket, linkToken, DateTime.UtcNow)),
+                    ticket.ElapsedSeconds(request.StartTicket, linkToken, DateTime.UtcNow))
+                    with { Origin = collector.Read(context, linkToken) },
                 cancellationToken)))
             .WithMetadata(new PublicSurveyActionAttribute())
             .RequireRateLimiting("PublicSurveySubmission");

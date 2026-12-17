@@ -21,8 +21,11 @@ public class GlobalExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken)
     {
         var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+        var path = httpContext.Request.Path;
+        if (path.StartsWithSegments("/api/public/surveys") || path.StartsWithSegments("/survey"))
+            path = "/survey";
         _logger.LogError(exception,
-            "Unhandled exception. TraceId: {TraceId}; Path: {Path}", traceId, httpContext.Request.Path);
+            "Unhandled exception. TraceId: {TraceId}; Path: {Path}", traceId, path);
 
         var problemDetails = exception switch
         {

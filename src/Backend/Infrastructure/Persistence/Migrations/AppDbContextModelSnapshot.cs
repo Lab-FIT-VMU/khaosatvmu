@@ -18,7 +18,7 @@ namespace Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -455,31 +455,6 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("Courses", (string)null);
                 });
 
-            modelBuilder.Entity("Domain.CourseSemesterDepartment", b =>
-                {
-                    b.Property<int>("CourseId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SemesterId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("FacultyId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("CourseId", "SemesterId");
-
-                    b.HasIndex("DepartmentId");
-
-                    b.HasIndex("FacultyId");
-
-                    b.HasIndex("SemesterId");
-
-                    b.ToTable("CourseSemesterDepartments", (string)null);
-                });
-
             modelBuilder.Entity("Domain.CourseSection", b =>
                 {
                     b.Property<int>("CourseSectionId")
@@ -645,6 +620,31 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("QuestionId");
 
                     b.ToTable("CourseSectionSurveyQuestionScores", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.CourseSemesterDepartment", b =>
+                {
+                    b.Property<int>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FacultyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("CourseId", "SemesterId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("FacultyId");
+
+                    b.HasIndex("SemesterId");
+
+                    b.ToTable("CourseSemesterDepartments", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Department", b =>
@@ -2290,6 +2290,25 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("SurveyResponseAnswers", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.SurveyResponseOrigin", b =>
+                {
+                    b.Property<int>("ResponseId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("BrowserHash")
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("NetworkHash")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ResponseId");
+
+                    b.ToTable("SurveyResponseOrigin", (string)null);
+                });
+
             modelBuilder.Entity("Domain.SurveyScoringChangeLog", b =>
                 {
                     b.Property<long>("SurveyScoringChangeLogId")
@@ -2634,32 +2653,6 @@ namespace Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("Domain.CourseSemesterDepartment", b =>
-                {
-                    b.HasOne("Domain.Course", null)
-                        .WithMany()
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Department", null)
-                        .WithMany()
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Faculty", null)
-                        .WithMany()
-                        .HasForeignKey("FacultyId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Domain.Semester", null)
-                        .WithMany()
-                        .HasForeignKey("SemesterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Domain.CourseSection", b =>
                 {
                     b.HasOne("Domain.Course", null)
@@ -2715,6 +2708,32 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasOne("Domain.SurveyQuestion", null)
                         .WithMany()
                         .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.CourseSemesterDepartment", b =>
+                {
+                    b.HasOne("Domain.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Faculty", null)
+                        .WithMany()
+                        .HasForeignKey("FacultyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -3065,6 +3084,17 @@ namespace Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("SurveyResponse");
+                });
+
+            modelBuilder.Entity("Domain.SurveyResponseOrigin", b =>
+                {
+                    b.HasOne("Domain.SurveyResponse", "Response")
+                        .WithOne()
+                        .HasForeignKey("Domain.SurveyResponseOrigin", "ResponseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Response");
                 });
 
             modelBuilder.Entity("Domain.SurveyTemplate", b =>

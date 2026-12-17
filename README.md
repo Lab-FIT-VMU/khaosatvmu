@@ -144,7 +144,11 @@ khaosatvmu/
 1. **Tạo file cấu hình môi trường**:
    ```bash
    cp .env.example .env
+   python3 deploy/init-runtime-passwords.py
    ```
+
+   Đặt `SurveyTicket__SigningKey` trong `.env` thành khóa ngẫu nhiên riêng
+   (ví dụ tạo bằng `openssl rand -hex 32`). Khi nâng cấp, giữ khóa hợp lệ đang dùng.
 
 2. **Khởi chạy các dịch vụ chính (Database, Backend, Frontend)**:
    ```bash

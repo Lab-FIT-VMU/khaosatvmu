@@ -2016,6 +2016,16 @@ public sealed partial class EfSurveyService(
         };
 
         db.SurveyResponses.Add(response);
+        if (command.Origin is { } origin)
+        {
+            db.Add(new SurveyResponseOrigin
+            {
+                Response = response,
+                RequestId = origin.RequestId,
+                NetworkHash = origin.NetworkHash,
+                BrowserHash = origin.BrowserHash
+            });
+        }
         db.SurveyResponseAnswers.AddRange(storedAnswers.Select(answer => new SurveyResponseAnswer
         {
             SurveyResponse = response,

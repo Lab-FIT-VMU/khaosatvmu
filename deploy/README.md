@@ -8,6 +8,47 @@ Nếu dùng `FRONTEND_PROXY_SUBNET` ngoài subnet mặc định, đặt `FRONTEN
 `FRONTEND_PROXY_IP` thành hai địa chỉ khác nhau trong subnet đó. IP frontend được API tin cậy để
 đọc header chuyển tiếp. IP riêng của API tránh Docker cấp nhầm IP đó khi khởi động cùng lúc.
 
+## Tra IP của một lượt nộp phiếu
+
+Tra theo mã phiếu trong PostgreSQL (thay `123` bằng mã cần kiểm tra).
+
+```sql
+SELECT replace("RequestId"::text, '-', '') AS request_id
+FROM "SurveyResponseOrigin" WHERE "ResponseId" = 123;
+```
+
+Trên VPS, đặt `request_id` bằng kết quả trên rồi tra log trong volume của frontend.
+
+```bash
+docker compose exec -T frontend sh -c 'cat /var/lib/survey-log/submissions-*.jsonl' |
+  jq -c --arg id "$request_id" 'select(.request_id == $id)'
+```
+
+Trường `ip` là IP gốc mà proxy tin cậy xác định, `time` là giây Unix có phần mili giây.
+Nếu VPS có proxy ngoài, đặt `FRONTEND_EDGE_PROXY_IP` bằng IP kết nối của proxy đó và cấu hình
+proxy ngoài ghi IP kết nối vào cuối `X-Forwarded-For`. Giới hạn quyền đọc log cho người vận hành.
+Volume `survey_origin_logs` giữ file theo ngày qua các lần thay container. Hạn mặc định là
+90 ngày, chỉnh `SURVEY_ORIGIN_RETENTION_DAYS` trong .env rồi tạo lại API và frontend.
+Nginx dọn file cũ hàng giờ theo ngày ghi cuối; API dọn dấu đối chiếu theo thời điểm nộp mỗi
+6 giờ, kể cả phiếu đã xóa mềm. Bản sao lưu mới của release bỏ qua dữ liệu bảng đối chiếu.
+Áp cùng hạn lưu cho bản sao log bên ngoài và bản dump cũ. Kiểm tra access log, error log
+và thời hạn lưu ở proxy ngoài. Phiếu cũ hoặc lượt đi thẳng vào API có thể thiếu log tương ứng.
+
+## Tài khoản cơ sở dữ liệu
+
+Workflow Deploy tự tạo ba mật khẩu ngẫu nhiên riêng trong .env hiện tại. Với cài mới
+hoặc nâng cấp thủ công, chạy `python3 deploy/init-runtime-passwords.py` trong thư mục
+Compose trước khi khởi động. Giữ các mật khẩu đã cấp cho những lần cập nhật tiếp theo.
+Đặt khóa `SurveyTicket__SigningKey` ngẫu nhiên riêng cho production (ít nhất 32 ký tự).
+Tránh đổi khóa đang hợp lệ vì việc xoay khóa làm mất khả năng so khớp dấu giữa hai thời kỳ.
+
+`db-migrate` áp migration, sau đó `db-roles` cấp quyền. Hai job dùng tài khoản quản trị
+và thoát trước khi API phục vụ. API dùng `vmu_api`, worker cảm xúc dùng `vmu_sentiment`.
+Worker điểm dùng `grade_worker` hoặc DSN riêng đã cấu hình trong `GRADE_WORKER_DATABASE`.
+Nếu giữ DSN cũ, xác nhận tài khoản đó chỉ có quyền cần cho phân tích điểm.
+Sau lần nâng cấp đầu tiên, tạo lại cả worker thường trực hoặc khởi động lại systemd unit
+đang dùng để tiến trình cũ ngừng giữ thông tin đăng nhập quản trị.
+
 ## Kiểm tra trước khi phát hành
 
 - Thử đăng nhập Google trên tên miền HTTPS của môi trường đích. Xác nhận callback về đúng tên
@@ -23,7 +64,7 @@ Nếu dùng `FRONTEND_PROXY_SUBNET` ngoài subnet mặc định, đặt `FRONTEN
 
 Script giữ lại image đang chạy của API, frontend và audit, cùng image của các worker nếu đã có.
 Nó build lần lượt cả năm image, ghi dump PostgreSQL định dạng custom và kiểm tra mục lục dump
-trước khi thay container. API tự áp dụng migration. Compose chờ health check qua nginx và audit
+trước khi thay container. Hai job áp migration và cấp quyền. Compose chờ health check qua nginx và audit
 trước khi chuyển tag mặc định sang bản mới. Thư mục được in trong log với nhãn `Release files`,
 mặc định nằm dưới `~/.local/state/khaosatvmu/releases`, chỉ dành cho tài khoản triển khai.
 

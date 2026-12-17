@@ -17,7 +17,11 @@ BEGIN
     END IF;
 END
 $$;
+\if :{?grade_pw}
+ALTER ROLE grade_worker WITH LOGIN PASSWORD :'grade_pw';
+\else
 ALTER ROLE grade_worker WITH LOGIN PASSWORD :worker_password;
+\endif
 
 GRANT CONNECT ON DATABASE :"DBNAME" TO grade_worker;
 GRANT USAGE ON SCHEMA public TO grade_worker;

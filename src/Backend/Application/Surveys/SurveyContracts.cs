@@ -968,7 +968,12 @@ public sealed record SubmitSurveyAnswerCommand(int QuestionId, string AnswerValu
 public sealed record SubmitSurveyResponseCommand(
     IReadOnlyList<SubmitSurveyAnswerCommand> Answers,
     string? AdditionalComments,
-    double ElapsedSeconds);
+    double ElapsedSeconds)
+{
+    public SubmissionOrigin? Origin { get; init; }
+}
+
+public sealed record SubmissionOrigin(byte[]? NetworkHash, byte[]? BrowserHash, Guid? RequestId = null);
 
 public sealed record SubmitSurveyResponseDto(int ResponseId, decimal Score, DateTime SubmittedAt);
 

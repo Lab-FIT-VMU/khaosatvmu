@@ -16,7 +16,9 @@ RUN apk upgrade --no-cache && rm -rf ./*
 
 COPY --from=builder /app/dist .
 ENV PUBLIC_FRONTEND_URL=http://localhost:8080
+ENV SURVEY_TRUSTED_EDGE=unix:
 COPY deploy/nginx/default.conf /etc/nginx/templates/default.conf.template
+COPY --chmod=755 deploy/nginx/25-survey-log.sh /docker-entrypoint.d/25-survey-log.sh
 
 EXPOSE 80
 

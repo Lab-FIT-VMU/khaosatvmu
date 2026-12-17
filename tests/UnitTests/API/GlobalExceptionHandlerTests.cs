@@ -16,6 +16,20 @@ using Xunit;
 public sealed class GlobalExceptionHandlerTests
 {
     [Theory]
+    [InlineData("/api/public/surveys/sample-token/start")]
+    [InlineData("/api/public/surveys/sample-token/responses")]
+    [InlineData("/survey/sample-token")]
+    public async Task SurveyExceptionLogOmitsLinkToken(string path)
+    {
+        using var services = new ServiceCollection().AddLogging().AddOptions().BuildServiceProvider();
+        var context = new DefaultHttpContext { RequestServices = services };
+        context.Request.Path = path;
+        var logger = new CapturingLogger();
+        await new GlobalExceptionHandler(logger).TryHandleAsync(context, new Exception(), default);
+        logger.Properties["Path"]?.ToString().Should().Be("/survey");
+    }
+
+    [Theory]
     [InlineData(PostgresErrorCodes.SerializationFailure)]
     [InlineData(PostgresErrorCodes.DeadlockDetected)]
     public async Task ConcurrentWriteConflict_Returns409ThroughEfWrappers(string sqlState)

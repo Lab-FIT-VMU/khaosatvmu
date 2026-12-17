@@ -82,14 +82,28 @@ deploy() (
         exit "$rc"
     ' EXIT
     local candidate=("${compose[@]}" -f "$dir/candidate-images.yml")
+    if [[ -f deploy/init-runtime-passwords.py ]]; then
+        python3 deploy/init-runtime-passwords.py
+        printf '  db-migrate:\n    image: khaosatvmu-candidate-api:%s\n' "$key" >> "$dir/candidate-images.yml"
+    fi
     "${candidate[@]}" config --quiet
     for service in "${services[@]}"; do
         "${candidate[@]}" build --pull "$service"
     done
+    if [[ -f deploy/init-runtime-passwords.py ]]; then
+        # The live API already owns its static proxy address during preflight.
+        printf 'services:\n  api:\n    networks: !override [default]\n' > "$dir/preflight.yml"
+        "${candidate[@]}" -f "$dir/preflight.yml" run --rm --no-deps api --validate-runtime-config
+    fi
 
-    "${compose[@]}" exec -T db sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$dir/postgres.dump.partial"
+    "${compose[@]}" exec -T db sh -ec 'exec pg_dump -Fc --exclude-table-data="public.\"SurveyResponseOrigin\"" -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$dir/postgres.dump.partial"
     "${compose[@]}" exec -T db pg_restore --list < "$dir/postgres.dump.partial" > /dev/null
     mv -- "$dir/postgres.dump.partial" "$dir/postgres.dump"
+
+    if [[ -f deploy/init-runtime-passwords.py ]]; then
+        "${candidate[@]}" run --rm --no-deps db-migrate
+        "${candidate[@]}" run --rm --no-deps db-roles
+    fi
 
     rollout_started=1
     if ! "${candidate[@]}" up -d --no-deps --no-build --wait --wait-timeout 180 "${apps[@]}"; then

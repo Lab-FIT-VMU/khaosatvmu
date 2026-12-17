@@ -229,7 +229,10 @@ public sealed class GradeAnalysisWorkerLauncher(
         }
         startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         startInfo.Environment["PYTHONUNBUFFERED"] = "1";
-        startInfo.Environment["ConnectionStrings__DefaultConnection"] = configuration.GetConnectionString("DefaultConnection") ?? string.Empty;
+        if (environment.IsDevelopment())
+            startInfo.Environment["ConnectionStrings__DefaultConnection"] = configuration.GetConnectionString("DefaultConnection") ?? string.Empty;
+        else
+            startInfo.Environment.Remove("ConnectionStrings__DefaultConnection");
         var encryption = encryptionOptions.Value;
         startInfo.Environment["CourseGrades__ActiveKeyVersion"] = encryption.ActiveKeyVersion.ToString();
         foreach (var (version, key) in encryption.EncryptionKeys)

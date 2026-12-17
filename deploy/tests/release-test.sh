@@ -37,6 +37,7 @@ case " $* " in
         printf 'dump\n'
         ;;
     *' pg_restore --list '*) test "$(cat)" = dump ;;
+    *' run --rm --no-deps db-roles '*) [[ ${FAIL_ROLES:-0} == 0 ]] || exit 5 ;;
     *' up -d '*)
         [[ $* == *' --no-deps '* ]]
         if [[ $* == *' --wait '* ]]; then
@@ -59,7 +60,11 @@ printf 'services: {}\n' > docker-compose.yml
 git add docker-compose.yml
 git commit -qm previous
 previous=$(git rev-parse HEAD)
+mkdir -p deploy
+cp "$(dirname "$script")/init-runtime-passwords.py" deploy/
+touch .env
 printf '# release\n' >> docker-compose.yml
+git add deploy/init-runtime-passwords.py
 git commit -qam candidate
 sha=$(git rev-parse HEAD)
 git checkout -q --detach "$previous"
@@ -73,6 +78,17 @@ if grep -q ' up -d ' "$CALLS"; then
     exit 1
 fi
 test "$(git rev-parse HEAD)" = "$previous"
+
+: > "$CALLS"
+if FAIL_ROLES=1 bash "$script" deploy "$sha" >/dev/null 2>&1; then
+    echo 'Failed role provisioning passed the release gate' >&2
+    exit 1
+fi
+test "$(git rev-parse HEAD)" = "$previous"
+if grep -q ' up -d ' "$CALLS"; then
+    echo 'Application switched before runtime roles were ready' >&2
+    exit 1
+fi
 
 : > "$CALLS"
 if FAIL_UP=1 bash "$script" deploy "$sha" >/dev/null 2>&1; then
@@ -90,6 +106,11 @@ output=$(bash "$script" deploy "$sha")
 dir=$(sed -n 's/^Release files: //p' <<< "$output")
 test "$(git rev-parse HEAD)" = "$sha"
 test "$(cat "$dir/postgres.dump")" = dump
+grep -q 'preflight.yml run --rm --no-deps api --validate-runtime-config' "$CALLS"
+grep -q 'networks: !override \[default\]' "$dir/preflight.yml"
+grep -q 'run --rm --no-deps db-migrate' "$CALLS"
+grep -q 'run --rm --no-deps db-roles' "$CALLS"
+test "$(grep -c '^API_DB_PASSWORD=' .env)" = 1
 for service in api frontend audit-grade grade-analysis-worker sentiment-worker; do
     grep -q " build --pull $service\$" "$CALLS"
 done

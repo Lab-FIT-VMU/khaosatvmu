@@ -62,9 +62,12 @@ Mỗi ô điểm ghi kèm phiên bản khóa đã dùng để mã hóa. Vì vậ
 ## 2. Triển khai lần đầu
 
 1. **Khóa:** làm như mục 1.
-2. **CSDL:** khởi động `api`. API tự áp migration khi chạy, tạo 9 bảng, view `GradeAnalysisInputs` và 33 ngưỡng mặc định.
-3. **User CSDL cho worker:** chạy [grade-analysis-worker-role.sql](../deploy/postgres/grade-analysis-worker-role.sql)
-   theo hướng dẫn ở đầu file, rồi đặt `GRADE_WORKER_DATABASE` trong `.env`.
+2. Khi cài thủ công, chạy `python3 deploy/init-runtime-passwords.py` trong thư mục có `.env`.
+   Workflow Deploy tự thực hiện bước này.
+3. Khởi động `docker compose up -d --build api`. Compose chạy `db-migrate` rồi `db-roles`
+   trước API. Mặc định worker dùng tài khoản `grade_worker` với quyền đọc view `GradeAnalysisInputs`.
+   Nếu đã đặt `GRADE_WORKER_DATABASE`, kiểm tra quyền của tài khoản riêng theo
+   [hướng dẫn vận hành](../deploy/README.md#tài-khoản-cơ-sở-dữ-liệu).
 4. **Build worker:**
    ```bash
    docker compose --profile grade-analysis build grade-analysis-worker
