@@ -184,6 +184,56 @@ public class CourseGradeAnalysisScopeTests
     }
 
     [Fact]
+    public async Task SectionsWithoutLecturer_ShowTheImportedName()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var db = new AppDbContext(options);
+        db.Lecturers.AddRange(
+            new Lecturer { LecturerId = 7, FullName = "Nguyễn Văn An", Email = "an@example.edu" },
+            new Lecturer { LecturerId = 8, FullName = "Trần Thị Bình", Email = "binh@example.edu" });
+        db.CourseSections.AddRange(
+            new CourseSection { CourseSectionId = 1, CourseId = 1, SemesterId = 1, SectionName = "N01", LecturerId = 7 },
+            new CourseSection { CourseSectionId = 2, CourseId = 1, SemesterId = 1, SectionName = "N02", UnidentifiedLecturerName = " Lê Văn Cường " },
+            // Được bổ sung email sau lượt tính.
+            new CourseSection { CourseSectionId = 3, CourseId = 1, SemesterId = 1, SectionName = "N03", LecturerId = 8 },
+            new CourseSection { CourseSectionId = 4, CourseId = 1, SemesterId = 1, SectionName = "N04" });
+        db.GradeAnalysisRuns.Add(new GradeAnalysisRun { RunId = 1, IsCurrent = true });
+        db.GradeAnalysisCourseResults.Add(new GradeAnalysisCourseResult
+        {
+            RunId = 1, SemesterId = 1, BaseCourseCode = "12345", FacultyId = 10, DepartmentId = 100,
+            DataJson = """
+                {"gp":{"H1":{"ds":[
+                  {"ma":"12345","nhom":"N01","lecturer_id":7},
+                  {"ma":"12345","nhom":"N02","lecturer_id":null},
+                  {"ma":"12345","nhom":"N03","lecturer_id":null},
+                  {"ma":"12345","nhom":"N04","lecturer_id":null}]}}}
+                """,
+        });
+        for (var i = 1; i <= 4; i++)
+        {
+            db.GradeAnalysisSectionResults.Add(new GradeAnalysisSectionResult
+            {
+                CourseSectionId = i, RunId = 1, SemesterId = 1, BaseCourseCode = "12345",
+                FacultyId = 10, DepartmentId = 100, LecturerId = i == 1 ? 7 : null,
+                DataJson = $$"""{"ma":"12345","nhom":"N0{{i}}"}""",
+            });
+        }
+        await db.SaveChangesAsync();
+        string?[] expected = ["Nguyễn Văn An", "Lê Văn Cường", "Trần Thị Bình", null];
+
+        var service = new EfCourseGradeAnalysisService(db, new FixedScopeResolver(DepartmentManager(100)));
+        var sections = await service.GetSectionsAsync(1, 100, null);
+        sections.Select(x => x.LecturerName).Should().Equal(expected);
+        sections.Select(x => x.LecturerId).Should().Equal(7, null, null, null);
+
+        var course = (await service.GetCoursesAsync(1, null, null)).Should().ContainSingle().Subject;
+        course.Data["gp"]!["H1"]!["ds"]!.AsArray()
+            .Select(x => x!["lecturer_name"]?.GetValue<string>()).Should().Equal(expected);
+    }
+
+    [Fact]
     public async Task AdminAndBoard_SeeEverything_IncludingLecturerNames()
     {
         await RunAsync(async (db, s, serviceFor) =>
