@@ -14,7 +14,7 @@ namespace Infrastructure.CourseGrades;
 /// quản lý khoa thấy khoa mình, quản lý bộ môn thấy bộ môn mình (theo DepartmentId / FacultyId
 /// worker ghi vào từng dòng kết quả, cùng quy tắc với AcademicScopeQuery). Giảng viên, hoặc người
 /// dùng không xác định được phạm vi, bị từ chối. Tên giảng viên điền từ bảng Lecturers khi trả về,
-/// vì kết quả lưu chỉ có LecturerId.
+/// vì kết quả lưu chỉ có LecturerId; lớp chưa gắn giảng viên thì lấy tên đọc từ tệp import.
 /// </summary>
 public sealed class EfCourseGradeAnalysisService(AppDbContext db, IUserScopeResolver userScope)
     : ICourseGradeAnalysisService
@@ -278,6 +278,10 @@ public sealed class EfCourseGradeAnalysisService(AppDbContext db, IUserScopeReso
             .OfType<int>()
             .ToHashSet();
         var names = await LecturerNamesAsync(lecturerIds, cancellationToken);
+        var fallbackNames = await FallbackNamesByClassAsync(
+            run.RunId, semesterId,
+            parsed.Where(x => HasEntryWithoutLecturer(x.Data)).Select(x => x.Row.BaseCourseCode).ToList(),
+            cancellationToken);
         foreach (var (_, data) in parsed)
         {
             if (data["gp"] is not JsonObject groups) continue;
@@ -287,7 +291,9 @@ public sealed class EfCourseGradeAnalysisService(AppDbContext db, IUserScopeReso
                 foreach (var entry in entries.OfType<JsonObject>())
                 {
                     var id = LecturerIdOf(entry["lecturer_id"]);
-                    entry["lecturer_name"] = id is { } value ? names.GetValueOrDefault(value) : null;
+                    entry["lecturer_name"] = id is { } value
+                        ? names.GetValueOrDefault(value)
+                        : fallbackNames.GetValueOrDefault((TextOf(entry["ma"]), TextOf(entry["nhom"])));
                 }
             }
         }
@@ -368,12 +374,14 @@ public sealed class EfCourseGradeAnalysisService(AppDbContext db, IUserScopeReso
         }
         var rows = await query.OrderBy(x => x.BaseCourseCode).ThenBy(x => x.CourseSectionId).ToListAsync(cancellationToken);
         var names = await LecturerNamesAsync(rows.Select(x => x.LecturerId).OfType<int>().ToHashSet(), cancellationToken);
+        var fallbackNames = await FallbackNamesAsync(
+            rows.Where(x => x.LecturerId is null).Select(x => x.CourseSectionId).ToHashSet(), cancellationToken);
 
         return rows.Select(x => new GradeAnalysisSectionDto(
                 x.CourseSectionId,
                 x.BaseCourseCode,
                 x.LecturerId,
-                x.LecturerId is { } id ? names.GetValueOrDefault(id) : null,
+                x.LecturerId is { } id ? names.GetValueOrDefault(id) : fallbackNames.GetValueOrDefault(x.CourseSectionId),
                 x.DepartmentId,
                 x.FacultyId,
                 x.IncludedInStats,
@@ -425,6 +433,62 @@ public sealed class EfCourseGradeAnalysisService(AppDbContext db, IUserScopeReso
 
     private static int? LecturerIdOf(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<int>(out var id) ? id : null;
+
+    private static string TextOf(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty;
+
+    private static bool HasEntryWithoutLecturer(JsonNode data) =>
+        data["gp"] is JsonObject groups
+        && groups.Any(g => g.Value?["ds"] is JsonArray entries
+            && entries.OfType<JsonObject>().Any(entry => LecturerIdOf(entry["lecturer_id"]) is null));
+
+    /// <summary>
+    /// Tên người dạy của các lớp mà lượt tính không gắn giảng viên, cùng quy tắc với báo cáo khảo
+    /// sát: giảng viên đang gắn với lớp (được bổ sung sau lượt tính), không có thì tên đọc từ tệp
+    /// import. Chỉ để hiển thị: tên không phải mã định danh nên LecturerId vẫn để trống.
+    /// </summary>
+    private async Task<Dictionary<int, string>> FallbackNamesAsync(
+        IReadOnlyCollection<int> courseSectionIds, CancellationToken cancellationToken)
+    {
+        if (courseSectionIds.Count == 0) return [];
+        var sections = await db.CourseSections.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => courseSectionIds.Contains(x.CourseSectionId))
+            .Select(x => new { x.CourseSectionId, x.LecturerId, x.UnidentifiedLecturerName })
+            .ToListAsync(cancellationToken);
+        var lecturers = await LecturerNamesAsync(
+            sections.Select(x => x.LecturerId).OfType<int>().ToHashSet(), cancellationToken);
+
+        var names = new Dictionary<int, string>();
+        foreach (var section in sections)
+        {
+            var name = section.LecturerId is { } id ? lecturers.GetValueOrDefault(id) : null;
+            name ??= section.UnidentifiedLecturerName?.Trim();
+            if (!string.IsNullOrEmpty(name)) names[section.CourseSectionId] = name;
+        }
+        return names;
+    }
+
+    /// <summary>Như <see cref="FallbackNamesAsync"/>, tra theo (mã học phần, nhóm) vì gp không mang mã lớp.</summary>
+    private async Task<Dictionary<(string Code, string Group), string>> FallbackNamesByClassAsync(
+        long runId, int semesterId, IReadOnlyCollection<string> baseCourseCodes, CancellationToken cancellationToken)
+    {
+        if (baseCourseCodes.Count == 0) return [];
+        var sections = await db.GradeAnalysisSectionResults.AsNoTracking()
+            .Where(x => x.RunId == runId && x.SemesterId == semesterId && x.LecturerId == null
+                && baseCourseCodes.Contains(x.BaseCourseCode))
+            .Select(x => new { x.CourseSectionId, x.DataJson })
+            .ToListAsync(cancellationToken);
+        var names = await FallbackNamesAsync(sections.Select(x => x.CourseSectionId).ToHashSet(), cancellationToken);
+
+        var byClass = new Dictionary<(string Code, string Group), string>();
+        foreach (var section in sections)
+        {
+            if (!names.TryGetValue(section.CourseSectionId, out var name)) continue;
+            var data = JsonNode.Parse(section.DataJson)!;
+            byClass[(TextOf(data["ma"]), TextOf(data["nhom"]))] = name;
+        }
+        return byClass;
+    }
 
     private async Task<Dictionary<int, string>> LecturerNamesAsync(
         IReadOnlyCollection<int> lecturerIds, CancellationToken cancellationToken) =>
