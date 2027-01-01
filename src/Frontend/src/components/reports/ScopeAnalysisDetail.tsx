@@ -18,7 +18,7 @@ import { toVietnameseFileSlug } from '../../utils/vietnamese';
 import type { QuestionAnalysisExportMetadata } from '../../services/exportQuestionAnalysisService';
 import { formatDecimal, formatDecimalOrDash, formatSigned } from '../../utils/formatNumber';
 
-/** Phạm vi đang mở trang chi tiết: một khoa/viện, một bộ môn hay một học phần. */
+/** Phạm vi đang mở trang chi tiết: một khoa / viện, một bộ môn hay một học phần. */
 export interface ScopeSelection {
   type: SurveyAnalysisScopeType;
   id: number;
@@ -384,7 +384,7 @@ function deltaOf(score: number | null, scopeAverageScore: number | null): number
 
 /**
  * Trang chi tiết của một phạm vi, mở từ nút "Xem KQ" trên các bảng xếp hạng của
- * module Thống kê & Báo cáo. Đi từ trên xuống: khoa/viện → bộ môn → học phần →
+ * module Thống kê & Báo cáo. Đi từ trên xuống: khoa / viện → bộ môn → học phần →
  * lớp học phần, mỗi cấp là một bảng cùng bộ cột.
  */
 export const ScopeAnalysisDetail: React.FC<{
@@ -488,9 +488,9 @@ export const ScopeAnalysisDetail: React.FC<{
           </p>
         </div>
         <div className="section-responses-stats">
-          <span>{data.sectionCount} lớp · tổng số phiếu phải thu {data.totalClassSize.toLocaleString('vi-VN')}</span>
+          <span>Tổng cộng {data.sectionCount.toLocaleString('vi-VN')} lớp học phần · Phải thu {data.totalClassSize.toLocaleString('vi-VN')} phiếu</span>
           <span title="Mốc để tính cột Chênh lệch ở bảng bên dưới">
-            Điểm trung bình {formatDecimal(data.averageScore, 3)}
+            Điểm trung bình: {formatDecimal(data.averageScore, 3)} / 5,0 điểm
           </span>
           <span>{data.responseCount.toLocaleString('vi-VN')} phiếu hợp lệ</span>
         </div>

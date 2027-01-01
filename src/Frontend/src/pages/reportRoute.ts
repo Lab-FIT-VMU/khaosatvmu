@@ -9,7 +9,7 @@ export type SurveyAnalysisSourceTab =
 /**
  * Ba cấp của trang chi tiết mở từ nút "Xem KQ" trên các bảng xếp hạng. Cấp trên
  * là phạm vi đang xem, cấp dưới là danh sách nằm trong phạm vi đó:
- * khoa/viện → bộ môn → học phần → lớp học phần.
+ * khoa / viện → bộ môn → học phần → lớp học phần.
  */
 export type ReportScopeType = 'faculty' | 'department' | 'course';
 export type ReportScreen = ReportWorkspace | 'lecturer' | 'survey' | 'scope';
@@ -37,12 +37,12 @@ export type ReportResultSortKey = (typeof reportResultSortKeys)[number];
 
 /**
  * Giảng viên chưa gắn được mã: không có mã nên nhận diện bằng tên đọc từ tệp import,
- * khoanh trong khoa/viện của lớp đã bấm — hai người trùng tên ở hai khoa là chuyện
+ * khoanh trong khoa / viện của lớp đã bấm — hai người trùng tên ở hai khoa là chuyện
  * thường, còn một người vẫn dạy học phần của nhiều bộ môn trong cùng khoa.
  */
 export interface UnidentifiedLecturerRef {
   name: string;
-  /** 0 là lớp chưa thuộc khoa/viện nào. */
+  /** 0 là lớp chưa thuộc khoa / viện nào. */
   facultyId: number;
 }
 

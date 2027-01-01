@@ -142,7 +142,7 @@ function normalizeHeader(value: string): string {
     .replace(/\s+/g, ' ');
 }
 
-/** Khoá so tên mục: bỏ dấu, gộp khoảng trắng, không phân biệt hoa thường. */
+/** Khóa so tên mục: bỏ dấu, gộp khoảng trắng, không phân biệt hoa thường. */
 function sectionKey(value: string): string {
   return value
     .normalize('NFD')
@@ -201,7 +201,7 @@ export async function downloadSurveyTemplateImportTemplate(
   }[] = [
     {
       sectionName: courseSection,
-      questionText: 'Học phần trang bị đầy đủ kiến thức, kỹ năng nghề nghiệp cho người học.',
+      questionText: 'Học phần trang bị đầy đủ kiến thức, kỹ năng nghề nghiệp cho sinh viên.',
       trap: null,
     },
     {
@@ -212,8 +212,8 @@ export async function downloadSurveyTemplateImportTemplate(
     {
       sectionName: courseSection,
       questionText: trapValue
-        ? `Đây là câu hỏi rà soát chất lượng phiếu khảo sát, không đánh giá học phần hay giảng viên. Xin Anh/Chị chọn phương án ${trapValue}.`
-        : 'Cách kiểm tra, đánh giá của học phần phản ánh đúng năng lực người học.',
+        ? `Đây là câu kiểm tra chú ý, không đánh giá học phần hay giảng viên. Bạn hãy chọn phương án ${trapValue}.`
+        : 'Cách kiểm tra, đánh giá của học phần phản ánh đúng năng lực sinh viên.',
       trap: trapValue ?? null,
     },
     {
@@ -236,7 +236,7 @@ export async function downloadSurveyTemplateImportTemplate(
   // Lưu ý đặt ở cột E, cách ba cột nhập một cột trống và gộp dọc suốt các dòng mẫu.
   // Trình đọc tệp chỉ lấy đúng ba cột có tiêu đề nên ô này không bị hiểu thành dữ liệu.
   const sectionNote =
-    `LƯU Ý: Tên mục ở cột "Mục" đặt tuỳ ý, mỗi bộ câu hỏi tối đa ${maximumSectionsPerTemplate} mục. `
+    `LƯU Ý: Tên mục ở cột "Mục" đặt tùy ý, mỗi bộ câu hỏi tối đa ${maximumSectionsPerTemplate} mục. `
     + 'Ghi lại tên mục ở từng dòng (không gộp ô) và để các câu cùng mục nằm liền nhau.';
 
   const data: SheetData = [

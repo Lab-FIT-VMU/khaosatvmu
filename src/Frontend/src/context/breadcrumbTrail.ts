@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect } from 'react';
   đi sâu tiếp xuống cấp dưới thì nối thêm cấp đó. Phần cấp cao nhất (tên hệ thống và
   mục trên thanh điều hướng) thanh trên cùng tự biết; các cấp sâu hơn nằm trong ruột
   từng trang nên chính trang đó phải khai ra — trang Thống kê & Báo cáo biết mình
-  đang ở tab nào, đang mở khoa/viện nào.
+  đang ở tab nào, đang mở khoa / viện nào.
 
   Trang không khai gì thì đường dẫn dừng ở mục của thanh điều hướng.
 */

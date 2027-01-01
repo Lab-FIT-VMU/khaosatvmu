@@ -23,7 +23,7 @@ const unitLabel: Record<CourseScopeType, string> = {
 
 const unitPlaceholder: Record<CourseScopeType, string> = {
   all: '',
-  faculty: 'Gõ tên khoa/viện để tìm',
+  faculty: 'Gõ tên khoa / viện để tìm',
   department: 'Gõ tên bộ môn để tìm',
   section: 'Gõ mã học phần, tên học phần hoặc tên lớp',
 };
@@ -49,7 +49,7 @@ interface SurveyScopePickerProps {
 }
 
 /**
- * Chọn phạm vi lớp được phát phiếu: cả kỳ, một khoa/viện, một bộ môn, hoặc đúng
+ * Chọn phạm vi lớp được phát phiếu: cả kỳ, một khoa / viện, một bộ môn, hoặc đúng
  * một lớp. Dùng chung cho hộp thoại tạo đợt và hộp thoại bổ sung vào đợt đã có,
  * để hai nơi không bao giờ hiểu "khoa X" theo hai kiểu.
  *
@@ -90,7 +90,7 @@ export const SurveyScopePicker: React.FC<SurveyScopePickerProps> = ({
         setFaculties(nextFaculties);
         setDepartments(nextDepartments);
       } catch {
-        if (!cancelled) setCatalogError('Không tải được danh mục khoa/viện và bộ môn.');
+        if (!cancelled) setCatalogError('Không tải được danh mục khoa / viện và bộ môn.');
       }
     };
     void load();
@@ -179,7 +179,7 @@ export const SurveyScopePicker: React.FC<SurveyScopePickerProps> = ({
       return departments.map((department) => ({
         value: String(department.departmentId),
         label: department.facultyId
-          ? `${department.departmentName} — ${facultyNameById.get(department.facultyId) ?? 'Chưa rõ khoa'}`
+          ? `${department.departmentName} (${facultyNameById.get(department.facultyId) ?? 'Chưa rõ khoa'})`
           : department.departmentName,
       }));
     }
@@ -189,7 +189,7 @@ export const SurveyScopePicker: React.FC<SurveyScopePickerProps> = ({
         const prefix = course ? `[${course.courseCode}] ${course.courseName}` : 'Học phần chưa rõ';
         return {
           value: String(section.courseSectionId),
-          label: `${prefix} — ${section.sectionName}`,
+          label: `${prefix}: ${section.sectionName}`,
         };
       });
     }
@@ -202,12 +202,12 @@ export const SurveyScopePicker: React.FC<SurveyScopePickerProps> = ({
     if (!preview) return null;
     if (preview.scope === 0) return 'Phạm vi này không có lớp học phần nào trong kỳ.';
     if (semesterSurveyId === undefined) {
-      return `Sẽ tạo bài khảo sát cho ${preview.scope} lớp học phần.`;
+      return `Hệ thống sẽ tạo đợt khảo sát cho ${preview.scope.toLocaleString('vi-VN')} lớp học phần.`;
     }
     if (preview.fresh === 0) {
-      return `Cả ${preview.scope} lớp của phạm vi này đều đã có bài trong đợt.`;
+      return `Tất cả ${preview.scope} lớp trong phạm vi này đều đã có phiếu khảo sát.`;
     }
-    return `Phạm vi có ${preview.scope} lớp, trong đó ${preview.fresh} lớp chưa có bài và sẽ được tạo thêm.`;
+    return `Phạm vi có ${preview.scope} lớp, trong đó ${preview.fresh} lớp chưa có phiếu và sẽ được tạo thêm.`;
   };
 
   const message = previewText();

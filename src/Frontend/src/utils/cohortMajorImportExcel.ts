@@ -40,7 +40,7 @@ const studentCountHeaders = new Set([
 
 export interface ImportCohortMajorRow {
   rowNumber: number;
-  /** Mã lớp khoá - ngành, vd 'CNT63CL'. Server tự tách ra khoá và ngành. */
+  /** Mã lớp khóa - ngành, vd 'CNT63CL'. Server tự tách ra khóa và ngành. */
   cohortMajorCode: string;
   /** Chỉ dùng khi tiền tố mã lớp không có trong danh mục ngành. */
   majorName: string;
@@ -96,7 +96,7 @@ function cellNumber(value: CellValue | null | undefined): number | null {
 export const cohortMajorTemplateFileName = 'mau-import-khoa-nganh-dao-tao.xlsx';
 
 export const cohortMajorImportColumns = [
-  'Khoá ngành đào tạo',
+  'Khóa ngành đào tạo',
   'Ngành đào tạo',
   'Số lượng sinh viên đầu vào',
 ];
@@ -117,7 +117,7 @@ export async function downloadCohortMajorImportTemplate(
   selectedCohort?: { cohortCode: string; cohortName: string } | null
 ): Promise<void> {
   const cohortCode = selectedCohort?.cohortCode.replace(/\D/g, '') || '63';
-  const cohortLabel = selectedCohort?.cohortName || `Khoá ${cohortCode}`;
+  const cohortLabel = selectedCohort?.cohortName || `Khóa ${cohortCode}`;
   const data: SheetData = [
     templateHeaderRow(cohortMajorImportColumns),
     [
@@ -152,11 +152,11 @@ export async function downloadCohortMajorImportTemplate(
       ),
       {
         data: [
-          [{ value: 'HƯỚNG DẪN IMPORT', type: String }],
-          [{ value: `File mẫu này dành cho ${cohortLabel}.`, type: String }],
-          [{ value: 'Mỗi file chỉ được chứa dữ liệu của MỘT khóa học.', type: String }],
-          [{ value: `Tất cả mã lớp phải thuộc ${cohortLabel}; không trộn mã của khóa khác trong cùng file.`, type: String }],
-          [{ value: 'Nếu hệ thống phát hiện từ hai khóa trở lên, toàn bộ file sẽ bị từ chối trước khi import.', type: String }],
+          [{ value: 'HƯỚNG DẪN NHẬP DỮ LIỆU', type: String }],
+          [{ value: `Tệp mẫu này dành cho ${cohortLabel}.`, type: String }],
+          [{ value: 'Mỗi tệp Excel chỉ được chứa dữ liệu của MỘT khóa học.', type: String }],
+          [{ value: `Tất cả mã lớp phải thuộc ${cohortLabel}, không trộn mã của khóa khác trong cùng một tệp.`, type: String }],
+          [{ value: 'Nếu hệ thống phát hiện từ hai khóa trở lên, toàn bộ tệp sẽ bị từ chối trước khi nhập.', type: String }],
           [{ value: 'Số lượng sinh viên đầu vào là quy mô nhập học ban đầu, không phải số sinh viên đã tốt nghiệp.', type: String }],
         ],
         sheet: 'Huong dan',
@@ -177,7 +177,7 @@ export async function downloadCohortMajorFailedRows(rows: FailedRowExport[]): Pr
   });
 }
 
-/** Đọc tệp .xlsx và lấy ba cột khoá ngành đào tạo, ngành đào tạo, số lượng sinh viên. */
+/** Đọc tệp .xlsx và lấy ba cột khóa ngành đào tạo, ngành đào tạo, số lượng sinh viên. */
 export async function parseCohortMajorImportFile(
   file: File,
   sheetName?: string,

@@ -42,12 +42,12 @@ export const AgentMemoryWidget: React.FC = () => {
       tags: tagArray,
     });
     if (success) {
-      setMessage('✅ Đã ghi nhớ thành công!');
+      setMessage('Đã lưu ghi nhớ.');
       setNewMemory('');
       setSaveCount(value => value + 1);
     } else {
       setSaveCount(0);
-      setMessage('❌ Thao tác thất bại. Kiểm tra kết nối AgentMemory (Port 3111)');
+      setMessage('Không lưu được ghi nhớ. Kiểm tra kết nối AgentMemory (Port 3111).');
     }
   };
 

@@ -74,7 +74,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
       setCohorts(nextCohorts);
       setCohortMajors(nextCohortMajors);
     } catch {
-      toast.error('Không tải được danh mục khoá ngành đào tạo');
+      toast.error('Không tải được danh mục khóa ngành đào tạo');
     } finally {
       setLoading(false);
     }
@@ -91,10 +91,10 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
     if (!cohortToDelete) return;
     try {
       await cohortApi.deleteCohort(cohortToDelete.cohortId);
-      toast.success('Đã xoá khoá học', { description: cohortToDelete.cohortName });
+      toast.success('Đã xóa khóa học', { description: cohortToDelete.cohortName });
       await reload();
     } catch (error) {
-      toast.error('Không thể xoá khoá học', {
+      toast.error('Không thể xóa khóa học', {
         description: cohortErrorMessage(errorCodeOf(error)),
       });
     } finally {
@@ -106,7 +106,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
     setEditing(null);
     setForm({
       ...emptyForm,
-      // Khoá đang chọn ở cột trái là mặc định; đang xem "Tất cả" thì lấy khoá mới nhất.
+      // Khóa đang chọn ở cột trái là mặc định; đang xem "Tất cả" thì lấy khóa mới nhất.
       cohortId: String(selectedCohortId ?? cohorts[0]?.cohortId ?? ''),
       majorId: majors[0] ? String(majors[0].majorId) : '',
     });
@@ -130,11 +130,11 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
     event.preventDefault();
     const name = form.cohortMajorCode.trim();
     if (!name) {
-      setValidationError('Vui lòng nhập tên khoá ngành đào tạo.');
+      setValidationError('Vui lòng nhập tên khóa ngành đào tạo.');
       return;
     }
     if (!form.cohortId) {
-      setValidationError('Vui lòng chọn khoá học.');
+      setValidationError('Vui lòng chọn khóa học.');
       return;
     }
     if (!form.majorId) {
@@ -165,7 +165,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
           studentCount
         );
       }
-      toast.success(editing ? 'Đã cập nhật khoá ngành' : 'Đã thêm khoá ngành', {
+      toast.success(editing ? 'Đã cập nhật khóa ngành' : 'Đã thêm khóa ngành', {
         description: name,
       });
       setIsModalOpen(false);
@@ -183,10 +183,10 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
     if (!toDelete) return;
     try {
       await cohortApi.deleteCohortMajor(toDelete.cohortMajorId);
-      toast.success('Đã xoá khoá ngành', { description: toDelete.cohortMajorCode });
+      toast.success('Đã xóa khóa ngành', { description: toDelete.cohortMajorCode });
       await reload();
     } catch (error) {
-      toast.error('Không thể xoá khoá ngành', {
+      toast.error('Không thể xóa khóa ngành', {
         description: cohortErrorMessage(errorCodeOf(error)),
       });
     } finally {
@@ -201,7 +201,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
     const result = await cohortApi.importCohortMajors(cohortId, rows);
     const changed = result.createdCount + result.updatedCount;
     if (changed > 0) {
-      toast.success(`Đã import ${changed} khoá ngành đào tạo`, {
+      toast.success(`Đã nhập ${changed} khóa ngành đào tạo`, {
         description: result.skippedCount > 0 ? `${result.skippedCount} dòng bị bỏ qua` : undefined,
       });
     } else {
@@ -226,7 +226,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
   const columns: Column<CohortMajor>[] = [
     {
       key: 'cohortMajorCode',
-      header: 'Khoá ngành đào tạo',
+      header: 'Khóa ngành đào tạo',
       width: '13%',
       filterValue: (item) => item.cohortMajorCode,
       render: (item) => <span className="catalog-cell-primary">{item.cohortMajorCode}</span>,
@@ -283,7 +283,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
   if (!readOnly) {
     columns.push({
       key: 'actions',
-      header: 'Hành động',
+      header: 'Thao tác',
       width: '10%',
       render: (item) => (
         <div className="catalog-actions">
@@ -301,8 +301,8 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
               type="button"
               className="catalog-icon-button catalog-icon-button--danger"
               onClick={() => setToDelete(item)}
-              aria-label={`Xoá ${item.cohortMajorCode}`}
-              title="Xoá"
+              aria-label={`Xóa ${item.cohortMajorCode}`}
+              title="Xóa"
             >
               <Trash2 aria-hidden="true" size={15} />
             </button>
@@ -317,21 +317,21 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
   return (
     <div className="catalog-page term-page">
       <div className="term-layout">
-        {/* Cột trái: danh sách khoá học */}
-        <aside className="term-tree" aria-label="Khoá học">
+        {/* Cột trái: danh sách khóa học */}
+        <aside className="term-tree" aria-label="Khóa học">
           <header className="term-tree__header">
             <span className="term-tree__title">
               <GraduationCap aria-hidden="true" size={16} />
-              Khoá học
+              Khóa học
             </span>
-            {/* Không có nút tạo khoá: khoá học tự tạo khi thêm năm học ở mục Năm học & học kỳ. */}
+            {/* Không có nút tạo khóa: khóa học tự tạo khi thêm năm học ở mục Năm học & học kỳ. */}
           </header>
 
           {cohorts.length === 0 ? (
             <p className="term-tree__empty">
               {loading
                 ? 'Đang tải...'
-                : 'Chưa có khoá học nào. Khoá học tự tạo khi thêm năm học ở mục Năm học & học kỳ.'}
+                : 'Chưa có khóa học nào. Khóa học tự tạo khi thêm năm học ở mục Năm học & học kỳ.'}
             </p>
           ) : (
             <ul className="term-tree__list">
@@ -343,7 +343,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
                     onClick={() => setSelectedCohortId(null)}
                   >
                     <Layers aria-hidden="true" size={14} />
-                    <span className="term-tree__year-name">Tất cả khoá học</span>
+                    <span className="term-tree__year-name">Tất cả khóa học</span>
                     <span className="term-tree__count">{cohortMajors.length}</span>
                   </button>
                 </div>
@@ -363,15 +363,15 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
                       <span className="term-tree__year-name">{cohort.cohortName}</span>
                       <span className="term-tree__count">{cohort.cohortMajorCount}</span>
                     </button>
-                    {/* Khoá còn khoá ngành thì backend chặn xoá, nên chỉ hiện nút khi rỗng. */}
+                    {/* Khóa còn khóa ngành thì backend chặn xoá, nên chỉ hiện nút khi rỗng. */}
                     {canManageCatalog && cohort.cohortMajorCount === 0 && (
                       <span className="term-tree__row-actions">
                         <button
                           type="button"
                           className="catalog-icon-button catalog-icon-button--sm"
                           onClick={() => setCohortToDelete(cohort)}
-                          aria-label={`Xoá ${cohort.cohortName}`}
-                          title="Xoá khoá học"
+                          aria-label={`Xóa ${cohort.cohortName}`}
+                          title="Xóa khóa học"
                         >
                           <Trash2 aria-hidden="true" size={13} />
                         </button>
@@ -384,13 +384,13 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
           )}
         </aside>
 
-        {/* Cột phải: khoá ngành đào tạo của khoá đang chọn */}
-        <section className="term-detail" aria-label="Khoá ngành đào tạo">
+        {/* Cột phải: khóa ngành đào tạo của khóa đang chọn */}
+        <section className="term-detail" aria-label="Khóa ngành đào tạo">
           <header className="term-detail__header">
             <span className="term-detail__title">
               <Layers aria-hidden="true" size={16} />
-              Khoá ngành đào tạo
-              <span className="term-detail__badge">{filtered.length} ngành</span>
+              Khóa ngành đào tạo
+              <span className="term-detail__badge">{filtered.length.toLocaleString('vi-VN')} khóa ngành</span>
               {selectedCohort && (
                 <span className="term-detail__context">
                   {selectedCohort.cohortName} · {selectedCohort.academicYearName}
@@ -404,19 +404,19 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
             data={filtered}
             searchValue={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Tìm theo mã khoá ngành hoặc tên ngành..."
+            searchPlaceholder="Tìm theo mã khóa ngành hoặc tên ngành..."
             exportConfig={{
               title: selectedCohort
-                ? `DANH SÁCH KHOÁ NGÀNH ĐÀO TẠO - ${selectedCohort.cohortName}`
-                : 'DANH SÁCH KHOÁ NGÀNH ĐÀO TẠO',
+                ? `DANH SÁCH KHÓA NGÀNH ĐÀO TẠO - ${selectedCohort.cohortName}`
+                : 'DANH SÁCH KHÓA NGÀNH ĐÀO TẠO',
               fileName: selectedCohort
                 ? `danh-sach-khoa-nganh-dao-tao-${selectedCohort.cohortCode}`
                 : 'danh-sach-khoa-nganh-dao-tao',
               subtitle: selectedCohort?.academicYearName,
-              breadcrumb: ['Khoá ngành đào tạo'],
+              breadcrumb: ['Khóa ngành đào tạo'],
             }}
             onAddNew={canManageCatalog ? openCreate : undefined}
-            addNewLabel="Thêm khoá ngành"
+            addNewLabel="Thêm khóa ngành"
             toolbarActions={(
               <button
                 type="button"
@@ -424,10 +424,11 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
                 onClick={() => setIsImportOpen(true)}
               >
                 <FileSpreadsheet aria-hidden="true" size={16} />
-                <span>Import Excel</span>
+                <span>Nhập từ Excel</span>
               </button>
             )}
-            emptyMessage="Chưa có khoá ngành đào tạo nào."
+            emptyMessage="Chưa có khóa ngành đào tạo nào."
+            itemLabel="khóa ngành"
             keyExtractor={(item) => String(item.cohortMajorId)}
             pageSize={20}
           />
@@ -437,14 +438,14 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editing ? 'Sửa khoá ngành đào tạo' : 'Thêm khoá ngành đào tạo'}
+        title={editing ? 'Sửa khóa ngành đào tạo' : 'Thêm khóa ngành đào tạo'}
       >
         <form className="catalog-form" onSubmit={(event) => void handleSubmit(event)}>
           {validationError && (
             <div className="catalog-validation-error" role="alert">{validationError}</div>
           )}
           <div className="form-group">
-            <label htmlFor="cohort-major-code">Tên khoá ngành đào tạo</label>
+            <label htmlFor="cohort-major-code">Tên khóa ngành đào tạo</label>
             <input
               id="cohort-major-code"
               type="text"
@@ -455,17 +456,17 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
               required
             />
             <small className="form-hint">
-              Đặt tên tự do, chỉ cần không trùng trong cùng một khoá.
+              Đặt tên tự do, chỉ cần không trùng trong cùng một khóa.
             </small>
           </div>
           <div className="form-group">
-            <label htmlFor="cohort-major-cohort">Khoá học</label>
+            <label htmlFor="cohort-major-cohort">Khóa học</label>
             <SearchableSelect
               id="cohort-major-cohort"
               value={form.cohortId}
               onChange={(value) => updateForm({ cohortId: value })}
               required
-              placeholder="Chọn khoá học"
+              placeholder="Chọn khóa học"
               options={cohorts.map((cohort) => ({
                 value: String(cohort.cohortId),
                 label: `${cohort.cohortName} (${cohort.academicYearName})`,
@@ -482,7 +483,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
               placeholder="Chọn ngành đào tạo"
               options={majors.map((major) => ({
                 value: String(major.majorId),
-                label: `${major.majorCode} — ${major.majorName}`,
+                label: `${major.majorCode} - ${major.majorName}`,
               }))}
             />
           </div>
@@ -531,7 +532,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
           message: "Hệ thống sẽ chặn xóa khóa ngành đã có dữ liệu tốt nghiệp.",
         }}
         recordName={toDelete?.cohortMajorCode ?? ''}
-        confirmText="Xoá"
+        confirmText="Xóa"
       />
 
       <ConfirmDialog
@@ -544,7 +545,7 @@ export const CohortMajorsPage: React.FC<CohortMajorsPageProps> = ({ majors }) =>
           message: "Hệ thống sẽ chặn xóa khóa học còn khóa ngành đào tạo.",
         }}
         recordName={cohortToDelete?.cohortName ?? ''}
-        confirmText="Xoá"
+        confirmText="Xóa"
       />
     </div>
   );

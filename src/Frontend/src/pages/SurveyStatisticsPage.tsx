@@ -21,6 +21,7 @@ import { UpdateScoresButton } from '../components/UpdateScoresButton';
 import { PublishResultsButton } from '../components/PublishResultsButton';
 import { ScoringConfigNote } from '../components/ScoringConfigNote';
 import { useScoringThresholds } from '../hooks/useScoringThresholds';
+import { useSurveyPublication } from '../hooks/useSurveyPublication';
 import {
   hasEnoughResponsesToScore,
   responseRateOf,
@@ -237,7 +238,7 @@ function messageFrom(error: unknown): string {
 
 function formatDateTime(value: string | null): string {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .format(new Date(value));
 }
 
@@ -270,6 +271,8 @@ export const SurveyStatisticsPage: React.FC = () => {
   // Hai vòng lọc lớp được tính điểm. Đọc từ cấu hình chung để bảng này và các
   // trang báo cáo luôn nói cùng một con số.
   const thresholds = useScoringThresholds();
+  const publication = useSurveyPublication(Number(semesterSurveyId) || null);
+  const isPublished = publication?.isPublished === true;
 
   // Danh sách đợt do useSemesterSurveys lo; ở đây chỉ chọn lại đợt cho khớp danh sách.
   useEffect(() => {
@@ -367,7 +370,7 @@ export const SurveyStatisticsPage: React.FC = () => {
   //
   // Lọc theo nhóm và theo ô tìm kiếm TRƯỚC khi đưa vào bộ lọc cột, để số kết quả và
   // phân trang tính trên đúng phần đang hiện. Tìm không phân biệt dấu, theo mã / tên
-  // học phần, giảng viên, bộ môn và khoa/viện.
+  // học phần, giảng viên, bộ môn và khoa / viện.
   const orderedRows = useMemo(() => {
     const keyword = foldVietnamese(searchText).toLowerCase();
     const rank = (row: SectionStatisticsRow) =>
@@ -476,9 +479,9 @@ export const SurveyStatisticsPage: React.FC = () => {
     const surveyName = semesterSurveys
       .find((item) => String(item.semesterSurveyId) === semesterSurveyId)?.surveyName ?? '';
     const groupLabel = eligibilityFilter === 'eligible'
-      ? 'Các lớp học phần đủ điều kiện'
+      ? 'Các lớp học phần đủ điều kiện tính điểm'
       : eligibilityFilter === 'ineligible'
-        ? 'Các lớp học phần không đủ điều kiện'
+        ? 'Các lớp học phần không đủ điều kiện tính điểm'
         : 'Toàn bộ';
     const exportedEligible = filteredRows.filter((row) => eligibleIds.has(row.courseSectionSurveyId)).length;
     const isNarrowed = eligibilityFilter !== 'all' || searchText.trim() !== '' || filters.isFiltered;
@@ -499,21 +502,21 @@ export const SurveyStatisticsPage: React.FC = () => {
           'Tiêu chí tính điểm':
             `Tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% · `
             + `Tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%`,
-          'Nhóm lớp': groupLabel,
-          'Từ khoá tìm kiếm': searchText.trim() || undefined,
+          'Lọc theo điều kiện tính điểm': groupLabel,
+          'Từ khóa tìm kiếm': searchText.trim() || undefined,
           'Số lớp trong tệp':
-            `${filteredRows.length} lớp (${exportedEligible} đủ điều kiện · `
+            `${filteredRows.length} lớp (${exportedEligible} đủ điều kiện tính điểm · `
             + `${filteredRows.length - exportedEligible} không đủ điều kiện)`,
         },
         summaryNotes: [
           'Tỷ lệ phản hồi = Số phiếu đã thu ÷ Tổng số phiếu phải thu.',
           'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-          'Số phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại, không tham gia tính điểm.',
-          'C1, C2… là điểm trung bình từng câu hỏi (thang 5.0) từ phiếu hợp lệ; nội dung câu ở sheet "Danh sach cau hoi". Câu bẫy không đánh số và không có trong bảng.',
-          'Điểm trung bình và điểm từng câu lấy theo lần bấm Cập nhật điểm gần nhất.',
-          'Mô tả: "Đủ điều kiện" là lớp qua cả hai tiêu chí tính điểm; lớp "Không đủ điều kiện" không được tính điểm. "Chờ chốt điểm" là lớp đã đủ điều kiện nhưng chưa được cập nhật điểm.',
+          'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
+          'C1, C2… là điểm trung bình từng câu hỏi (thang 5.0) từ phiếu hợp lệ. Nội dung câu xem tại trang tính "Danh sach cau hoi". Câu kiểm tra chú ý không đánh số và không hiển thị thành cột trong bảng.',
+          'Điểm trung bình và điểm từng câu lấy theo lần bấm Tính lại điểm khảo sát gần nhất.',
+          `Lớp học phần đủ điều kiện tính điểm nếu đã có điểm chốt hoặc hiện đạt tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% và tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%. "Chờ chốt điểm" là lớp đã đạt hai ngưỡng trên nhưng chưa có điểm chốt.`,
           ...(isNarrowed
-            ? ['Tệp chỉ chứa các lớp đang hiển thị theo tìm kiếm, nhóm lớp và bộ lọc đang áp trên màn hình.']
+            ? ['Tệp chỉ chứa các lớp học phần đang hiển thị theo từ khóa tìm kiếm và các bộ lọc hiện tại trên màn hình.']
             : []),
         ],
       },
@@ -584,7 +587,7 @@ export const SurveyStatisticsPage: React.FC = () => {
             { key: 'openCommentCount', header: 'Số ý kiến mở', width: 10, type: 'number' as const, align: 'right' as const },
             {
               key: 'eligibility',
-              header: 'Mô tả',
+              header: 'Điều kiện tính điểm',
               width: 18,
               format: (_: unknown, row: SectionStatisticsRow) =>
                 eligibleIds.has(row.courseSectionSurveyId) ? 'Đủ điều kiện' : 'Không đủ điều kiện',
@@ -658,7 +661,7 @@ export const SurveyStatisticsPage: React.FC = () => {
         </div>
       </section>
 
-      <ScoringConfigNote />
+      <ScoringConfigNote onStatisticsPage semesterSurveyId={semesterSurveyId} />
 
       {loadError && (
         <div className="admin-alert" role="alert">
@@ -670,29 +673,25 @@ export const SurveyStatisticsPage: React.FC = () => {
       {statistics && (
         <section className="statistics-summary">
           <span>
-            {columns.length} câu chấm điểm · {rows.length} lớp ·{' '}
-            <strong className="statistics-count--eligible">{eligibleCount}</strong> đủ điều kiện ·{' '}
-            <strong className="statistics-count--ineligible">{ineligibleCount}</strong> không đủ điều kiện
-            {/* Đang lọc thì nói rõ còn bao nhiêu dòng, không thì người xem tưởng mất
-                dữ liệu. */}
-            {filters.isFiltered && ` · đang lọc còn ${filteredRows.length} lớp`}
+            Đợt khảo sát này gồm <strong>{columns.length} câu hỏi tính điểm</strong> trên tổng số{' '}
+            <strong>{rows.length.toLocaleString('vi-VN')} lớp học phần</strong>, trong đó có{' '}
+            <strong className="statistics-count--eligible">{eligibleCount.toLocaleString('vi-VN')} lớp</strong> đủ điều kiện tính điểm và{' '}
+            <strong className="statistics-count--ineligible">{ineligibleCount.toLocaleString('vi-VN')} lớp</strong> không đủ điều kiện tính điểm
+            {filters.isFiltered && ` (đang lọc hiển thị ${filteredRows.length.toLocaleString('vi-VN')} lớp)`}.
           </span>
-          {/* Câu bẫy không được đánh số nên bảng không nhảy cóc số câu, nhưng bộ
-              vẫn dài hơn số cột ở đây — nói rõ để khỏi bị hiểu là thiếu dữ liệu. */}
           {statistics.attentionCheckCount > 0 && (
             <span className="statistics-trap-note">
-              Bộ có <strong>{statistics.attentionCheckCount} câu bẫy</strong>, không đánh số và
-              không lên bảng
+              Bộ câu hỏi này có <strong>{statistics.attentionCheckCount} câu kiểm tra chú ý</strong>{' '}
+              (không đánh số thứ tự và không hiển thị thành cột trong bảng).{' '}
             </span>
           )}
           <span>
-            Tính điểm lần cuối: <strong>{formatDateTime(statistics.lastCalculatedAt)}</strong>
+            Tính điểm lần cuối lúc <strong>{formatDateTime(statistics.lastCalculatedAt)}</strong>
             {statistics.lastCalculatedByEmail && (
-              <> · bởi <strong>{statistics.lastCalculatedByEmail}</strong></>
+              <> (thực hiện bởi <strong>{statistics.lastCalculatedByEmail}</strong>)</>
             )}
+            .
           </span>
-          {/* Hai vòng lọc đang áp, in ra ngay cạnh số liệu để không ai phải đoán
-              bảng đang bỏ lớp nào. Đổi cấu hình ở nút Cập nhật điểm. */}
         </section>
       )}
 
@@ -701,8 +700,18 @@ export const SurveyStatisticsPage: React.FC = () => {
         <div className="admin-alert admin-alert--warning" role="status">
           <TriangleAlert aria-hidden="true" />
           <span>
-            Có <strong>{statistics.responsesSinceLastCalculation} phiếu</strong> về sau lần tính gần
-            nhất. Bấm <strong>Cập nhật điểm</strong> để cập nhật.
+            Có <strong>{statistics.responsesSinceLastCalculation.toLocaleString('vi-VN')} phiếu</strong> mới gửi về sau lần tính gần
+            nhất.{' '}
+            {isPublished ? (
+              <>
+                Đợt này đã công bố kết quả nên số liệu đang khóa. Muốn cập nhật các phiếu mới,
+                chọn <strong>Hủy công bố kết quả</strong> trước rồi tính lại điểm.
+              </>
+            ) : (
+              <>
+                Bấm <strong>Tính lại điểm khảo sát</strong> để cập nhật số liệu.
+              </>
+            )}
           </span>
         </div>
       )}
@@ -714,7 +723,7 @@ export const SurveyStatisticsPage: React.FC = () => {
           <CircleAlert aria-hidden="true" />
           <span>
             Đợt này chưa chốt điểm lần nào, nên các cột điểm (C1, C2…, Điểm trung bình) đang
-            để trống. Bấm <strong>Cập nhật điểm</strong> để tính.
+            để trống. Bấm <strong>Tính lại điểm khảo sát</strong> để tính điểm cho đợt này.
           </span>
         </div>
       )}
@@ -737,7 +746,7 @@ export const SurveyStatisticsPage: React.FC = () => {
             <Search aria-hidden="true" size={16} />
             <input
               type="search"
-              placeholder="Tìm học phần, giảng viên, bộ môn hoặc khoa/viện"
+              placeholder="Tìm học phần, giảng viên, bộ môn hoặc khoa / viện"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
             />
@@ -746,11 +755,11 @@ export const SurveyStatisticsPage: React.FC = () => {
             {filteredRows.length} kết quả
           </span>
           {/* Radio chứ không phải checkbox: mỗi lần chỉ xem ĐÚNG một nhóm lớp. */}
-          <div className="statistics-filter-options" role="radiogroup" aria-label="Nhóm lớp học phần">
+          <div className="statistics-filter-options" role="radiogroup" aria-label="Lọc lớp theo điều kiện tính điểm">
             {([
               ['all', 'Toàn bộ'],
-              ['eligible', 'Các lớp học phần đủ điều kiện'],
-              ['ineligible', 'Các lớp học phần không đủ điều kiện'],
+              ['eligible', 'Các lớp học phần đủ điều kiện tính điểm'],
+              ['ineligible', 'Các lớp học phần không đủ điều kiện tính điểm'],
             ] as const).map(([value, label]) => (
               <label key={value} className="statistics-filter-option">
                 <input
@@ -811,10 +820,10 @@ export const SurveyStatisticsPage: React.FC = () => {
                 <th className="col-metric" scope="col">
                   {filters.filterHeader('totalResponseCount', 'Số phiếu đã thu')}
                 </th>
-                <th className="col-metric" scope="col" title="Số phiếu qua được bộ lọc nhiễu">
+                <th className="col-metric" scope="col" title="Số phiếu hợp lệ theo quy tắc lọc đang áp dụng">
                   {filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
                 </th>
-                <th className="col-metric" scope="col" title="Phiếu bị bộ lọc nhiễu loại">
+                <th className="col-metric" scope="col" title="Phiếu không hợp lệ theo quy tắc lọc đang áp dụng">
                   {filters.filterHeader('invalidResponseCount', 'Số phiếu không hợp lệ')}
                 </th>
                 <th
@@ -848,7 +857,7 @@ export const SurveyStatisticsPage: React.FC = () => {
                   {filters.filterHeader('openCommentCount', 'Số ý kiến mở')}
                 </th>
                 <th className="col-right col-right-1" scope="col">
-                  {filters.filterHeader('eligibility', 'Mô tả')}
+                  {filters.filterHeader('eligibility', 'Điều kiện tính điểm')}
                 </th>
               </tr>
             </thead>
@@ -878,9 +887,12 @@ export const SurveyStatisticsPage: React.FC = () => {
                 const missingScoreReason = lastCalculatedAt === null
                   ? 'Đợt chưa được bấm tính điểm.'
                   : enoughNow
-                    ? 'Số phiếu hiện tại đã đủ hai vòng lọc nhưng lần chốt gần nhất thì chưa.'
-                      + ' Bấm "Cập nhật điểm" để cập nhật.'
-                    : 'Lớp không qua vòng lọc: cần tỷ lệ phản hồi ≥ '
+                    ? isPublished
+                      ? `Số phiếu hiện tại đã đạt tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% và tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%, nhưng lần chốt gần nhất thì chưa.`
+                        + ' Đợt khảo sát này đã công bố kết quả nên bạn cần bấm "Hủy công bố kết quả" trước rồi mới tính lại điểm.'
+                      : `Số phiếu hiện tại đã đạt tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% và tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%, nhưng lần chốt gần nhất thì chưa.`
+                        + ' Bạn hãy bấm "Tính lại điểm khảo sát" để cập nhật số liệu.'
+                    : 'Lớp học phần chưa đạt điều kiện tính điểm: cần tỷ lệ phản hồi ≥ '
                       + `${thresholds.minimumResponseRate}% và tỷ lệ phiếu hợp lệ ≥ `
                       + `${thresholds.minimumValidRate}%.`;
 
@@ -965,7 +977,11 @@ export const SurveyStatisticsPage: React.FC = () => {
                               color: '#92400e',
                               fontWeight: 600,
                             }}
-                            title="Đã đủ số phiếu, bấm Cập nhật điểm để chốt điểm"
+                            title={
+                              isPublished
+                                ? 'Lớp đã đủ số phiếu theo quy định nhưng đợt khảo sát đã công bố kết quả. Cần hủy công bố trước nếu muốn tính lại điểm'
+                                : 'Lớp đã đủ số phiếu theo quy định, bấm Tính lại điểm khảo sát để chốt điểm'
+                            }
                           >
                             Chờ chốt điểm
                           </span>

@@ -11,7 +11,6 @@ import {
   Target,
 } from 'lucide-react';
 import { useSemester } from '../context/semesterContext';
-import { ScoringConfigNote } from '../components/ScoringConfigNote';
 import { DataTable } from '../components/DataTable';
 import type { Column } from '../components/DataTable';
 import type { CourseSectionSurvey, SemesterSurvey } from '../types';
@@ -275,7 +274,7 @@ const progressColumns = [
     align: 'right' as const,
     numberFormat: '0',
   },
-  { key: 'status', header: 'Trạng thái', width: 14, align: 'left' as const },
+  { key: 'status', header: 'Trạng thái thu phiếu', width: 14, align: 'left' as const },
 ];
 
 export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
@@ -462,13 +461,13 @@ export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
         selectedSurvey?.surveyName || 'hoc-phan'
       }-${activeSemesterLabel}`,
       title: 'BÁO CÁO TIẾN ĐỘ THU PHIẾU KHẢO SÁT Ý KIẾN SINH VIÊN',
-      subtitle: 'Hệ thống Khảo sát & Đảm bảo Chất lượng Đào tạo VMU',
+      subtitle: 'Hệ thống Khảo sát chất lượng đào tạo, Trường Đại học Hàng hải Việt Nam',
       breadcrumb: ['Tiến độ thu phiếu'],
       info: {
         'Tổng số lớp khảo sát': progressItems.length,
         'Tổng số phiếu phải thu': totalTarget,
         'Số phiếu đã thu': `${totalActual} (đạt ${overallRate}%)`,
-        [`Lớp đạt chỉ tiêu (≥${targetRate}%)`]: completedCount,
+        [`Lớp đạt chỉ tiêu thu phiếu (≥${targetRate}%)`]: completedCount,
         [`Lớp ${pendingStatus.toLowerCase()} (<${targetRate}%)`]: pendingCount,
       },
       summaryNotes: [
@@ -481,29 +480,29 @@ export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
           sheetName: 'Tien do toan bo lop',
           // Đúng những dòng đang nằm trên bảng sau ô tìm kiếm, không phải cả danh sách:
           // lọc xong rồi xuất mà tệp vẫn đầy đủ thì người nhận không đối chiếu được.
-          title: `1. TIẾN ĐỘ THU PHIẾU TẤT CẢ CÁC LỚP HỌC PHẦN (${filtered.length} LỚP)`,
+          title: `1. TIẾN ĐỘ THU PHIẾU CÁC LỚP HỌC PHẦN TRONG BẢNG (${filtered.length} LỚP)`,
           columns: progressColumns,
           data: filtered,
         },
         collectionClosed
           ? {
             sheetName: 'Lop khong dat chi tieu',
-            title: `2. DANH SÁCH LỚP KHÔNG ĐẠT CHỈ TIÊU (${pendingItems.length} LỚP)`,
-            subtitle: `Đợt đã kết thúc và phát hành điểm, các lớp có tỷ lệ phản hồi dưới ${targetRate}%`,
+            title: `2. DANH SÁCH LỚP KHÔNG ĐẠT CHỈ TIÊU THU PHIẾU (${pendingItems.length} LỚP)`,
+            subtitle: `Đợt khảo sát đã kết thúc và công bố kết quả. Danh sách dưới đây gồm các lớp học phần có tỷ lệ phản hồi dưới ${targetRate}%.`,
             columns: progressColumns,
             data: pendingItems,
           }
           : {
             sheetName: 'Lop dang thu',
             title: `2. DANH SÁCH LỚP ĐANG THU CẦN ĐÔN ĐỐC (${pendingItems.length} LỚP)`,
-            subtitle: `Các lớp có tỷ lệ phản hồi dưới ${targetRate}% - cần gửi thông báo nhắc nhở`,
+            subtitle: `Danh sách dưới đây gồm các lớp học phần có tỷ lệ phản hồi dưới ${targetRate}% cần gửi thông báo nhắc nhở.`,
             columns: progressColumns,
             data: pendingItems,
-            summaryNotes: ['Đề nghị các Khoa/Viện và Bộ môn thông báo đến giảng viên nhắc nhở sinh viên tham gia khảo sát.'],
+            summaryNotes: ['Đề nghị các Khoa / Viện và Bộ môn thông báo đến giảng viên nhắc nhở sinh viên tham gia khảo sát.'],
           },
         {
           sheetName: 'Lop da hoan thanh',
-          title: `3. DANH SÁCH LỚP ĐẠT CHỈ TIÊU XUẤT SẮC (${completedItems.length} LỚP)`,
+          title: `3. DANH SÁCH LỚP ĐẠT CHỈ TIÊU THU PHIẾU (${completedItems.length} LỚP)`,
           subtitle: `Các lớp đã đạt tỷ lệ phản hồi từ ${targetRate}% trở lên`,
           columns: progressColumns,
           data: completedItems,
@@ -629,7 +628,7 @@ export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
     },
     {
       key: 'status',
-      header: 'Trạng thái',
+      header: 'Trạng thái thu phiếu',
       width: '10%',
       filterValue: (item) => item.status,
       render: (item) => {
@@ -697,32 +696,34 @@ export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
             </div>
           </section>
 
-          <ScoringConfigNote />
+          {/* Trang Tiến độ thu phiếu hiển thị toàn bộ lớp trong đợt (kể cả lớp 0%) nên không đặt banner lọc lớp >= 10%. */}
 
           <section className="operations-metrics" aria-label="Tổng quan tiến độ">
             <div className="operation-metric">
               <span className="operation-metric-icon"><Target className="operation-icon" aria-hidden="true" /></span>
-              <span className="operation-metric-label">Số phiếu dự kiến thu về</span>
-              <strong className="operation-metric-value">{totalTarget.toLocaleString()}</strong>
-              <span className="operation-metric-note">Theo tổng số phiếu phải thu tất cả nhóm lớp</span>
+              <span className="operation-metric-label">Tổng số phiếu phải thu</span>
+              <strong className="operation-metric-value">{totalTarget.toLocaleString('vi-VN')} phiếu</strong>
+              <span className="operation-metric-note">Tổng sĩ số sinh viên của các lớp học phần trong đợt khảo sát này.</span>
             </div>
             <div className="operation-metric operation-metric--success">
               <span className="operation-metric-icon"><ClipboardCheck className="operation-icon" aria-hidden="true" /></span>
               <span className="operation-metric-label">Số phiếu đã thu</span>
-              <strong className="operation-metric-value">{totalActual.toLocaleString()}</strong>
-              <span className="operation-metric-note">Tỷ lệ phản hồi đạt {overallRate}% theo số phiếu dự kiến thu về  </span>
+              <strong className="operation-metric-value">{totalActual.toLocaleString('vi-VN')} phiếu</strong>
+              <span className="operation-metric-note">
+                Tỷ lệ phản hồi đạt {totalTarget > 0 ? ((totalActual / totalTarget) * 100).toFixed(1).replace('.', ',') : '0,0'}% trên tổng số phiếu phải thu.
+              </span>
             </div>
             <div className="operation-metric operation-metric--warning">
               <span className="operation-metric-icon"><CheckCircle2 className="operation-icon" aria-hidden="true" /></span>
-              <span className="operation-metric-label">Nhóm đạt chỉ tiêu (≥ {targetRate}%)</span>
-              <strong className="operation-metric-value">{completedCount} / {progressItems.length}</strong>
-              <span className="operation-metric-note">Nhóm đạt chỉ tiêu thu phiếu</span>
+              <span className="operation-metric-label">Lớp đạt chỉ tiêu thu phiếu (≥ {targetRate}%)</span>
+              <strong className="operation-metric-value">{completedCount.toLocaleString('vi-VN')} / {progressItems.length.toLocaleString('vi-VN')} lớp</strong>
+              <span className="operation-metric-note">Số lớp đạt chỉ tiêu trên tổng số lớp học phần được khảo sát.</span>
             </div>
             <div className="operation-metric">
               <span className="operation-metric-icon"><MessageSquareText className="operation-icon" aria-hidden="true" /></span>
               <span className="operation-metric-label">Số ý kiến mở</span>
-              <strong className="operation-metric-value">{(Number.isFinite(openCommentCount) ? openCommentCount : 0).toLocaleString()}</strong>
-              <span className="operation-metric-note">Ý kiến khác do sinh viên nhập</span>
+              <strong className="operation-metric-value">{(Number.isFinite(openCommentCount) ? openCommentCount : 0).toLocaleString('vi-VN')} ý kiến</strong>
+              <span className="operation-metric-note">Tổng số ý kiến tự do do sinh viên viết thêm trong phiếu khảo sát.</span>
             </div>
           </section>
 
@@ -739,7 +740,7 @@ export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
             toolbarActions={(
               <>
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 650 }}>
-                <span style={{ whiteSpace: 'nowrap' }}>Tỷ lệ phản hồi (%)</span>
+                <span style={{ whiteSpace: 'nowrap' }}>Chỉ tiêu tỷ lệ phản hồi (%)</span>
                 <input
                   type="number"
                   min={1}
@@ -754,7 +755,7 @@ export const SurveyProgressPage: React.FC<SurveyProgressPageProps> = ({
                     if (event.key === 'Enter') event.currentTarget.blur();
                   }}
                   title={canSetTarget
-                    ? 'Lớp có tỷ lệ phản hồi từ mức này trở lên được gắn nhãn Đạt chỉ tiêu. Chỉ áp cho trang này, lưu khi rời ô.'
+                    ? 'Lớp có tỷ lệ phản hồi từ mức này trở lên được gắn nhãn Đạt chỉ tiêu. Chỉ tiêu này dùng để theo dõi tiến độ thu phiếu. Thay đổi được lưu khi bạn rời ô.'
                     : 'Chỉ quản trị hệ thống và quản trị khảo sát được đặt chỉ tiêu này.'}
                   style={{
                     width: 80,

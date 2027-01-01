@@ -25,3 +25,13 @@
   margin-top: 1px;
   color: #0788b8;
 }
+
+.scoring-config-note--published {
+  border-color: #a7d7c5;
+  border-left-color: #0f766e;
+  background: #f0faf7;
+}
+
+.scoring-config-note--published svg {
+  color: #0f766e;
+}

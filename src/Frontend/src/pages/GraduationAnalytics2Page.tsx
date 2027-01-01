@@ -131,13 +131,13 @@ const chartMetrics: Array<{ id: ExploreChartMetric; label: string }> = [
 
 const chartDimensions: Array<{ id: ExploreChartDimension; label: string }> = [
   { id: 'period', label: 'Đợt tốt nghiệp' },
-  { id: 'faculty', label: 'Khoa' },
+  { id: 'faculty', label: 'Khoa / Viện' },
   { id: 'program', label: 'Chuyên ngành' },
   { id: 'cohort', label: 'Khóa' },
 ];
 
 const chartSeriesDimensions: Array<{ id: Exclude<ExploreChartDimension, 'period'>; label: string }> = [
-  { id: 'faculty', label: 'Khoa' },
+  { id: 'faculty', label: 'Khoa / Viện' },
   { id: 'program', label: 'Chuyên ngành' },
   { id: 'cohort', label: 'Khóa' },
 ];
@@ -156,7 +156,7 @@ const chartMetricTitle: Record<ExploreChartMetric, string> = {
 
 const chartDimensionTitle: Record<ExploreChartDimension, string> = {
   period: 'đợt',
-  faculty: 'khoa/viện',
+  faculty: 'khoa / viện',
   program: 'chuyên ngành',
   cohort: 'khóa',
 };
@@ -288,7 +288,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
   const exploreLoading = exploreRequest.loading;
   const exploreError = exploreRequest.error;
   const [academicYearStart, setAcademicYearStart] = useState(currentAcademicYearStart());
-  // Chỉ liệt kê năm học đã có khoá học, không sinh dải năm theo đồng hồ hệ thống.
+  // Chỉ liệt kê năm học đã có khóa học, không sinh dải năm theo đồng hồ hệ thống.
   const [academicYears, setAcademicYears] = useState<number[]>([]);
   const [importTarget, setImportTarget] = useState<GraduationImportTarget | null>(null);
   const [previewPeriod, setPreviewPeriod] = useState<GraduationManagedPeriod | null>(null);
@@ -315,7 +315,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
       setCutoffPeriodId((current) => preferredPeriodId
         ?? (current && next.some((period) => period.periodId === current) ? current : latest?.periodId ?? null));
     } catch {
-      setError('Không tải được dữ liệu thống kê tốt nghiệp.');
+      setError('Hệ thống không tải được dữ liệu thống kê tốt nghiệp. Hãy tải lại trang rồi thử lại.');
     } finally {
       setLoading(false);
     }
@@ -333,7 +333,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
         setAcademicYearStart((current) =>
           years.includes(current) ? current : years[0] ?? current);
       } catch {
-        if (!cancelled) setError('Không tải được danh sách năm học.');
+        if (!cancelled) setError('Hệ thống không tải được danh sách năm học.');
       }
     })();
     return () => { cancelled = true; };
@@ -380,7 +380,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
       if (!cancelled) {
         dispatchExploreRequest({
           type: 'failure',
-          message: 'Không tải được số liệu với phạm vi đang chọn.',
+          message: 'Hệ thống không tải được số liệu cho phạm vi đang chọn.',
         });
       }
     });
@@ -430,7 +430,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
     value: programSelectionValue(item.parentValue, item.value),
     label: selectedFacultyKeys.length === 1
       ? item.label
-      : `${item.label} · ${facultyLabelByKey.get(item.parentValue ?? '') ?? 'Chưa xác định khoa'}`,
+      : `${item.label} · ${facultyLabelByKey.get(item.parentValue ?? '') ?? 'Chưa xác định khoa / viện'}`,
   })), [availablePrograms, facultyLabelByKey, selectedFacultyKeys.length]);
   const singleSelectedCohort = selectedCohorts.length === 1 ? selectedCohorts[0] : '';
   const singleSelectedFaculty = selectedFacultyKeys.length === 1 ? selectedFacultyKeys[0] : '';
@@ -601,7 +601,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
     if (!explore) return null;
     const chartDataUrl = graduationChartRef.current?.getPngDataUrl();
     if (!chartDataUrl) {
-      toast.error('Biểu đồ chưa sẵn sàng để xuất. Vui lòng thử lại.');
+      toast.error('Biểu đồ đang được vẽ nên chưa xuất được. Bạn hãy chờ vài giây rồi thử lại.');
       return null;
     }
     const cohortLabel = displayedCohorts.length > 0
@@ -609,7 +609,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
       : 'Tất cả khóa';
     const facultyLabel = selectedFacultyKeys.length > 0
       ? selectedFacultyKeys.map((key) => facultyLabelByKey.get(key) ?? key).join(', ')
-      : 'Tất cả khoa';
+      : 'Tất cả khoa / viện';
     const programLabelByValue = new Map(programOptions.map((option) => [option.value, option.label]));
     const programLabel = selectedProgramKeys.length > 0
       ? selectedProgramKeys.map((key) => programLabelByValue.get(key) ?? key).join(', ')
@@ -618,7 +618,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
       ? explore.scope.cutoffPeriodLabel
       : `${explore.scope.startPeriodLabel} → ${explore.scope.cutoffPeriodLabel}`;
     const chartDescription = `${isDisplayedCumulativeCombo
-      ? 'Cột: riêng từng đợt · Đường: tổng tích lũy'
+      ? 'Cột thể hiện số liệu riêng từng đợt, đường thể hiện tổng tích lũy qua các đợt.'
       : displayedChartSeries
         ? `Nhóm phụ theo ${chartSeriesDimensions.find((item) => item.id === displayedChartSeries)?.label.toLocaleLowerCase('vi-VN')}`
         : 'Không chia nhóm phụ'} · Tỷ lệ trên ${usesGraduatedDenominator(displayedChartMetric) ? 'số sinh viên đã tốt nghiệp' : 'số sinh viên đầu vào'}`;
@@ -662,7 +662,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
         'Phạm vi': explore.scope.mode === 'cohortCumulative' ? 'Tích lũy qua các đợt' : 'Riêng một đợt',
         'Mốc dữ liệu': periodLabel,
         'Khóa': cohortLabel,
-        'Khoa': facultyLabel,
+        'Khoa / Viện': facultyLabel,
         'Chuyên ngành': programLabel,
         'Số nhóm dữ liệu': chartModel.data.length,
         ...kpiInfo,
@@ -763,7 +763,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
     }
     if (previewPeriod?.periodId === period.periodId) setPreviewPeriod(null);
     await loadPeriods();
-    toast.success(`Đã xóa toàn bộ dữ liệu đã import của Đợt ${period.roundNumber}.`);
+    toast.success(`Đã xóa toàn bộ dữ liệu đã nhập của Đợt ${period.roundNumber}.`);
   };
 
   const addRound = () => {
@@ -791,7 +791,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
     try {
       setRevisions(await graduationAnalytics2Api.revisions(periodId));
     } catch {
-      toast.error('Không tải được lịch sử tải lên.');
+      toast.error('Hệ thống không tải được lịch sử tải lên dữ liệu.');
     } finally {
       setHistoryLoading(false);
     }
@@ -804,18 +804,18 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
       <label>Đến đợt<select value={cutoffPeriodId ?? ''} onChange={(event) => handleCutoffPeriodChange(Number(event.target.value))}>{periodsByAcademicYear.map(([academicYearLabel, yearPeriods]) => <optgroup key={academicYearLabel} label={academicYearLabel}>{yearPeriods.map((period) => <option key={period.periodId} value={period.periodId}>{periodOptionLabel(period)}</option>)}</optgroup>)}</select></label>
     </> : <label>Mốc dữ liệu<select value={cutoffPeriodId ?? ''} onChange={(event) => { setCutoffPeriodId(Number(event.target.value)); setSelectedFacultyKeys([]); setSelectedProgramKeys([]); setSelectedCohorts([]); setChartGroupBy(recommendedChartGroup(mode, '', '', '')); setChartSeriesBy(''); }}>{periodsByAcademicYear.map(([academicYearLabel, yearPeriods]) => <optgroup key={academicYearLabel} label={academicYearLabel}>{yearPeriods.map((period) => <option key={period.periodId} value={period.periodId}>{periodOptionLabel(period)}</option>)}</optgroup>)}</select></label>}
     <div className="graduation-filter-field"><span>Khóa</span><GraduationFilterMultiSelect options={(facets?.cohorts ?? []).map((item) => ({ value: item, label: formatCohortCode(item) }))} value={selectedCohorts} onChange={handleCohortChange} allLabel="Tất cả khóa" selectedLabel={(count) => `${count} khóa đã chọn`} searchPlaceholder="Tìm khóa..." searchAriaLabel="Tìm khóa" dialogAriaLabel="Chọn các khóa cần thống kê" emptyMessage="Không tìm thấy khóa phù hợp." /></div>
-    <div className="graduation-filter-field"><span>Khoa</span><GraduationFilterMultiSelect options={facultyOptions} value={selectedFacultyKeys} onChange={handleFacultyChange} allLabel="Tất cả khoa" selectedLabel={(count) => `${count} khoa đã chọn`} searchPlaceholder="Tìm khoa..." searchAriaLabel="Tìm khoa" dialogAriaLabel="Chọn các khoa cần thống kê" emptyMessage="Không tìm thấy khoa phù hợp." /></div>
+    <div className="graduation-filter-field"><span>Khoa / Viện</span><GraduationFilterMultiSelect options={facultyOptions} value={selectedFacultyKeys} onChange={handleFacultyChange} allLabel="Tất cả khoa / viện" selectedLabel={(count) => `${count} khoa / viện đã chọn`} searchPlaceholder="Tìm khoa / viện..." searchAriaLabel="Tìm khoa / viện" dialogAriaLabel="Chọn các khoa / viện cần thống kê" emptyMessage="Không có khoa / viện nào khớp với từ khóa." /></div>
     <div className="graduation-filter-field"><span>Chuyên ngành</span><GraduationFilterMultiSelect options={programOptions} value={selectedProgramKeys} onChange={handleProgramChange} allLabel="Tất cả chuyên ngành" selectedLabel={(count) => `${count} chuyên ngành đã chọn`} searchPlaceholder="Tìm chuyên ngành..." searchAriaLabel="Tìm chuyên ngành" dialogAriaLabel="Chọn các chuyên ngành cần thống kê" emptyMessage="Không tìm thấy chuyên ngành phù hợp." /></div>
     <button type="button" className="btn graduation-filter-reset" onClick={resetFilters}><RotateCcw aria-hidden="true" />Đặt lại</button>
   </div>;
 
-  if (loading) return <div className="graduation-page"><div className="graduation-state"><LoaderCircle className="spin" /> Đang tải module...</div></div>;
+  if (loading) return <div className="graduation-page"><div className="graduation-state"><LoaderCircle className="spin" /> Đang tải dữ liệu...</div></div>;
 
   return <div className="graduation-page">
     {error && <div className="graduation-alert" role="alert">{error}</div>}
 
     {view === 'explore' && <section className="graduation-tab-panel">
-      {periods.length === 0 ? <div className="graduation-empty"><FileSpreadsheet size={42} /><h2>Chưa có dữ liệu</h2><p>Hãy mở mục Tải lên dữ liệu trong nhóm Thống kê tốt nghiệp để tải danh sách sinh viên tốt nghiệp đầu tiên.</p></div> : <>
+      {periods.length === 0 ? <div className="graduation-empty"><FileSpreadsheet size={42} /><h2>Chưa có dữ liệu tốt nghiệp nào</h2><p>Bạn hãy mở mục Tải lên dữ liệu trong nhóm Thống kê tốt nghiệp để nhập danh sách sinh viên tốt nghiệp đầu tiên.</p></div> : <>
         {exploreError && <div className="graduation-alert" role="alert">{exploreError}</div>}
         {!explore && <>{renderExploreControls()}{exploreLoading && <div className="graduation-overview-status"><LoaderCircle className="spin" /> Đang tính số liệu...</div>}</>}
         {explore && <>
@@ -866,13 +866,13 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
                     <strong>Cách cấu hình biểu đồ</strong>
                     <ul>
                       <li>Bộ lọc phía trên giới hạn tập sinh viên được thống kê.</li>
-                      <li>Trong phạm vi tích lũy, <b>Từ đợt</b> và <b>Đến đợt</b> xác định khoảng tính; số tích lũy bắt đầu lại từ đợt đầu khoảng.</li>
+                      <li>Trong phạm vi tích lũy, <b>Từ đợt</b> và <b>Đến đợt</b> xác định khoảng tính, số tích lũy bắt đầu lại từ đợt đầu khoảng.</li>
                       <li><b>Tiêu chí</b> là số liệu cần xem.</li>
                       <li><b>So sánh theo</b> tạo các nhóm trên biểu đồ.</li>
                       <li><b>Nhóm phụ</b> chia mỗi nhóm chính theo một tiêu chí bổ sung.</li>
                       <li>Để xem tổng quan tích lũy, chọn <b>Đợt tốt nghiệp</b> và nhóm phụ theo <b>Khóa</b>.</li>
-                      <li>Biểu đồ chồng cần nhóm phụ; biểu đồ tròn chỉ dùng khi không chia nhóm phụ và có tối đa 12 nhóm.</li>
-                      <li>Trong phạm vi tích lũy, đường thể hiện tổng tích lũy; cột (khi không chia nhóm phụ) thể hiện riêng từng đợt.</li>
+                      <li>Biểu đồ chồng cần nhóm phụ. Biểu đồ tròn chỉ dùng khi không chia nhóm phụ và có tối đa 12 nhóm.</li>
+                      <li>Trong phạm vi tích lũy, đường thể hiện tổng tích lũy, cột (khi không chia nhóm phụ) thể hiện riêng từng đợt.</li>
                     </ul>
                   </div>
                 </details>
@@ -880,7 +880,7 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
               <label>Tiêu chí<select value={chartMetric} onChange={(event) => setChartMetric(event.target.value as ExploreChartMetric)}>{chartMetrics.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
               <label>So sánh theo<select value={chartGroupBy} onChange={(event) => { const next = event.target.value as ExploreChartDimension; setChartGroupBy(next); if (chartSeriesBy === next || (next === 'program' && chartSeriesBy === 'faculty')) setChartSeriesBy(''); }}>{chartDimensions.map((item) => <option key={item.id} value={item.id} disabled={!availableChartGroups.has(item.id)}>{item.label}</option>)}</select></label>
               <label>Nhóm phụ<select value={chartSeriesBy} onChange={(event) => setChartSeriesBy(event.target.value as ExploreChartSeries)}><option value="">Không chia nhóm phụ</option>{chartSeriesDimensions.map((item) => <option key={item.id} value={item.id} disabled={!isChartSeriesAvailable(item.id)}>{item.label}</option>)}</select></label>
-              {allChartDimensionsFixed && <p className="graduation-builder__error">Tất cả chiều so sánh đã bị cố định. Hãy bỏ bớt bộ lọc để biểu đồ có nhiều nhóm.</p>}
+              {allChartDimensionsFixed && <p className="graduation-builder__error">Tất cả chiều so sánh đã bị cố định. Bỏ bớt bộ lọc để biểu đồ có nhiều nhóm hơn.</p>}
               <fieldset>
                 <legend>Loại biểu đồ</legend>
                 <div className="graduation-chart-types">
@@ -908,8 +908,8 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
               <label className="graduation-builder__check"><input type="checkbox" checked={showChartLabels} onChange={(event) => setShowChartLabels(event.target.checked)} /> Hiển thị nhãn giá trị</label>
             </aside>
             <article className="graduation-chart-panel">
-              <header><div><h2>{selectedGraduationChartTitle}</h2><p>{isDisplayedCumulativeCombo ? 'Cột: riêng từng đợt · Đường: tổng tích lũy' : displayedChartSeries ? `Nhóm phụ theo ${chartSeriesDimensions.find((item) => item.id === displayedChartSeries)?.label.toLocaleLowerCase('vi-VN')}` : 'Không chia nhóm phụ'} · Tỷ lệ trên {usesGraduatedDenominator(displayedChartMetric) ? 'số sinh viên đã tốt nghiệp' : 'số sinh viên đầu vào'}; số lượng hiển thị trong tooltip</p></div><div className="graduation-panel-actions"><span className={exploreLoading ? 'is-updating' : ''}>{exploreLoading ? <><LoaderCircle className="spin" /> Đang cập nhật</> : `${chartModel.data.length} ${isDisplayedCumulativeTimeline ? 'mốc thời gian' : 'nhóm dữ liệu'}`}</span>{chartModel.data.length > 0 && <div className="graduation-chart-zoom-controls"><button type="button" onClick={() => graduationChartRef.current?.zoomOut()} disabled={!chartZoomAvailable || chartZoomPercent <= 100} title="Thu nhỏ biểu đồ" aria-label="Thu nhỏ biểu đồ"><Minus aria-hidden="true" /></button><span className="graduation-chart-zoom" aria-live="polite">Zoom {chartZoomPercent}%</span><button type="button" onClick={() => graduationChartRef.current?.zoomIn()} disabled={!chartZoomAvailable || chartZoomPercent >= 2000} title="Phóng to biểu đồ" aria-label="Phóng to biểu đồ"><Plus aria-hidden="true" /></button></div>}</div></header>
-              {chartModel.data.length > 0 ? <div className="graduation-chart"><GraduationEChart ref={graduationChartRef} type={chartType} data={chartModel.data} series={chartModel.series} unit="percent" showLabels={showChartLabels} onZoomChange={setChartZoomPercent} /></div> : <div className="graduation-chart-empty">{Array.isArray(explore.chartPoints) ? 'Không có dữ liệu phù hợp với cấu hình hiện tại.' : 'Backend API đang dùng phiên bản cũ. Hãy khởi động lại API để sử dụng cấu hình này.'}</div>}
+              <header><div><h2>{selectedGraduationChartTitle}</h2><p>{isDisplayedCumulativeCombo ? 'Cột thể hiện số liệu riêng từng đợt, đường thể hiện tổng tích lũy qua các đợt.' : displayedChartSeries ? `Nhóm phụ theo ${chartSeriesDimensions.find((item) => item.id === displayedChartSeries)?.label.toLocaleLowerCase('vi-VN')}` : 'Không chia nhóm phụ'} · Tỷ lệ trên {usesGraduatedDenominator(displayedChartMetric) ? 'số sinh viên đã tốt nghiệp' : 'số sinh viên đầu vào'} (di chuột vào từng cột để xem số lượng sinh viên cụ thể)</p></div><div className="graduation-panel-actions"><span className={exploreLoading ? 'is-updating' : ''}>{exploreLoading ? <><LoaderCircle className="spin" /> Đang cập nhật</> : `${chartModel.data.length} ${isDisplayedCumulativeTimeline ? 'mốc thời gian' : 'nhóm dữ liệu'}`}</span>{chartModel.data.length > 0 && <div className="graduation-chart-zoom-controls"><button type="button" onClick={() => graduationChartRef.current?.zoomOut()} disabled={!chartZoomAvailable || chartZoomPercent <= 100} title="Thu nhỏ biểu đồ" aria-label="Thu nhỏ biểu đồ"><Minus aria-hidden="true" /></button><span className="graduation-chart-zoom" aria-live="polite">Thu phóng {chartZoomPercent}%</span><button type="button" onClick={() => graduationChartRef.current?.zoomIn()} disabled={!chartZoomAvailable || chartZoomPercent >= 2000} title="Phóng to biểu đồ" aria-label="Phóng to biểu đồ"><Plus aria-hidden="true" /></button></div>}</div></header>
+              {chartModel.data.length > 0 ? <div className="graduation-chart"><GraduationEChart ref={graduationChartRef} type={chartType} data={chartModel.data} series={chartModel.series} unit="percent" showLabels={showChartLabels} onZoomChange={setChartZoomPercent} /></div> : <div className="graduation-chart-empty">{Array.isArray(explore.chartPoints) ? 'Không có dữ liệu phù hợp với cấu hình hiện tại.' : 'API đang chạy phiên bản cũ. Khởi động lại API để dùng cấu hình này.'}</div>}
             </article>
           </div>
           <GraduationSummaryTable
@@ -925,15 +925,15 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
 
     {view === 'manage' && <section className="graduation-tab-panel">
       <header className="graduation-import-heading">
-        <div className="graduation-import-heading__title"><CalendarRange size={20} /><h2>Tải lên đợt tốt nghiệp</h2></div>
+        <div className="graduation-import-heading__title"><CalendarRange size={20} /><h2>Tải lên dữ liệu tốt nghiệp</h2></div>
         <div className="graduation-import-heading__summary" aria-label="Tóm tắt năm học đang chọn"><span><strong>{managedPeriods.length}</strong> đợt đã tải lên</span><span><strong>{formatNumber(managedStudentCount)}</strong> sinh viên</span></div>
       </header>
       <div className="graduation-import-toolbar">
-        <label>Năm học<select value={academicYearStart} onChange={(event) => { setAcademicYearStart(Number(event.target.value)); setHistoryPeriodId(null); setRevisions([]); }}>{academicYears.map((year) => <option key={year} value={year}>{year}–{year + 1}</option>)}</select></label>
+        <label>Năm học<select value={academicYearStart} onChange={(event) => { setAcademicYearStart(Number(event.target.value)); setHistoryPeriodId(null); setRevisions([]); }}>{academicYears.map((year) => <option key={year} value={year}>{year}-{year + 1}</option>)}</select></label>
       </div>
       <div className="graduation-period-manager">
         <table>
-          <thead><tr><th>Đợt</th><th>Trạng thái</th><th>Tháng/năm xét</th><th>File đang dùng</th><th>Người tải lên</th><th>Số sinh viên</th><th>Lần cập nhật</th><th>Dòng bỏ</th><th>Hành động</th></tr></thead>
+          <thead><tr><th>Đợt</th><th>Trạng thái</th><th>Tháng/năm xét</th><th>Tệp dữ liệu đang dùng</th><th>Người tải lên</th><th>Số sinh viên</th><th>Lần cập nhật</th><th>Số dòng bị bỏ qua</th><th>Thao tác</th></tr></thead>
           <tbody>{rounds.map((round) => {
             const period = managedByRound.get(round);
             const canRemove = !period && round === visibleRoundCount && visibleRoundCount > Math.max(1, highestImportedRound);
@@ -941,24 +941,24 @@ export function GraduationAnalytics2Page({ view }: { view: GraduationAnalyticsVi
               <td><strong>Đợt {round}</strong></td>
               <td><span className={`graduation-period-status ${period ? 'is-ready' : 'is-empty'}`}><i />{period ? 'Đã có dữ liệu' : 'Chờ tải lên'}</span></td>
               <td>{period ? reviewDateLabel(period.reviewMonth, period.reviewYear) : <span className="graduation-muted">Chọn khi tải lên</span>}</td>
-              <td title={period?.originalFileName}>{period ? <><strong className="graduation-file-name">{period.originalFileName}</strong><small>Tải lên vào {new Date(period.importedAtUtc).toLocaleTimeString('vi-VN')} ngày {new Date(period.importedAtUtc).toLocaleDateString('vi-VN')}</small></> : <span className="graduation-muted">Chưa chọn file Excel</span>}</td>
+              <td title={period?.originalFileName}>{period ? <><strong className="graduation-file-name">{period.originalFileName}</strong><small>Tải lên vào {new Date(period.importedAtUtc).toLocaleTimeString('vi-VN')} ngày {new Date(period.importedAtUtc).toLocaleDateString('vi-VN')}</small></> : <span className="graduation-muted">Chưa chọn tệp Excel</span>}</td>
               <td title={period?.importedByName}>{period?.importedByName || '—'}</td>
               <td>{period ? formatNumber(period.studentCount) : '—'}</td>
               <td style={{ textAlign: 'left' }}>{period ? `Lần ${period.activeRevisionNumber}` : '—'}</td>
               <td className={period?.skippedRowCount ? 'has-warning' : ''}>{period ? period.skippedRowCount : '—'}</td>
               <td><div className="graduation-row-actions">
-                <button type="button" className="btn btn-secondary graduation-icon-button" onClick={() => setImportTarget({ academicYearStart, roundNumber: round, period })} title={period ? `Tải lên lại Đợt ${round}` : `Tải file lên cho Đợt ${round}`} aria-label={period ? `Tải lên lại Đợt ${round}` : `Tải file lên cho Đợt ${round}`}><Upload aria-hidden="true" /></button>
-                {period && <button type="button" className="btn btn-secondary graduation-icon-button" onClick={() => setPreviewPeriod(period)} title={`Xem dữ liệu đã tải lên của Đợt ${round}`} aria-label={`Xem dữ liệu đã tải lên của Đợt ${round}`}><Eye aria-hidden="true" /></button>}
-                {period && <button type="button" className="btn btn-secondary graduation-icon-button" onClick={() => void toggleHistory(period.periodId)} aria-expanded={historyPeriodId === period.periodId} title={`${historyPeriodId === period.periodId ? 'Ẩn' : 'Xem'} lịch sử cập nhật Đợt ${round}`} aria-label={`${historyPeriodId === period.periodId ? 'Ẩn' : 'Xem'} lịch sử cập nhật Đợt ${round}`}><History aria-hidden="true" /></button>}
-                {period && <button type="button" className="btn btn-secondary graduation-icon-button graduation-icon-button--danger" onClick={() => setDeletePeriod(period)} title={`Xóa dữ liệu Đợt ${round}`} aria-label={`Xóa dữ liệu Đợt ${round}`}><Trash2 aria-hidden="true" /></button>}
-                {canRemove && <button type="button" className="btn btn-secondary graduation-icon-button graduation-icon-button--danger" onClick={removeLatestEmptyRound} title={`Xóa Đợt ${round}`} aria-label={`Xóa Đợt ${round}`}><Trash2 aria-hidden="true" /></button>}
+                <button type="button" className="btn btn-secondary graduation-icon-button" onClick={() => setImportTarget({ academicYearStart, roundNumber: round, period })} title={period ? `Tải lên lại đợt ${round}` : `Tải tệp lên cho đợt ${round}`} aria-label={period ? `Tải lên lại đợt ${round}` : `Tải tệp lên cho đợt ${round}`}><Upload aria-hidden="true" /></button>
+                {period && <button type="button" className="btn btn-secondary graduation-icon-button" onClick={() => setPreviewPeriod(period)} title={`Xem dữ liệu đã tải lên của đợt ${round}`} aria-label={`Xem dữ liệu đã tải lên của đợt ${round}`}><Eye aria-hidden="true" /></button>}
+                {period && <button type="button" className="btn btn-secondary graduation-icon-button" onClick={() => void toggleHistory(period.periodId)} aria-expanded={historyPeriodId === period.periodId} title={`${historyPeriodId === period.periodId ? 'Ẩn' : 'Xem'} lịch sử cập nhật đợt ${round}`} aria-label={`${historyPeriodId === period.periodId ? 'Ẩn' : 'Xem'} lịch sử cập nhật đợt ${round}`}><History aria-hidden="true" /></button>}
+                {period && <button type="button" className="btn btn-secondary graduation-icon-button graduation-icon-button--danger" onClick={() => setDeletePeriod(period)} title={`Xóa dữ liệu đợt ${round}`} aria-label={`Xóa dữ liệu đợt ${round}`}><Trash2 aria-hidden="true" /></button>}
+                {canRemove && <button type="button" className="btn btn-secondary graduation-icon-button graduation-icon-button--danger" onClick={removeLatestEmptyRound} title={`Xóa đợt ${round}`} aria-label={`Xóa đợt ${round}`}><Trash2 aria-hidden="true" /></button>}
               </div></td>
             </tr>;
           })}</tbody>
         </table>
       </div>
-      <div className="graduation-add-round"><button type="button" onClick={addRound}><Plus size={16} /> Thêm Đợt {visibleRoundCount + 1}</button></div>
-      {historyPeriodId && <div className="graduation-history"><h3>Lịch sử cập nhật</h3>{historyLoading ? <div className="graduation-state"><LoaderCircle className="spin" /> Đang tải...</div> : <table><thead><tr><th>Lần cập nhật</th><th>File</th><th>Thời gian</th><th>Người tải lên</th><th>Số sinh viên</th><th>Dòng bỏ</th><th>Lý do thay thế</th></tr></thead><tbody>{revisions.map((revision) => <tr key={revision.revisionId}><td>Lần {revision.revisionNumber}</td><td>{revision.originalFileName}</td><td>{new Date(revision.importedAtUtc).toLocaleString('vi-VN')}</td><td>{revision.importedByName}</td><td>{formatNumber(revision.importedRowCount)}</td><td>{revision.skippedRowCount}</td><td style={{ textAlign: 'left' }}>{revision.replaceReason ?? 'Tải lên lần đầu'}</td></tr>)}</tbody></table>}</div>}
+      <div className="graduation-add-round"><button type="button" onClick={addRound}><Plus size={16} /> Thêm đợt {visibleRoundCount + 1}</button></div>
+      {historyPeriodId && <div className="graduation-history"><h3>Lịch sử cập nhật</h3>{historyLoading ? <div className="graduation-state"><LoaderCircle className="spin" /> Đang tải...</div> : <table><thead><tr><th>Lần cập nhật</th><th>Tệp dữ liệu</th><th>Thời gian</th><th>Người tải lên</th><th>Số sinh viên</th><th>Số dòng bị bỏ qua</th><th>Lý do thay thế</th></tr></thead><tbody>{revisions.map((revision) => <tr key={revision.revisionId}><td>Lần {revision.revisionNumber}</td><td>{revision.originalFileName}</td><td>{new Date(revision.importedAtUtc).toLocaleString('vi-VN')}</td><td>{revision.importedByName}</td><td>{formatNumber(revision.importedRowCount)}</td><td>{revision.skippedRowCount}</td><td style={{ textAlign: 'left' }}>{revision.replaceReason ?? 'Tải lên lần đầu'}</td></tr>)}</tbody></table>}</div>}
     </section>}
 
     <GraduationImportDialog isOpen={Boolean(importTarget)} target={importTarget} onClose={() => setImportTarget(null)} onCommitted={handleCommitted} />

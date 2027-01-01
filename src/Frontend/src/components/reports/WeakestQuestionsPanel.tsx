@@ -40,11 +40,11 @@ export const WeakestQuestionsPanel: React.FC<WeakestQuestionsPanelProps> = ({
   return (
     <div className="reports-weakest">
       <p className="reports-weakest-hint">
-        Gộp từ {formatNumber(validResponseCount)} phiếu hợp lệ của các lớp
-        đủ điều kiện tính điểm ·{' '}
+        Bảng dưới đây tổng hợp từ {formatNumber(validResponseCount)} phiếu hợp lệ của các lớp học phần
+        đủ điều kiện tính điểm, sắp xếp theo thứ tự{' '}
         {lowestFirst
-          ? 'xếp từ tiêu chí bị chấm thấp nhất'
-          : 'xếp từ tiêu chí được chấm cao nhất'}
+          ? 'từ tiêu chí có điểm thấp nhất đến cao nhất.'
+          : 'từ tiêu chí có điểm cao nhất đến thấp nhất.'}
       </p>
 
       {/* Dựng đúng bộ khung của DataTable ở Danh mục đào tạo: shell → scroll → table. */}

@@ -27,7 +27,7 @@ export function ExportFailedRowsButton({ count, onExport, label }: ExportFailedR
     try {
       await onExport();
     } catch {
-      setError('Không tạo được tệp dòng lỗi. Hãy thử lại.');
+      setError('Hệ thống chưa tạo được tệp Excel chứa các dòng lỗi. Hãy thử xuất lại.');
     } finally {
       setExporting(false);
     }

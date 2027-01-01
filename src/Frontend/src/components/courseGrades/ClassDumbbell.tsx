@@ -90,7 +90,7 @@ export function ClassDumbbell({ sections, baseCourseCode }: { sections: Analysis
       <div className="cga-legend">
         <span><i style={{ background: COLORS.process }} />Điểm quá trình trung bình (tròn)</span>
         <span><i style={{ background: COLORS.exam, borderRadius: 0 }} />Điểm thi trung bình (vuông)</span>
-        <span>Đoạn nối càng dài, hai loại điểm của lớp càng chênh nhau; so giữa các lớp, không so với một con số cố định.</span>
+        <span>Đoạn nối càng dài, hai loại điểm của lớp càng chênh nhau (so sánh giữa các lớp, không so với một mốc cố định).</span>
       </div>
     </div>
   );

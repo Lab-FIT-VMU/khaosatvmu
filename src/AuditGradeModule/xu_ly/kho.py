@@ -148,7 +148,7 @@ def xac_nhan_nap(token):
     if not isinstance(token, str) or re.fullmatch(r'[0-9a-f]{16}', token) is None:
         raise ValueError('Mã xác nhận nạp không hợp lệ.')
     p = TAM / f'{token}.json'
-    het_han = 'Phiên nạp đã hết hạn, hãy chọn lại file.'
+    het_han = 'Phiên nạp đã hết hạn, vui lòng chọn lại tệp.'
     try:
         with p.open(encoding='utf-8') as f:
             if os.fstat(f.fileno()).st_mtime <= time.time() - TTL_PHIEN_NAP:

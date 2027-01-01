@@ -104,7 +104,7 @@ export function ImportConfirmation<T extends { rowNumber: number }>({
       </header>
       <dl className="import-confirmation-details">
         <div><dt>Tệp</dt><dd>{fileName}</dd></div>
-        {sheetName && <div><dt>Sheet</dt><dd>{sheetName}</dd></div>}
+        {sheetName && <div><dt>Trang tính</dt><dd>{sheetName}</dd></div>}
         <div><dt>Nơi lưu</dt><dd>{destination}</dd></div>
       </dl>
       {reviewSummary && <div className="import-confirmation-summary">{reviewSummary}</div>}
@@ -112,8 +112,8 @@ export function ImportConfirmation<T extends { rowNumber: number }>({
         <summary>Lưu ý khi lưu dữ liệu</summary>
         {description && <div className="import-confirmation-description">{description}</div>}
         <p>{onPrepare
-          ? 'Dữ liệu đã được đối chiếu với danh mục. Chỉ các dòng hợp lệ trong kết quả kiểm tra mới được lưu sau khi bạn xác nhận.'
-          : 'Kiểm tra danh sách trước khi xác nhận. Hệ thống sẽ kiểm tra dữ liệu khi lưu và báo các dòng bị từ chối.'}</p>
+          ? 'Hệ thống đã đối chiếu dữ liệu với danh mục. Chỉ các dòng hợp lệ trong kết quả kiểm tra mới được lưu sau khi bạn xác nhận.'
+          : 'Bạn hãy kiểm tra kỹ danh sách bên dưới trước khi lưu. Hệ thống sẽ đối chiếu lại từng dòng khi lưu và báo các dòng không hợp lệ nếu có.'}</p>
       </details>
       {rowFilters && (
         <div className="import-confirmation-filters" role="group" aria-label="Lọc kết quả kiểm tra">

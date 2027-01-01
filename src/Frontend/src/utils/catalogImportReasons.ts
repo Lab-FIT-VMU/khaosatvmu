@@ -52,7 +52,7 @@ export function departmentNotFoundReason(
   const code = typedCode.trim();
   const byName = name ? closestName(name, departments, (item) => item.departmentName) : undefined;
   const hint = byName ? ` Bộ môn "${byName.departmentName}" hiện có mã ${byName.departmentId}.` : '';
-  if (code) return `Không có bộ môn mã ${code} trong danh mục (mã sai hoặc bộ môn đã bị xoá).${hint}`;
+  if (code) return `Không có bộ môn mã ${code} trong danh mục (mã sai hoặc bộ môn đã bị xóa).${hint}`;
   if (name) {
     if (departments.filter((item) => foldKey(item.departmentName) === foldKey(name)).length > 1)
       return `Tên bộ môn "${name}" khớp nhiều bộ môn. Điền mã bộ môn để xác định đúng đơn vị.`;
@@ -63,7 +63,7 @@ export function departmentNotFoundReason(
   return catalogErrorMessage('CATALOG_DEPARTMENT_NOT_FOUND');
 }
 
-/** Dòng trước đó trong tệp có cùng khoá (dùng cho lỗi "lặp trong tệp"). */
+/** Dòng trước đó trong tệp có cùng khóa (dùng cho lỗi "lặp trong tệp"). */
 export function firstDuplicateRow<Row extends { rowNumber: number }>(
   row: Row,
   rows: readonly Row[],
@@ -82,5 +82,5 @@ export function duplicateReason<Row extends { rowNumber: number }>(
   keyOf: (item: Row) => string,
 ): string {
   const first = firstDuplicateRow(row, rows, keyOf);
-  return first ? `${label} lặp lại; đã có ở dòng ${first.rowNumber} của tệp.` : `${label} lặp lại trong tệp.`;
+  return first ? `${label} bị lặp (đã có ở dòng ${first.rowNumber} của tệp).` : `${label} bị lặp trong tệp.`;
 }

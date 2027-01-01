@@ -49,7 +49,7 @@ const quickActions: QuickAction[] = [
   },
   {
     tab: 'course-campaigns',
-    title: 'Danh sách bài khảo sát',
+    title: 'Danh sách đợt khảo sát',
     description: 'Phiếu khảo sát của các lớp',
     icon: ClipboardCheck,
     tone: 'teal',
@@ -170,7 +170,7 @@ export const LecturerDashboardPage: React.FC<LecturerDashboardPageProps> = ({
       <section className="dashboard-block">
         <div className="dashboard-block-heading">
           <div>
-            <h2>Bảng điều khiển</h2>
+            <h2>Trang chủ</h2>
             <p>Học kỳ đang xem: {activeSemesterLabel}</p>
           </div>
         </div>
@@ -256,8 +256,8 @@ export const LecturerDashboardPage: React.FC<LecturerDashboardPageProps> = ({
                 }-${activeSemesterLabel}`,
                 metadata: {
                   title: 'BÁO CÁO TIẾN ĐỘ THU PHIẾU KHẢO SÁT CÁ NHÂN GIẢNG VIÊN',
-                  subtitle: `Học kỳ: ${activeSemesterLabel}${selectedSurvey ? ` — Đợt: ${selectedSurvey.surveyName}` : ''}`,
-                  breadcrumb: ['Bảng điều khiển'],
+                  subtitle: `Học kỳ: ${activeSemesterLabel}${selectedSurvey ? ` | Đợt: ${selectedSurvey.surveyName}` : ''}`,
+                  breadcrumb: ['Trang chủ'],
                   info: {
                     'Học kỳ': activeSemesterLabel,
                     'Đợt khảo sát': selectedSurvey?.surveyName || '—',

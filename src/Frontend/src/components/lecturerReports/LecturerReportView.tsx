@@ -37,7 +37,7 @@ import '../../styles/catalogs.css';
   Thống kê & Báo cáo của khảo sát giảng viên, dựng theo đúng module của học phần: thanh tab
   chế độ xem, tab Tổng quan với hai nhóm thẻ chỉ số và ba tab con dùng lại đúng các biểu đồ
   của học phần, bảng xếp hạng theo khoa / viện và ý kiến mở. Mỗi khoa là một đơn vị nên
-  bảng "Theo Khoa/Viện" chính là bảng từng đơn vị, không cần thêm tab tra cứu chi tiết.
+  bảng "Theo Khoa / Viện" chính là bảng từng đơn vị, không cần thêm tab tra cứu chi tiết.
   Không xét sĩ số: khoa đủ điều kiện chỉ cần đạt tỷ lệ phiếu hợp lệ, như CTĐT.
 */
 
@@ -48,7 +48,7 @@ const rankedPageSize = 20;
 
 const workspaces: { id: Workspace; label: string; icon: React.ReactNode }[] = [
   { id: 'overview', label: 'Tổng quan', icon: <LayoutDashboard className="operation-icon" aria-hidden="true" /> },
-  { id: 'faculties', label: 'Theo Khoa/Viện', icon: <Building2 className="operation-icon" aria-hidden="true" /> },
+  { id: 'faculties', label: 'Theo Khoa / Viện', icon: <Building2 className="operation-icon" aria-hidden="true" /> },
   { id: 'comments', label: 'Phân tích ý kiến mở', icon: <MessageSquareText className="operation-icon" aria-hidden="true" /> },
 ];
 
@@ -96,7 +96,7 @@ export const LecturerReportView: React.FC = () => {
 
             {workspace === 'faculties' && (
               <div className="reports-aggregate-workspace" role="tabpanel">
-                <RankedUnitTable report={report} title="Kết quả theo Khoa/Viện" />
+                <RankedUnitTable report={report} title="Kết quả theo Khoa / Viện" />
               </div>
             )}
 
@@ -151,8 +151,8 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
       {summary.responseCount === 0 ? (
         <div className="reports-exec-empty">
           <Info className="operation-icon" aria-hidden="true" />
-          <strong>Đợt này chưa có phiếu trả lời</strong>
-          <span>Số liệu sẽ có khi giảng viên bắt đầu nộp phiếu.</span>
+          <strong>Đợt khảo sát này chưa thu được phiếu nào</strong>
+          <span>Báo cáo sẽ hiển thị ngay khi giảng viên bắt đầu nộp phiếu.</span>
         </div>
       ) : (
         <>
@@ -175,14 +175,14 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                   <span className="reports-overview-kpi-label">Số phiếu đã thu</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatNumber(summary.responseCount)}</strong>
-                    <span className="reports-overview-kpi-unit">lượt</span>
+                    <span className="reports-overview-kpi-unit">phiếu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Tổng số lượt phiếu đã nộp</span>
+                  <span className="reports-overview-kpi-sub">Tổng số phiếu khảo sát giảng viên đã gửi lên hệ thống.</span>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Số phiếu hợp lệ sau khi loại bỏ phiếu trả lời ẩu, làm quá nhanh hoặc chọn đồng loạt"
+                  title="Số phiếu hợp lệ sau khi loại bỏ phiếu điền ẩu, nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi) hoặc chọn đồng loạt"
                 >
                   <span className="reports-overview-kpi-label">Số phiếu hợp lệ</span>
                   <div className="reports-overview-kpi-value">
@@ -194,7 +194,7 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                       </span>
                     )}
                   </div>
-                  <span className="reports-overview-kpi-sub">Vượt qua các bộ lọc chất lượng</span>
+                  <span className="reports-overview-kpi-sub">Phiếu đạt yêu cầu chất lượng, tính trên tổng số phiếu đã thu.</span>
                 </div>
 
                 <div className="reports-overview-kpi-card" title="Khoa / viện đã có ít nhất một phiếu">
@@ -202,34 +202,39 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">
                       {formatNumber(summary.respondedUnitCount)}
-                      <span className="reports-overview-kpi-denom"> / {formatNumber(summary.unitCount)}</span>
+                      <span className="reports-overview-kpi-denom"> / {formatNumber(summary.unitCount)} khoa / viện</span>
                     </strong>
+                    {summary.unitCount > 0 && (
+                      <span className="reports-overview-kpi-badge">
+                        {formatPercent((summary.respondedUnitCount / summary.unitCount) * 100)}
+                      </span>
+                    )}
                   </div>
-                  <span className="reports-overview-kpi-sub">Khoa / viện có ít nhất một phiếu</span>
+                  <span className="reports-overview-kpi-sub">Số khoa / viện đã có ít nhất một phiếu gửi về, tính trên tổng số khoa / viện.</span>
                 </div>
               </div>
             </div>
 
             <div className="reports-overview-group">
               <div className="reports-overview-group-header">
-                <span className="reports-overview-group-title">Kết quả đánh giá & Lọc tính điểm</span>
+                <span className="reports-overview-group-title">Kết quả đánh giá và lọc tính điểm</span>
               </div>
               <div className="reports-overview-kpis" role="region" aria-label="Kết quả đánh giá và tính điểm">
-                <div className="reports-overview-kpi-card" title={`Điểm trung bình các ${noun} đủ điều kiện`}>
-                  <span className="reports-overview-kpi-label">Điểm trung bình</span>
+                <div className="reports-overview-kpi-card" title={`Điểm trung bình các ${noun} đủ điều kiện tính điểm`}>
+                  <span className="reports-overview-kpi-label">Điểm trung bình toàn trường</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatDecimal(schoolAverage, 3)}</strong>
-                    <span className="reports-overview-kpi-scale">/ 5,0</span>
+                    <span className="reports-overview-kpi-scale">/ 5,0 điểm</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Chỉ tính các phiếu hợp lệ thuộc {noun} đủ điều kiện</span>
+                  <span className="reports-overview-kpi-sub">Điểm này được tính từ phiếu hợp lệ của các {noun} đủ điều kiện tính điểm.</span>
                 </div>
 
                 <div className="reports-overview-kpi-card" title={`${noun} qua tiêu chí tính điểm trên tổng số ${noun}`}>
-                  <span className="reports-overview-kpi-label">Khoa / viện đủ điều kiện</span>
+                  <span className="reports-overview-kpi-label">Khoa / viện đủ điều kiện tính điểm</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">
                       {formatNumber(summary.scoredUnitCount)}
-                      <span className="reports-overview-kpi-denom"> / {formatNumber(summary.unitCount)}</span>
+                      <span className="reports-overview-kpi-denom"> / {formatNumber(summary.unitCount)} khoa / viện</span>
                     </strong>
                     {summary.unitCount > 0 && (
                       <span className="reports-overview-kpi-badge">
@@ -237,7 +242,7 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                       </span>
                     )}
                   </div>
-                  <span className="reports-overview-kpi-sub">Qua tiêu chí phiếu hợp lệ</span>
+                  <span className="reports-overview-kpi-sub">Số khoa / viện đạt tỷ lệ phiếu hợp lệ từ {report.minimumValidRate}% trở lên, tính trên tổng số khoa / viện.</span>
                 </div>
 
                 <div className="reports-overview-kpi-card" title="Số phiếu hợp lệ thực sự được dùng để tính điểm">
@@ -245,8 +250,13 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatNumber(scoredValid)}</strong>
                     <span className="reports-overview-kpi-unit">phiếu</span>
+                    {summary.validResponseCount > 0 && (
+                      <span className="reports-overview-kpi-badge">
+                        {formatPercent((scoredValid / summary.validResponseCount) * 100)}
+                      </span>
+                    )}
                   </div>
-                  <span className="reports-overview-kpi-sub">Phiếu hợp lệ của {noun} đủ điều kiện</span>
+                  <span className="reports-overview-kpi-sub">Phiếu hợp lệ của các {noun} đủ điều kiện, tính trên tổng số phiếu hợp lệ.</span>
                 </div>
 
                 <div className="reports-overview-kpi-card" title={`Phiếu hợp lệ của những ${noun} không qua tiêu chí, không góp vào điểm`}>
@@ -256,8 +266,13 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                       {formatNumber(Math.max(0, summary.validResponseCount - scoredValid))}
                     </strong>
                     <span className="reports-overview-kpi-unit">phiếu</span>
+                    {summary.validResponseCount > 0 && (
+                      <span className="reports-overview-kpi-badge reports-overview-kpi-badge--muted">
+                        {formatPercent((Math.max(0, summary.validResponseCount - scoredValid) / summary.validResponseCount) * 100)}
+                      </span>
+                    )}
                   </div>
-                  <span className="reports-overview-kpi-sub">Phiếu hợp lệ của {noun} chưa đủ ĐK</span>
+                  <span className="reports-overview-kpi-sub">Phiếu hợp lệ của các {noun} chưa đủ điều kiện, tính trên tổng số phiếu hợp lệ.</span>
                 </div>
               </div>
             </div>
@@ -267,20 +282,19 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
             <Info className="operation-icon" aria-hidden="true" />
             <div className="reports-exec-note-content">
               <span>
-                <strong>Phiếu hợp lệ:</strong> Phiếu không bị lọc nhiễu (trả lời sai câu kiểm tra chú ý, chọn
-                cùng một mức cho mọi câu, làm nhanh bất thường).
+                <strong>Phiếu hợp lệ:</strong> Phiếu khảo sát sẽ không được tính là hợp lệ nếu giảng viên chọn sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hỏi hoặc nộp phiếu quá nhanh (dưới 0,75 giây mỗi câu hỏi).
               </span>
               <span className="reports-exec-note-sep" aria-hidden="true">•</span>
               <span>
-                <strong>Khoa / viện đủ điều kiện:</strong>{' '}
-                {`Khoa / viện có tỷ lệ phiếu hợp lệ ≥ ${report.minimumValidRate}%; chỉ những khoa / viện này mới được tính vào điểm trung bình.`}
+                <strong>Khoa / viện đủ điều kiện tính điểm:</strong>{' '}
+                {`Chỉ các khoa / viện có tỷ lệ phiếu hợp lệ từ ${report.minimumValidRate}% trở lên mới được tính vào điểm trung bình.`}
               </span>
             </div>
           </div>
 
           <div className="reports-analysis-tabs" role="tablist" aria-label="Chọn nhóm phân tích">
             {([
-              ['faculties', 'So sánh theo Khoa'],
+              ['faculties', 'So sánh theo khoa / viện'],
               ['quality', 'Chất lượng phản hồi'],
               ['criteria', 'Điểm theo tiêu chí'],
             ] as const).map(([value, label]) => (
@@ -301,7 +315,7 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
             // Không có sĩ số nên không có biểu đồ tỷ lệ hoàn thành bên cạnh.
             <div className="reports-exec-card reports-analysis-panel" role="tabpanel">
               <header className="reports-exec-card-head">
-                <h3>Điểm TB theo Khoa / Viện</h3>
+                <h3>Điểm trung bình theo Khoa / Viện</h3>
                 <span className="reports-exec-card-note">Đường nét đứt = điểm TB toàn trường</span>
               </header>
               <FacultyScoreChart faculties={faculties} schoolAverage={schoolAverage} />
@@ -350,7 +364,7 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
             <div className="reports-exec-card reports-analysis-panel" role="tabpanel">
               <header className="reports-exec-card-head">
                 <div>
-                  <h3>Điểm trung bình {questions.length} tiêu chí — toàn trường</h3>
+                  <h3>Điểm trung bình {questions.length} tiêu chí của toàn trường</h3>
                   <span className="reports-exec-card-note">
                     Đường nét đứt = điểm TB toàn trường ({formatDecimal(schoolAverage, 3)})
                   </span>
@@ -361,8 +375,8 @@ const OverviewWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
                       <li>Trục hoành hiển thị các tiêu chí đánh giá từ C1 đến C{questions.length}.</li>
                       <li>Trục tung biểu thị điểm trung bình đánh giá theo thang điểm từ 0 đến 5.</li>
                       <li>Đường nét đứt ngang thể hiện điểm trung bình chung toàn trường ({formatDecimal(schoolAverage, 3)}).</li>
-                      <li>Màu sắc cột: Xanh lá (≥ 3,8), Vàng (3,5 – 3,79), Cam (3,2 – 3,49), Đỏ (&lt; 3,2).</li>
-                      <li>Số lượt đánh giá của từng tiêu chí là số phiếu hợp lệ của các {noun} đủ điều kiện.</li>
+                      <li>Màu cột: Xanh lá (≥ 3,8), Vàng (3,5 đến 3,79), Cam (3,2 đến 3,49), Đỏ (&lt; 3,2).</li>
+                      <li>Số lượt đánh giá của từng tiêu chí là số phiếu hợp lệ của các {noun} đủ điều kiện tính điểm.</li>
                     </ul>
                   </NoteModalButton>
                 </div>
@@ -465,7 +479,7 @@ const unitColumns: Column<UnitReportRow>[] = [
   },
 ];
 
-/** Bảng "Theo Khoa/Viện" chính là bảng từng đơn vị. */
+/** Bảng "Theo Khoa / Viện" chính là bảng từng đơn vị. */
 const RankedUnitTable: React.FC<{ report: UnitSurveyReport; title: string }> = ({ report, title }) => (
   <section className="reports-rank" aria-label={title}>
     <header className="reports-rank-header">
@@ -486,7 +500,7 @@ const RankedUnitTable: React.FC<{ report: UnitSurveyReport; title: string }> = (
         breadcrumb: ['Thống kê & Báo cáo', 'Giảng viên', title],
         summaryNotes: [
           'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-          'Số phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại, không tham gia tính điểm.',
+          'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
           'Khoa chưa đủ điều kiện tính điểm không có điểm trung bình.',
         ],
       }}
@@ -525,7 +539,7 @@ const CommentsWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
       header: 'Thời điểm nộp',
       width: '11%',
       sortValue: (item) => new Date(item.submittedAt).getTime(),
-      render: (item) => new Date(item.submittedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }),
+      render: (item) => new Date(item.submittedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
     },
     {
       key: 'isValid',
@@ -552,14 +566,14 @@ const CommentsWorkspace: React.FC<{ report: UnitSurveyReport }> = ({ report }) =
         data={rows}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Tìm nội dung ý kiến, khoa/viện..."
+        searchPlaceholder="Tìm nội dung ý kiến, khoa / viện..."
 
         exportConfig={{
           title: 'TỔNG HỢP Ý KIẾN MỞ KHẢO SÁT GIẢNG VIÊN',
           fileName: 'y-kien-mo-giang-vien',
           subtitle: report.surveyName,
           breadcrumb: ['Thống kê & Báo cáo', 'Giảng viên', 'Phân tích ý kiến mở'],
-          summaryNotes: ['Ý kiến của phiếu bị bộ lọc nhiễu loại vẫn được giữ để tham khảo, có ghi rõ ở cột Phiếu.'],
+          summaryNotes: ['Ý kiến trong phiếu không hợp lệ vẫn được giữ để tham khảo, có ghi rõ ở cột Phiếu.'],
         }}
         emptyMessage="Chưa có ý kiến mở nào."
         keyExtractor={(item) => String(item.responseId)}

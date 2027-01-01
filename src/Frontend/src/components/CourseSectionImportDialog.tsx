@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   downloadCourseSectionFailedRows,
   downloadCourseSectionImportTemplate,
@@ -41,13 +42,13 @@ interface CourseSectionImportDialogProps {
 }
 
 const fileErrorMessages: Record<CourseSectionImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  CODE_HEADER_MISSING: 'Không tìm thấy cột "Mã HP" trong hàng tiêu đề.',
-  SECTION_HEADER_MISSING: 'Không tìm thấy cột "Nhóm" trong hàng tiêu đề.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  CODE_HEADER_MISSING: missingExcelHeaderMessage('Mã HP'),
+  SECTION_HEADER_MISSING: missingExcelHeaderMessage('Nhóm'),
   NO_DATA_ROWS: 'Tệp Excel chưa có dòng lớp học phần nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function CourseSectionImportDialog({
@@ -181,7 +182,7 @@ export function CourseSectionImportDialog({
         faculties,
       );
     } catch {
-      setTemplateError('Không thể tạo tệp mẫu. Hãy thử lại.');
+      setTemplateError(EXCEL_IMPORT_ERRORS.TEMPLATE_DOWNLOAD_FAILED);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -194,7 +195,7 @@ export function CourseSectionImportDialog({
     try {
       await downloadUnidentifiedLecturerFile(activeReport.unidentifiedLecturers);
     } catch {
-      setUnidentifiedError('Không thể tạo tệp giảng viên thiếu email. Hãy thử lại.');
+      setUnidentifiedError('Hệ thống chưa tạo được tệp danh sách giảng viên thiếu email. Hãy thử tải lại.');
     } finally {
       setDownloadingUnidentified(false);
     }
@@ -263,33 +264,31 @@ export function CourseSectionImportDialog({
   ).size;
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import lớp học phần từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập lớp học phần từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing || checking || importing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
           <p>
-            Hàng đầu tiên cần có cột <strong>Mã HP</strong> và <strong>Nhóm</strong>. Học phần chưa
-            có trong danh mục sẽ được <strong>tạo tự động</strong> từ cột Học phần và TCHT. Giảng
-            viên được tra theo <strong>Email</strong>. Email hợp lệ chưa có trong danh mục sẽ tạo
-            giảng viên mới. Nếu email trống hoặc sai định dạng, lớp vẫn được tạo với giảng viên
-            chưa xác định. Bộ môn tra theo{' '}
-            <strong>Mã BM</strong> trong sheet Danh mục bộ môn của file mẫu. Nếu bỏ trống mã,
-            dùng đúng tên bộ môn trong danh mục. Nếu <strong>Mã BM</strong> đã được gắn khoa / viện
-            trong danh mục, hệ thống tự lấy khoa / viện và có thể để trống cột <strong>Khoa</strong>.
-            {' '}Email của giảng viên đã xóa sẽ tự khôi phục hồ sơ và tài khoản cũ.
+            Hàng đầu tiên cần có cột <strong>Mã học phần (Mã HP)</strong> và <strong>Nhóm</strong>.
+            Học phần chưa có trong danh mục sẽ được <strong>tạo mới</strong> từ cột Học phần và Số tín chỉ
+            học tập (TCHT). Giảng viên được tra theo <strong>Email</strong>: email hợp lệ chưa có sẽ tạo
+            mới, email trùng giảng viên đã xóa sẽ khôi phục hồ sơ cũ, còn email trống hoặc sai định dạng
+            vẫn tạo lớp ở trạng thái chưa xác định giảng viên. Bộ môn tra theo{' '}
+            <strong>Mã bộ môn (Mã BM)</strong> (có thể để trống cột <strong>Khoa</strong> nếu mã bộ môn
+            đã gắn khoa / viện trong danh mục) hoặc đối chiếu theo tên bộ môn.
           </p>
         </div>
 
         <div className="catalog-context-band">
-          Import vào học kỳ: <strong>{semesterLabel}</strong>
+          Học kỳ nhận dữ liệu: <strong>{semesterLabel}</strong>
         </div>
 
         {!result && (
           <>
             <div className="import-template-row">
               <span>
-                Chưa có tệp đúng định dạng? Tải tệp mẫu rồi điền dữ liệu vào; sheet{' '}
-                <strong>Danh sách giảng viên</strong> có sẵn họ tên, bộ môn, khoa/viện và email.
+                Tải tệp mẫu để điền đúng định dạng. Trang tính{' '}
+                <strong>Danh sách giảng viên</strong> có sẵn họ tên, bộ môn, khoa / viện và email.
               </span>
               <button
                 type="button"
@@ -302,7 +301,7 @@ export function CourseSectionImportDialog({
                 ) : (
                   <Download aria-hidden="true" />
                 )}
-                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải file mẫu'}
+                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải tệp mẫu'}
               </button>
             </div>
 
@@ -319,7 +318,7 @@ export function CourseSectionImportDialog({
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -359,9 +358,9 @@ export function CourseSectionImportDialog({
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
-                  <strong>{rows.length} lớp học phần sẵn sàng import</strong>
+                  <strong>{rows.length} lớp học phần sẵn sàng để nhập</strong>
                   <span>
                     {invalidRows.length > 0
                       ? `${invalidRows.length} dòng thiếu dữ liệu bắt buộc`
@@ -425,12 +424,12 @@ export function CourseSectionImportDialog({
                 <CheckCircle2 aria-hidden="true" />
               )}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
                 <span>
-                  {result.createdCount - result.updatedSectionCount - assignmentOnlyRows.size} lớp mới, {result.skippedCount} dòng bị bỏ qua
+                  Đã thêm {result.createdCount - result.updatedSectionCount - assignmentOnlyRows.size} lớp học phần mới và bỏ qua {result.skippedCount} dòng không hợp lệ
                   {result.updatedSectionCount > 0 &&
-                    `, ${result.updatedSectionCount} lớp được cập nhật giảng viên`}
-                  {assignmentOnlyRows.size > 0 && `, ${assignmentOnlyRows.size} lớp đã có được bổ sung phân công`}
+                    `, cập nhật giảng viên cho ${result.updatedSectionCount} lớp học phần`}
+                  {assignmentOnlyRows.size > 0 && `, bổ sung phân công cho ${assignmentOnlyRows.size} lớp học phần đã có`}.
                 </span>
               </div>
             </div>
@@ -439,7 +438,7 @@ export function CourseSectionImportDialog({
               <div className="admin-alert" role="status">
                 <CircleAlert aria-hidden="true" />
                 <span>
-                  Đã tạo tự động {result.createdCourseCount} học phần; thêm hoặc khôi phục{' '}
+                  Hệ thống đã tạo tự động {result.createdCourseCount} học phần và thêm hoặc khôi phục{' '}
                   {result.createdLecturerCount} giảng viên.
                 </span>
               </div>
@@ -453,14 +452,14 @@ export function CourseSectionImportDialog({
                     <strong>{unidentifiedLecturers.length} giảng viên thiếu email</strong> nên chưa
                     gắn được vào hệ thống, thuộc {unidentifiedDepartmentCount} bộ môn. Lớp học phần
                     vẫn được tạo nhưng để trống mã giảng viên. Tải tệp dưới đây rồi gửi cho trưởng
-                    bộ môn bổ sung email, sau đó import lại tệp lớp học phần.
+                    bộ môn bổ sung email, sau đó nhập lại tệp lớp học phần.
                   </span>
                 </div>
 
                 <div className="import-template-row">
                   <span>
-                    Tệp có đúng 10 cột của tệp import, xếp theo {unidentifiedDepartmentCount} bộ
-                    môn. Điền cột Email rồi nộp lại thẳng vào chức năng Import này.
+                    Tệp có đúng 10 cột của tệp nhập dữ liệu, xếp theo {unidentifiedDepartmentCount} bộ
+                    môn. Điền cột Email rồi nhập lại tệp tại đây.
                   </span>
                   <button
                     type="button"
@@ -475,7 +474,7 @@ export function CourseSectionImportDialog({
                     )}
                     {downloadingUnidentified
                       ? 'Đang tạo tệp...'
-                      : 'Tải file giảng viên thiếu email'}
+                      : 'Tải danh sách giảng viên thiếu email'}
                   </button>
                 </div>
 
@@ -549,7 +548,7 @@ export function CourseSectionImportDialog({
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>
                 Đóng
@@ -575,7 +574,7 @@ export function CourseSectionImportDialog({
                 confirmText={`Xác nhận lưu ${(preview?.result.createdCount ?? 0).toLocaleString('vi-VN')} dòng hợp lệ`}
                 reviewSummary={preview && (
                   <section className="course-section-import-check" aria-label="Kết quả kiểm tra trước khi lưu">
-                    <strong>Đã kiểm tra {preview.result.totalCount.toLocaleString('vi-VN')} dòng — chưa lưu dữ liệu.</strong>
+                    <strong>Hệ thống đã kiểm tra {preview.result.totalCount.toLocaleString('vi-VN')} dòng dữ liệu và chưa lưu vào cơ sở dữ liệu.</strong>
                     <span>
                       {preview.result.createdCount - preview.result.updatedSectionCount - assignmentOnlyRows.size} lớp sẽ thêm ·{' '}
                       {preview.result.updatedSectionCount} lớp sẽ bổ sung giảng viên ·{' '}
@@ -597,13 +596,13 @@ export function CourseSectionImportDialog({
                         {unidentifiedLecturers.length} dòng thiếu email hoặc email sai định dạng, thuộc {unidentifiedDepartmentCount} bộ môn. Sau khi xác nhận, lớp vẫn được lưu nhưng chưa gắn giảng viên.
                       </span>
                     )}
-                    {preview.result.createdCount === 0 && <span role="alert">Không có dòng hợp lệ để lưu. Hãy sửa file và kiểm tra lại.</span>}
+                    {preview.result.createdCount === 0 && <span role="alert">Tệp hiện chưa có dòng hợp lệ nào để lưu. Bạn hãy chỉnh sửa tệp Excel rồi kiểm tra lại.</span>}
                     <div className="course-section-import-check-actions">
                       <ExportFailedRowsButton count={failedItems.length} onExport={exportFailedItems} />
                       {unidentifiedLecturers.length > 0 && (
                         <button type="button" className="btn btn-secondary btn-sm" disabled={downloadingUnidentified}
                           onClick={() => void handleDownloadUnidentified()}>
-                          <Download aria-hidden="true" />Tải file giảng viên thiếu email
+                          <Download aria-hidden="true" />Tải danh sách giảng viên thiếu email
                         </button>
                       )}
                       {unidentifiedError && <span role="alert">{unidentifiedError}</span>}

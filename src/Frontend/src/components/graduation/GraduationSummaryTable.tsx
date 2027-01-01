@@ -27,7 +27,7 @@ interface GraduationSummaryTableProps {
 }
 
 const columns: Array<{ key: SortKey; label: string }> = [
-  { key: 'facultyName', label: 'Khoa' },
+  { key: 'facultyName', label: 'Khoa / Viện' },
   { key: 'programName', label: 'Chuyên ngành' },
   { key: 'cohortCode', label: 'Khóa' },
   { key: 'graduated', label: 'Đã tốt nghiệp' },
@@ -107,7 +107,7 @@ export function GraduationSummaryTable({ rows, fileName, subtitle }: GraduationS
       <header>
         <div>
           <span>BẢNG SỐ LƯỢNG TỔNG HỢP</span>
-          <h2>Theo khoa, chuyên ngành và khóa</h2>
+          <h2>Theo khoa / viện, chuyên ngành và khóa</h2>
         </div>
         {rows.length > 0 && (
           <ExportDropdown
@@ -121,7 +121,7 @@ export function GraduationSummaryTable({ rows, fileName, subtitle }: GraduationS
                 breadcrumb: ['Thống kê chi tiết'],
               },
               columns: [
-                { key: 'facultyName', header: 'Khoa', width: 24 },
+                { key: 'facultyName', header: 'Khoa / Viện', width: 24 },
                 { key: 'programName', header: 'Chuyên ngành', width: 28 },
                 { key: 'cohortCode', header: 'Khóa', width: 10 },
                 { key: 'graduated', header: 'Đã tốt nghiệp', type: 'number', width: 14 },

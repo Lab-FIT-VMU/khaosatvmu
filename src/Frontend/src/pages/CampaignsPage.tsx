@@ -134,7 +134,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
     }
     setActiveWizardTarget(null);
     toast.success('Đã tạo đợt khảo sát', {
-      description: `${newCampaigns.length} bài khảo sát đã được thêm vào thư mục đã chọn.`,
+      description: `Hệ thống đã thêm ${newCampaigns.length.toLocaleString('vi-VN')} đợt khảo sát vào thư mục đã chọn.`,
     });
   };
 
@@ -155,7 +155,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
       toast.success('Đã sao chép đường dẫn khảo sát');
     } catch {
       toast.error('Không thể sao chép tự động', {
-        description: 'Hãy chọn đường dẫn trong bảng và sao chép thủ công.',
+        description: 'Chọn đường dẫn trong bảng để sao chép thủ công.',
       });
     }
   };
@@ -268,7 +268,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
         </div>
       </div>
 
-      <section className="operations-toolbar" aria-label="Bộ lọc chiến dịch">
+      <section className="operations-toolbar" aria-label="Bộ lọc đợt khảo sát">
         <span className="operations-filter-title">
           <Search className="operation-icon" aria-hidden="true" />
           Bộ lọc
@@ -278,7 +278,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
           <input
             id="campaign-search"
             type="search"
-            placeholder="Tên bài, mã lớp, môn học hoặc giảng viên"
+            placeholder="Tên đợt, mã lớp, học phần hoặc giảng viên"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -328,7 +328,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
         {Object.keys(treeData).length === 0 ? (
           <div className="operations-empty">
             <Info className="operation-icon" aria-hidden="true" />
-            Không tìm thấy bài khảo sát phù hợp với bộ lọc.
+            Không tìm thấy đợt khảo sát nào phù hợp với bộ lọc hiện tại.
           </div>
         ) : (
           Object.entries(treeData).map(([year, semesters]) => (
@@ -390,10 +390,10 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
                               e.stopPropagation();
                               handleOpenWizard(semesterName, year);
                             }}
-                            title={`Khởi tạo bài khảo sát cho ${semesterName} (${year})`}
+                            title={`Khởi tạo đợt khảo sát cho ${semesterName} (${year})`}
                           >
                             <Plus className="operation-icon" aria-hidden="true" />
-                            Thêm bài khảo sát
+                            Thêm đợt khảo sát
                           </button>
                         </div>
                       </header>
@@ -524,7 +524,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
         page={campaignPagination.page}
         pageSize={20}
         totalItems={filteredCampaigns.length}
-        itemLabel="bài khảo sát"
+        itemLabel="đợt khảo sát"
         onPageChange={campaignPagination.setPage}
       />
 
@@ -568,7 +568,7 @@ export const CampaignsPage: React.FC<CampaignsPageProps> = ({
               </button>
               <button type="submit" className="btn btn-primary">
                 <CalendarClock className="operation-icon" aria-hidden="true" />
-                Lưu Thay Đổi
+                Lưu thay đổi
               </button>
             </div>
           </form>

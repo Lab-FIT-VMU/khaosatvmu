@@ -60,7 +60,7 @@ export interface SaveSurveyTemplatePayload {
   questions: SaveSurveyQuestionPayload[];
 }
 
-/** Một nhóm tương đương (khoa/viện) trong bảng chuẩn hoá điểm. */
+/** Một nhóm tương đương (khoa / viện) trong bảng chuẩn hoá điểm. */
 export interface NormalizationGroup {
   facultyId: number | null;
   facultyName: string;
@@ -137,11 +137,11 @@ export interface SemesterSurveyNormalization {
 
 /** Nhãn tiếng Việt cho mã diễn giải, để không phơi mã ra màn hình. */
 export const normalizationVerdictLabels: Record<string, string> = {
-  CONCLUSION_FLIPS: 'Chuẩn hoá làm đổi kết luận rõ rệt',
+  CONCLUSION_FLIPS: 'Chuẩn hóa làm đổi kết luận rõ rệt',
   ABOVE_FACULTY: 'Trên mặt bằng khoa',
-  BELOW_FACULTY: 'Thấp hơn mặt bằng khoa — theo dõi',
+  BELOW_FACULTY: 'Thấp hơn mặt bằng khoa (cần theo dõi)',
   NORMAL: 'Trong vùng bình thường',
-  FACULTY_TOO_SMALL: 'Khoa quá ít lớp để chuẩn hoá',
+  FACULTY_TOO_SMALL: 'Khoa / viện có dưới 2 lớp học phần nên chưa tính được Z-Score',
 };
 
 /** Một dòng của bảng tổng hợp theo bộ môn. */
@@ -268,18 +268,13 @@ export const courseDiagnosisLabels: Record<string, string> = {
 /** Giải nghĩa từng kết luận, hiện khi di chuột và trong phần chú thích. */
 export const courseDiagnosisDescriptions: Record<string, string> = {
   COURSE_ISSUE:
-    'Kể cả lớp cao điểm nhất cũng nằm ở mức cảnh báo. Mọi giảng viên dạy học phần này '
-    + 'đều bị chấm thấp, nên vấn đề nằm ở bản thân học phần: nội dung, giáo trình hoặc '
-    + 'cách tổ chức. Đổi giảng viên sẽ không giải quyết được.',
+    'Tất cả các lớp học phần đều có điểm từ mốc cảnh báo (Z-Score ≤ -1) trở xuống. Mọi giảng viên dạy học phần này đều nhận điểm thấp, cần rà lại nội dung, giáo trình hoặc cách tổ chức học phần.',
   LECTURER_VARIANCE:
-    'Các lớp cùng học phần chấm chênh nhau nhiều. Cùng một nội dung mà lớp này hài lòng '
-    + 'lớp kia không, nên khác biệt đến từ người dạy chứ không từ học phần.',
+    'Các lớp học phần trong cùng học phần có điểm chênh nhau từ 0,80 điểm trở lên dù dùng chung nội dung và chương trình. Cần xem xét sự khác biệt trong quá trình giảng dạy giữa các lớp.',
   ALL_GOOD:
-    'Kể cả lớp thấp điểm nhất cũng đạt từ 4.00 trở lên. Cách dạy học phần này đang hiệu '
-    + 'quả ở mọi lớp, nên xem xét nhân rộng.',
+    'Kể cả lớp học phần có điểm thấp nhất vẫn đạt từ 4,00 điểm trở lên. Tất cả các lớp học phần đều duy trì mức đánh giá tốt và ổn định.',
   INCONCLUSIVE:
-    'Không rơi vào ba trường hợp trên: điểm không thấp đều, không tốt đều, các lớp cũng '
-    + 'không chênh nhau nhiều. Học phần chạy bình thường.',
+    'Điểm trung bình của các lớp học phần ở mức bình thường, không thấp đều và chênh lệch giữa các lớp dưới 0,80 điểm.',
 };
 
 /**
@@ -434,6 +429,10 @@ export interface SemesterSurveyDashboard {
   totalClassSize: number;
   /** Số phiếu ĐÃ THU trên tổng sĩ số; `averageCompletionRate` chỉ đếm phiếu hợp lệ. */
   responseRate: number;
+  /** Mốc điểm cảnh báo của đợt (trung bình toàn đợt trừ 1 độ lệch chuẩn, tức Z-Score = -1). */
+  warningScoreCutoff?: number | null;
+  /** Ngưỡng chênh lệch điểm giữa lớp cao nhất và thấp nhất trong cùng học phần (mặc định 0,80 điểm). */
+  wideSpreadThreshold?: number;
 }
 
 export interface RecalculateScoresResult {
@@ -534,7 +533,7 @@ export interface SectionStatisticsRow {
   weakestQuestionId: number | null;
   weakestQuestionScore: number | null;
   questionScores: SectionQuestionScore[];
-  /** Khoa/viện suy từ bộ môn; rỗng khi bộ môn chưa thuộc khoa nào. */
+  /** Khoa / Viện suy từ bộ môn; rỗng khi bộ môn chưa thuộc khoa nào. */
   facultyName: string;
 }
 
@@ -580,7 +579,7 @@ export const surveyApi = {
     apiRequest<SemesterSurveyStatistics>(
       `/api/surveys/semester-surveys/${semesterSurveyId}/statistics`,
     ),
-  /** Chuẩn hoá điểm bằng Z-score, so toàn đợt và so trong khoa/viện. */
+  /** Chuẩn hoá điểm bằng Z-score, so toàn đợt và so trong khoa / viện. */
   /**
    * Chuẩn hoá điểm (Z-Score) của đợt. Truyền `questionSectionId` thì điểm của mỗi lớp
    * chỉ gộp các câu thuộc mục đó; bỏ trống là toàn bộ bài khảo sát.
@@ -694,7 +693,7 @@ export const surveyApi = {
       { signal },
     );
   },
-  /** Link và số phiếu theo từng khoá ngành / khoa của đợt CTĐT hoặc khảo sát giảng viên. */
+  /** Link và số phiếu theo từng khóa ngành / khoa của đợt CTĐT hoặc khảo sát giảng viên. */
   surveyUnits: (semesterSurveyId: number, signal?: AbortSignal) =>
     apiRequest<SurveyUnit[]>(`/api/surveys/semester-surveys/${semesterSurveyId}/units`, { signal }),
   /** Thống kê đợt CTĐT / giảng viên, dùng chung cho Tiến độ, Bảng dữ liệu và Báo cáo. */
@@ -959,7 +958,7 @@ export async function downloadCourseSurveyQrExcel(semesterSurveyId: number): Pro
   return { blob: await response.blob(), fileName };
 }
 
-/** Link vào làm bài của một đơn vị: lớp học phần, khoá ngành hoặc khoa. */
+/** Link vào làm bài của một đơn vị: lớp học phần, khóa ngành hoặc khoa. */
 export function surveyLinkOf(linkToken: string): string {
   return `${window.location.origin}/survey/${linkToken}`;
 }
@@ -974,91 +973,91 @@ export const surveyTypeLabels: Record<SurveyType, string> = {
 
 /** Thông báo tiếng Việt cho mã lỗi của API bộ câu hỏi khảo sát. */
 export const surveyErrorMessages: Record<string, string> = {
-  SURVEY_OUT_OF_SCOPE: 'Bạn không có quyền thao tác với dữ liệu khảo sát này.',
-  SURVEY_SCOPE_NOT_FOUND: 'Không tìm thấy dữ liệu trong phạm vi khảo sát đã chọn.',
-  SURVEY_SCOPE_TYPE_INVALID: 'Loại phạm vi khảo sát không hợp lệ.',
-  SURVEY_LECTURER_HAS_NO_SECTIONS: 'Giảng viên chưa có lớp học phần trong phạm vi khảo sát này.',
-  SURVEY_SEMESTER_SURVEY_HAS_NO_SECTIONS: 'Đợt khảo sát chưa có lớp học phần nào.',
-  SURVEY_SCORING_THRESHOLD_INVALID: 'Ngưỡng tính điểm không hợp lệ. Vui lòng kiểm tra tỷ lệ đã nhập.',
-  SURVEY_ATTENTION_CHECK_ON_TEXT_SCALE: 'Câu kiểm tra độ tập trung phải dùng thang lựa chọn, không dùng thang tự nhập.',
-  SURVEY_ATTENTION_CHECK_VALUE_INVALID: 'Đáp án câu kiểm tra độ tập trung phải là một mức có trong thang trả lời.',
-  SURVEY_INVALID_REQUEST: 'Dữ liệu gửi lên không hợp lệ.',
-  SURVEY_ANSWER_SCALE_NOT_FOUND: 'Không tìm thấy thang trả lời.',
-  SURVEY_ANSWER_SCALE_NAME_REQUIRED: 'Thiếu tên thang trả lời.',
-  SURVEY_ANSWER_SCALE_NAME_EXISTS: 'Tên thang trả lời đã tồn tại.',
-  SURVEY_ANSWER_SCALE_OPTIONS_INVALID: 'Thang trả lời cần từ 2 đến 5 mức, mỗi mức một giá trị 1-5.',
-  SURVEY_ANSWER_SCALE_OPTION_TEXT_REQUIRED: 'Thiếu nhãn hiển thị của một mức trả lời.',
-  SURVEY_ANSWER_SCALE_IN_USE: 'Thang trả lời đang được bộ câu hỏi sử dụng.',
-  SURVEY_TEMPLATE_SCALE_NOT_FOUND: 'Vui lòng chọn thang trả lời cho bộ câu hỏi.',
-  SURVEY_ANSWER_SCALE_RESPONSE_VALUE_IN_USE: 'Không thể xoá mức trả lời đã được dùng trong phiếu khảo sát.',
+  SURVEY_OUT_OF_SCOPE: 'Hồ sơ làm việc hiện tại không có quyền thao tác với dữ liệu khảo sát này.',
+  SURVEY_SCOPE_NOT_FOUND: 'Hệ thống không tìm thấy dữ liệu thuộc phạm vi khảo sát đã chọn.',
+  SURVEY_SCOPE_TYPE_INVALID: 'Loại phạm vi khảo sát đã chọn không hợp lệ.',
+  SURVEY_LECTURER_HAS_NO_SECTIONS: 'Giảng viên này chưa có lớp học phần nào trong phạm vi khảo sát đang xem.',
+  SURVEY_SEMESTER_SURVEY_HAS_NO_SECTIONS: 'Đợt khảo sát này chưa có lớp học phần nào.',
+  SURVEY_SCORING_THRESHOLD_INVALID: 'Ngưỡng tính điểm chưa hợp lệ. Bạn hãy kiểm tra lại hai tỷ lệ phần trăm vừa nhập.',
+  SURVEY_ATTENTION_CHECK_ON_TEXT_SCALE: 'Câu kiểm tra chú ý phải dùng thang lựa chọn, không áp dụng cho thang tự nhập.',
+  SURVEY_ATTENTION_CHECK_VALUE_INVALID: 'Đáp án của câu kiểm tra chú ý phải là một mức có trong thang trả lời.',
+  SURVEY_INVALID_REQUEST: 'Thông tin gửi lên chưa hợp lệ. Hãy kiểm tra lại các trường vừa nhập.',
+  SURVEY_ANSWER_SCALE_NOT_FOUND: 'Thang trả lời này không còn tồn tại trên hệ thống.',
+  SURVEY_ANSWER_SCALE_NAME_REQUIRED: 'Bạn chưa nhập tên thang trả lời.',
+  SURVEY_ANSWER_SCALE_NAME_EXISTS: 'Tên thang trả lời này đã tồn tại trên hệ thống.',
+  SURVEY_ANSWER_SCALE_OPTIONS_INVALID: 'Thang trả lời cần có từ 2 đến 5 mức, mỗi mức mang giá trị nguyên từ 1 đến 5.',
+  SURVEY_ANSWER_SCALE_OPTION_TEXT_REQUIRED: 'Bạn chưa nhập nhãn hiển thị cho đầy đủ các mức trả lời.',
+  SURVEY_ANSWER_SCALE_IN_USE: 'Thang trả lời này đang được một bộ câu hỏi sử dụng nên chưa thể xóa.',
+  SURVEY_TEMPLATE_SCALE_NOT_FOUND: 'Bạn chưa chọn thang trả lời cho bộ câu hỏi.',
+  SURVEY_ANSWER_SCALE_RESPONSE_VALUE_IN_USE: 'Mức trả lời này đã được dùng trong phiếu khảo sát nên không thể xóa.',
   SURVEY_ANSWER_SCALE_ATTENTION_VALUE_IN_USE:
-    'Không thể xóa mức trả lời đang là đáp án câu bẫy, kể cả câu hỏi đã xóa. Hãy giữ mức này hoặc dùng thang mới.',
+    'Mức trả lời này đang là đáp án của câu kiểm tra chú ý (kể cả ở câu hỏi đã xóa). Bạn cần giữ nguyên mức này hoặc tạo thang trả lời mới.',
   SURVEY_TEMPLATE_ATTENTION_CHECK_LOCKED:
-    'Câu hỏi đã có phiếu trả lời nên không thể thêm, bỏ hoặc đổi đáp án câu bẫy. Hãy tạo bộ câu hỏi mới nếu cần thay đổi.',
-  SURVEY_TEMPLATE_NOT_FOUND: 'Không tìm thấy bộ câu hỏi.',
-  SURVEY_TEMPLATE_NAME_REQUIRED: 'Thiếu tên bộ câu hỏi.',
-  SURVEY_TEMPLATE_NAME_EXISTS: 'Tên bộ câu hỏi đã tồn tại.',
-  SURVEY_TEMPLATE_QUESTIONS_REQUIRED: 'Bộ câu hỏi cần ít nhất một câu hỏi.',
+    'Bộ câu hỏi đã có phiếu đã thu nên không thể thêm, bỏ hoặc đổi đáp án câu kiểm tra chú ý. Bạn hãy tạo bộ câu hỏi mới nếu cần điều chỉnh.',
+  SURVEY_TEMPLATE_NOT_FOUND: 'Bộ câu hỏi này không còn tồn tại trên hệ thống.',
+  SURVEY_TEMPLATE_NAME_REQUIRED: 'Bạn chưa nhập tên bộ câu hỏi.',
+  SURVEY_TEMPLATE_NAME_EXISTS: 'Tên bộ câu hỏi này đã tồn tại trên hệ thống.',
+  SURVEY_TEMPLATE_QUESTIONS_REQUIRED: 'Bộ câu hỏi cần có ít nhất 1 câu hỏi.',
   SURVEY_TEMPLATE_IN_USE:
-    'Bộ câu hỏi đã thu phiếu nên chỉ sửa được nội dung chữ: không thêm, bớt, đổi chỗ câu hỏi hay đổi thang trả lời.',
-  SURVEY_TEMPLATE_SECTIONS_REQUIRED: 'Bộ câu hỏi cần ít nhất một mục.',
-  SURVEY_TEMPLATE_TOO_MANY_SECTIONS: `Mỗi bộ câu hỏi chỉ được tối đa ${maximumSectionsPerTemplate} mục.`,
-  SURVEY_SECTION_NAME_REQUIRED: 'Thiếu tên mục.',
-  SURVEY_SECTION_NAME_EXISTS: 'Hai mục trong cùng một bộ không được trùng tên.',
-  SURVEY_SECTION_NOT_FOUND: 'Một mục gửi lên không thuộc bộ câu hỏi này.',
-  SURVEY_SECTION_EMPTY: 'Mỗi mục phải có ít nhất một câu hỏi.',
-  SURVEY_QUESTION_SECTION_INVALID: 'Một câu hỏi đang trỏ tới mục không tồn tại.',
+    'Bộ câu hỏi này đã có phiếu đã thu nên bạn chỉ sửa được nội dung câu chữ, không thể thêm, xóa, đổi thứ tự câu hỏi hoặc đổi thang trả lời.',
+  SURVEY_TEMPLATE_SECTIONS_REQUIRED: 'Bộ câu hỏi cần có ít nhất 1 mục.',
+  SURVEY_TEMPLATE_TOO_MANY_SECTIONS: `Mỗi bộ câu hỏi chỉ được có tối đa ${maximumSectionsPerTemplate} mục.`,
+  SURVEY_SECTION_NAME_REQUIRED: 'Bạn chưa nhập tên cho mục câu hỏi.',
+  SURVEY_SECTION_NAME_EXISTS: 'Hai mục trong cùng một bộ câu hỏi không được trùng tên.',
+  SURVEY_SECTION_NOT_FOUND: 'Một mục câu hỏi gửi lên không thuộc bộ câu hỏi đang chỉnh sửa.',
+  SURVEY_SECTION_EMPTY: 'Mỗi mục trong bộ câu hỏi cần có ít nhất 1 câu hỏi.',
+  SURVEY_QUESTION_SECTION_INVALID: 'Một câu hỏi đang gắn với mục không tồn tại trong bộ câu hỏi.',
   SURVEY_SECTION_QUESTIONS_NOT_CONTIGUOUS:
-    'Các câu hỏi cùng một mục phải nằm liền nhau, không được xen kẽ với mục khác.',
-  SURVEY_SEMESTER_NOT_FOUND: 'Không tìm thấy học kỳ.',
-  SURVEY_SEMESTER_HAS_NO_SECTIONS: 'Học kỳ này chưa có lớp học phần nào để tạo bài khảo sát.',
-  SURVEY_SCHEDULE_INVALID: 'Thời gian đóng phải sau thời gian mở.',
+    'Các câu hỏi thuộc cùng một mục phải xếp liền nhau, không được xen kẽ với mục khác.',
+  SURVEY_SEMESTER_NOT_FOUND: 'Học kỳ này không còn tồn tại trong danh mục.',
+  SURVEY_SEMESTER_HAS_NO_SECTIONS: 'Học kỳ này chưa có lớp học phần nào để tạo đợt khảo sát.',
+  SURVEY_SCHEDULE_INVALID: 'Thời gian đóng đợt khảo sát phải diễn ra sau thời gian mở.',
   SURVEY_SEMESTER_SURVEY_SCHEDULE_EXCLUDES_SECTIONS:
-    'Không thể lưu vì lịch tổng mới không bao trọn thời gian của một hoặc nhiều lớp học phần trong đợt.',
+    'Hệ thống chưa lưu được vì khung thời gian mới của đợt khảo sát không bao trọn lịch của một số lớp học phần bên trong.',
   SURVEY_SECTION_SCHEDULE_OUTSIDE_SEMESTER_SURVEY:
-    'Thời gian của lớp học phần phải nằm trọn trong thời gian mở và đóng của đợt khảo sát.',
-  SURVEY_SEMESTER_SURVEY_NOT_FOUND: 'Không tìm thấy đợt khảo sát.',
+    'Thời gian mở và đóng của lớp học phần phải nằm trọn trong khung thời gian của đợt khảo sát.',
+  SURVEY_SEMESTER_SURVEY_NOT_FOUND: 'Đợt khảo sát này không còn tồn tại trên hệ thống.',
   SURVEY_RESULTS_NOT_PUBLISHED:
-    'Kết quả của đợt khảo sát này chưa được phát hành. Quản trị sẽ phát hành sau khi đợt kết thúc.',
+    'Kết quả của đợt khảo sát này chưa được công bố. Cán bộ quản trị sẽ công bố sau khi đợt khảo sát kết thúc.',
   SURVEY_NOT_ENDED:
-    'Đợt khảo sát chưa kết thúc nên chưa phát hành kết quả được.',
+    'Đợt khảo sát này chưa đến thời điểm kết thúc nên hệ thống chưa cho phép công bố kết quả.',
   SURVEY_SCORES_OUTDATED:
-    'Còn phiếu chưa được tính điểm. Bấm Cập nhật điểm trước rồi mới phát hành kết quả.',
+    'Đợt khảo sát còn phiếu mới chưa được tính điểm. Bạn hãy bấm Tính lại điểm khảo sát trước khi công bố kết quả.',
   SURVEY_RESULTS_PUBLISHED_LOCKED:
-    'Đợt đã phát hành kết quả nên không cập nhật điểm được. Thu hồi phát hành rồi mới cập nhật lại.',
-  SURVEY_SEMESTER_SURVEY_NAME_REQUIRED: 'Vui lòng đặt tên cho bài khảo sát.',
+    'Đợt khảo sát này đã công bố kết quả nên không thể tính lại điểm. Bạn cần hủy công bố trước khi tính lại.',
+  SURVEY_SEMESTER_SURVEY_NAME_REQUIRED: 'Bạn chưa nhập tên cho đợt khảo sát.',
   SURVEY_FORM_CONFIG_COLOR_INVALID:
-    'Mã màu của phiếu không hợp lệ. Dùng dạng #RRGGBB, ví dụ #0788b8.',
+    'Mã màu của phiếu khảo sát chưa hợp lệ. Bạn hãy nhập theo định dạng #RRGGBB, ví dụ #0788b8.',
   SURVEY_FORM_CONFIG_TEXT_TOO_LONG:
-    'Một đoạn chữ tuỳ biến của phiếu quá dài. Rút ngắn còn tối đa 1000 ký tự.',
-  SURVEY_FORM_ASSET_TOO_LARGE: 'Ảnh vượt quá 10 MB. Chọn ảnh nhẹ hơn.',
-  SURVEY_FORM_ASSET_TYPE_NOT_ALLOWED: 'Chỉ nhận ảnh PNG, JPG hoặc WEBP.',
+    'Nội dung tùy chỉnh trên phiếu khảo sát không được vượt quá 1.000 ký tự.',
+  SURVEY_FORM_ASSET_TOO_LARGE: 'Dung lượng tệp ảnh vượt quá 10 MB. Bạn hãy chọn ảnh nhẹ hơn.',
+  SURVEY_FORM_ASSET_TYPE_NOT_ALLOWED: 'Hệ thống chỉ nhận ảnh định dạng PNG, JPG hoặc WEBP.',
   SURVEY_FORM_CONFIG_FONT_INVALID:
-    'Phông, cỡ chữ hoặc canh chữ của tiêu đề không hợp lệ. Chọn lại trong danh sách.',
-  SURVEY_FORM_CONFIG_FIELD_INVALID: 'Có thông tin hiển thị không hợp lệ. Tải lại trang rồi thử lại.',
+    'Phông chữ, cỡ chữ hoặc cách căn lề tiêu đề chưa hợp lệ. Bạn hãy chọn lại trong danh sách.',
+  SURVEY_FORM_CONFIG_FIELD_INVALID: 'Cấu hình thông tin hiển thị trên phiếu chưa hợp lệ. Hãy tải lại trang rồi thử lại.',
   SURVEY_FORM_CONFIG_LOCKED:
-    'Đợt đã tới giờ mở phiếu nên không đổi được hình thức phiếu nữa.',
-  SURVEY_SEMESTER_SURVEY_HAS_RESPONSES: 'Đợt khảo sát đã có phiếu trả lời nên không xóa được.',
-  SURVEY_SCOPE_TYPE_UNSUPPORTED: 'Kiểu phạm vi không hợp lệ.',
-  SURVEY_SCOPE_ID_REQUIRED: 'Vui lòng chọn đơn vị cho phạm vi đã chọn.',
+    'Đợt khảo sát đã đến thời gian mở phiếu nên không thể chỉnh sửa hình thức phiếu.',
+  SURVEY_SEMESTER_SURVEY_HAS_RESPONSES: 'Đợt khảo sát này đã thu được phiếu nên không thể xóa.',
+  SURVEY_SCOPE_TYPE_UNSUPPORTED: 'Kiểu phạm vi khảo sát đã chọn không hợp lệ.',
+  SURVEY_SCOPE_ID_REQUIRED: 'Bạn chưa chọn đơn vị cho phạm vi khảo sát.',
   SURVEY_SCOPE_HAS_NO_SECTIONS:
-    'Phạm vi này không có đơn vị nào để phát phiếu (lớp học phần, khoá ngành hoặc khoa có giảng viên).',
+    'Phạm vi đang chọn chưa có đơn vị nào để phát phiếu (lớp học phần, khóa ngành hoặc khoa / viện có giảng viên).',
   SURVEY_SCOPE_SECTIONS_ALREADY_ADDED:
-    'Mọi đơn vị của phạm vi này đều đã có đường dẫn khảo sát trong đợt.',
-  SURVEY_SECTION_SURVEY_NOT_FOUND: 'Không tìm thấy bài khảo sát của lớp học phần.',
-  SURVEY_SECTION_SURVEY_HAS_NO_RESPONSES: 'Lớp này chưa có phiếu nào nên không có gì để huỷ.',
-  SURVEY_RESPONSE_NOT_FOUND: 'Không tìm thấy phiếu trả lời.',
-  SURVEY_LINK_NOT_FOUND: 'Đường dẫn khảo sát không tồn tại.',
-  SURVEY_LINK_NOT_OPEN: 'Bài khảo sát chưa mở hoặc đã hết hạn.',
-  SURVEY_LINK_NOT_STARTED: 'Bài khảo sát chưa tới thời gian mở. Vui lòng quay lại đúng khung giờ ghi trên thông báo của lớp.',
-  SURVEY_LINK_EXPIRED: 'Bài khảo sát đã hết hạn nộp phiếu. Đường dẫn này không còn nhận thêm câu trả lời.',
-  SURVEY_CLASS_FULL: 'Đã thu đủ số phiếu theo sĩ số nên không nhận thêm. Nếu bạn chưa làm bài, vui lòng báo người phụ trách khảo sát.',
-  SURVEY_ANSWERS_INCOMPLETE: 'Vui lòng trả lời đầy đủ tất cả câu hỏi.',
-  SURVEY_ANSWER_VALUE_INVALID: 'Mức đánh giá không hợp lệ.',
-  SURVEY_COMMENTS_TOO_LONG: 'Ý kiến khác không được vượt quá 1000 ký tự.',
-  SURVEY_TYPE_INVALID: 'Vui lòng chọn loại bài khảo sát.',
-  SURVEY_TYPE_MISMATCH: 'Thao tác này không áp dụng cho loại khảo sát của đợt.',
-  AUTH_CSRF_INVALID: 'Phiên bảo mật đã thay đổi. Vui lòng tải lại trang.',
+    'Tất cả đơn vị thuộc phạm vi này đều đã có đường dẫn khảo sát trong đợt.',
+  SURVEY_SECTION_SURVEY_NOT_FOUND: 'Hệ thống không tìm thấy đường dẫn khảo sát của lớp học phần này.',
+  SURVEY_SECTION_SURVEY_HAS_NO_RESPONSES: 'Lớp học phần này chưa thu được phiếu nào để hủy.',
+  SURVEY_RESPONSE_NOT_FOUND: 'Phiếu khảo sát này không còn tồn tại trên hệ thống.',
+  SURVEY_LINK_NOT_FOUND: 'Đường dẫn khảo sát này không tồn tại hoặc đã bị thu hồi.',
+  SURVEY_LINK_NOT_OPEN: 'Đợt khảo sát hiện chưa mở hoặc đã kết thúc.',
+  SURVEY_LINK_NOT_STARTED: 'Đợt khảo sát chưa đến thời gian mở. Bạn hãy quay lại đúng khung giờ ghi trên thông báo.',
+  SURVEY_LINK_EXPIRED: 'Đợt khảo sát đã hết hạn nộp phiếu nên đường dẫn này không còn tiếp nhận thêm phiếu mới.',
+  SURVEY_CLASS_FULL: 'Lớp học phần này đã thu đủ số phiếu theo sĩ số nên không tiếp nhận thêm. Nếu bạn chưa nộp phiếu, hãy báo cho người phụ trách khảo sát.',
+  SURVEY_ANSWERS_INCOMPLETE: 'Bạn hãy chọn đủ câu trả lời cho tất cả câu hỏi trước khi nộp phiếu.',
+  SURVEY_ANSWER_VALUE_INVALID: 'Mức đánh giá bạn chọn không hợp lệ.',
+  SURVEY_COMMENTS_TOO_LONG: 'Phần ý kiến đóng góp không được vượt quá 1.000 ký tự.',
+  SURVEY_TYPE_INVALID: 'Bạn chưa chọn loại đợt khảo sát.',
+  SURVEY_TYPE_MISMATCH: 'Thao tác này không áp dụng cho loại đợt khảo sát đang chọn.',
+  AUTH_CSRF_INVALID: 'Phiên bảo mật của trang đã hết hạn. Hãy tải lại trang rồi thao tác lại.',
 };
 
 export function surveyErrorMessage(errorCode: string | null | undefined): string {

@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { Timer } from 'lucide-react';
 import type { FacultyOverview } from '../../types';
-import { completionColor, formatPercent } from './theme';
+import { completionColor, formatDecimal } from './theme';
 import { FacultyNameAxisTick } from './FacultyNameAxisTick';
 import { wrapFacultyName } from './facultyChartLabels';
 import {
@@ -39,10 +39,10 @@ const CompletionTooltip: React.FC<{ active?: boolean; payload?: TooltipPayloadIt
     <div className="reports-chart-tooltip">
       <strong>{f.facultyName}</strong>
       <span style={{ color: completionColor(f.completionRate) }}>
-        {formatPercent(f.completionRate)} hoàn thành
+        {formatDecimal(f.completionRate, 1)}% phiếu hợp lệ trên sĩ số
       </span>
       <span>
-        {f.responseCount.toLocaleString('vi-VN')} / {f.targetResponses.toLocaleString('vi-VN')} phiếu
+        {f.responseCount.toLocaleString('vi-VN')} phiếu hợp lệ / {f.targetResponses.toLocaleString('vi-VN')} phiếu phải thu
       </span>
     </div>
   );
@@ -75,7 +75,7 @@ export const FacultyCompletionChart: React.FC<FacultyCompletionChartProps> = ({
   }
 
   return (
-    <div className="reports-chart" aria-label="Tỷ lệ hoàn thành thu phiếu theo Khoa">
+    <div className="reports-chart" aria-label="Tỷ lệ hoàn thành thu phiếu theo khoa / viện">
       <ResponsiveContainer width="100%" height={chartHeight}>
         <BarChart
           data={data}
@@ -116,7 +116,7 @@ export const FacultyCompletionChart: React.FC<FacultyCompletionChartProps> = ({
             <LabelList
               dataKey="completionRate"
               position="right"
-              formatter={(label) => `${Math.round(Number(label) || 0)}%`}
+              formatter={(label) => `${formatDecimal(Number(label) || 0, 1)}%`}
               style={{ fontSize: 13, fill: '#68737d', fontWeight: 600 }}
             />
           </Bar>
@@ -125,8 +125,8 @@ export const FacultyCompletionChart: React.FC<FacultyCompletionChartProps> = ({
       <div className="reports-chart-note">
         <Timer className="operation-icon" aria-hidden="true" />
         <span>
-          ≥{COMPLETED_COMPLETION_RATE}% hoàn thành · {LAGGING_COMPLETION_RATE}–
-          {COMPLETED_COMPLETION_RATE - 1}% đang thu · &lt;{LAGGING_COMPLETION_RATE}% chậm tiến độ.
+          Mức tỷ lệ: từ {COMPLETED_COMPLETION_RATE}% trở lên (mức cao), từ {LAGGING_COMPLETION_RATE}% đến{' '}
+          {COMPLETED_COMPLETION_RATE - 1}% (mức trung bình), dưới {LAGGING_COMPLETION_RATE}% (mức thấp).
         </span>
       </div>
     </div>

@@ -31,7 +31,7 @@ export const surveyFormTemplates: SurveyFormTemplate[] = [
   {
     id: 'course-survey',
     name: 'Khảo sát học phần',
-    description: 'Xanh của trường, gọn thông tin: chỉ giữ lớp, giảng viên, học kỳ và lịch mở.',
+    description: 'Tông xanh VMU, hiển thị gọn gồm lớp, giảng viên, học kỳ và thời gian mở.',
     config: {
       templateId: 'course-survey',
       primaryColor: '#1f7a45',
@@ -41,9 +41,9 @@ export const surveyFormTemplates: SurveyFormTemplate[] = [
       titleAlign: 'left',
       // Ba thông tin này với sinh viên không cần thiết; quản trị bật lại lúc nào cũng được.
       hiddenFields: ['templateName', 'questionCount', 'credits'],
-      intro: 'Vui lòng đọc kỹ từng câu hỏi và trả lời dựa trên trải nghiệm thực tế của bạn.'
-        + ' Phiếu này không ghi tên, mã sinh viên hay bất kỳ thông tin nào nhận ra bạn.\n'
-        + 'Giảng viên chỉ nhận được kết quả tổng hợp của cả lớp, không xem được từng phiếu riêng lẻ.',
+      intro: 'Vui lòng đọc kỹ từng câu hỏi và trả lời theo trải nghiệm thực tế của bạn.'
+        + ' Phiếu khảo sát không ghi tên, mã sinh viên hay thông tin nhận diện cá nhân.\n'
+        + 'Giảng viên chỉ nhận kết quả tổng hợp của cả lớp, không xem được từng phiếu riêng lẻ.',
     },
   },
 ];

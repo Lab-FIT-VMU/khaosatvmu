@@ -30,8 +30,11 @@ const tableValues = (options: GraduationReportExportOptions) =>
   options.tableRows.map((row) => options.tableColumns.map((column) => row[column.key] ?? ''));
 
 const formatDateTime = () => new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short',
-  timeStyle: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
 }).format(new Date());
 
 const fileNameFor = (baseName: string, extension: string) =>

@@ -172,7 +172,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
   const handleImport = async (rows: ImportCourseRow[]): Promise<CatalogImportResponse> => {
     const result = await onImportCourses(rows);
     if (result.createdCount > 0) {
-      toast.success(`Đã import ${result.createdCount} học phần`, {
+      toast.success(`Đã nhập ${result.createdCount} học phần`, {
         description: result.skippedCount > 0 ? `${result.skippedCount} dòng bị bỏ qua` : undefined,
       });
     } else {
@@ -204,7 +204,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
       !normalized ||
       foldVietnamese(course.courseName).includes(normalized) ||
       foldVietnamese(course.courseCode).includes(normalized);
-    // Lọc theo khoa/viện đã có ngay trên tiêu đề cột, không cần thêm một ô chọn
+    // Lọc theo khoa / viện đã có ngay trên tiêu đề cột, không cần thêm một ô chọn
     // riêng cạnh nút xuất dữ liệu.
     return matchesSearch;
   });
@@ -234,7 +234,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
     },
     {
       key: 'departmentId',
-      header: currentSemesterUnits?.byCourseId ? 'Bộ môn theo kỳ' : 'Bộ môn mặc định',
+      header: currentSemesterUnits?.byCourseId ? 'Bộ môn theo học kỳ' : 'Bộ môn mặc định',
       headerHint: 'Học phần chưa có phân công trong kỳ hiển thị bộ môn mặc định.',
       width: '18%',
       filterValue: departmentForDisplay,
@@ -242,7 +242,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
     },
     {
       key: 'facultyId',
-      header: currentSemesterUnits?.byCourseId ? 'Khoa/viện theo kỳ' : 'Khoa/viện mặc định',
+      header: currentSemesterUnits?.byCourseId ? 'Khoa / Viện theo học kỳ' : 'Khoa / Viện mặc định',
       width: '20%',
       filterValue: facultyForDisplay,
       render: facultyForDisplay,
@@ -320,10 +320,11 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
             onClick={() => setIsImportOpen(true)}
           >
             <FileSpreadsheet aria-hidden="true" size={16} />
-            <span>Import Excel</span>
+            <span>Nhập từ Excel</span>
           </button>
         ) : undefined}
         emptyMessage="Chưa có học phần nào trong danh mục."
+        itemLabel="học phần"
         keyExtractor={(item) => String(item.courseId)}
         pageSize={20}
       />
@@ -381,8 +382,8 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                 onChange={(value) => updateForm({ courseType: value as CourseType | '' })}
                 emptyLabel="Chưa xác định"
                 options={[
-                  { value: 'Required', label: 'Required — Bắt buộc' },
-                  { value: 'Elective', label: 'Elective — Tự chọn' },
+                  { value: 'Required', label: 'Bắt buộc' },
+                  { value: 'Elective', label: 'Tự chọn' },
                 ]}
               />
             </div>
@@ -390,12 +391,12 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
 
           <div className="catalog-form-grid catalog-form-grid--2">
             <div className="form-group">
-              <label htmlFor="course-faculty">Khoa/viện mặc định</label>
+              <label htmlFor="course-faculty">Khoa / Viện mặc định</label>
               <SearchableSelect
                 id="course-faculty"
                 value={form.facultyId}
                 onChange={(value) => updateForm({ facultyId: value, departmentId: '' })}
-                emptyLabel="Chưa gán khoa/viện"
+                emptyLabel="Chưa gán khoa / viện"
                 options={faculties.map((faculty) => ({
                   value: String(faculty.facultyId),
                   label: faculty.facultyName,

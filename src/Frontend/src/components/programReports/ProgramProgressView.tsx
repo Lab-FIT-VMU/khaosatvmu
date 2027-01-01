@@ -88,14 +88,14 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
     },
     {
       key: 'unitCode',
-      header: 'Khoá ngành',
+      header: 'Khóa ngành',
       width: '10%',
       filterValue: (item) => item.unitCode,
       render: (item) => <span className="operations-code">{item.unitCode}</span>,
     },
     {
       key: 'cohortName',
-      header: 'Khoá',
+      header: 'Khóa',
       width: '10%',
       filterValue: (item) => item.cohortName,
       render: (item) => <span className="operations-primary-text">{item.cohortName}</span>,
@@ -124,8 +124,8 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
   const exportColumns = [
     { key: 'facultyName', header: 'Khoa / Viện', width: 24 },
     { key: 'unitName', header: 'Ngành', width: 28 },
-    { key: 'unitCode', header: 'Khoá ngành', width: 12, align: 'left' as const },
-    { key: 'cohortName', header: 'Khoá', width: 12 },
+    { key: 'unitCode', header: 'Khóa ngành', width: 12, align: 'left' as const },
+    { key: 'cohortName', header: 'Khóa', width: 12 },
     { key: 'actualCount', header: 'Số phiếu đã thu', width: 14, type: 'number' as const, align: 'right' as const },
     { key: 'status', header: 'Trạng thái', width: 14, align: 'left' as const },
   ];
@@ -135,29 +135,29 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
       <section className="operations-metrics" aria-label="Tổng quan tiến độ">
         <div className="operation-metric">
           <span className="operation-metric-icon"><UsersRound className="operation-icon" aria-hidden="true" /></span>
-          <span className="operation-metric-label">Số khoá ngành được khảo sát</span>
+          <span className="operation-metric-label">Số khóa ngành được khảo sát</span>
           <strong className="operation-metric-value">{items.length.toLocaleString()}</strong>
-          <span className="operation-metric-note">Không có sĩ số nên không có chỉ tiêu phiếu</span>
+          <span className="operation-metric-note">Khảo sát này theo dõi số phiếu đã thu, không đặt chỉ tiêu theo sĩ số.</span>
         </div>
         <div className="operation-metric operation-metric--success">
           <span className="operation-metric-icon"><ClipboardCheck className="operation-icon" aria-hidden="true" /></span>
           <span className="operation-metric-label">Số phiếu đã thu</span>
           <strong className="operation-metric-value">{totalActual.toLocaleString()}</strong>
           <span className="operation-metric-note">
-            {`${report.summary.validResponseCount.toLocaleString()} phiếu hợp lệ qua bộ lọc nhiễu`}
+            {`${report.summary.validResponseCount.toLocaleString()} phiếu hợp lệ`}
           </span>
         </div>
         <div className="operation-metric operation-metric--warning">
           <span className="operation-metric-icon"><CheckCircle2 className="operation-icon" aria-hidden="true" /></span>
-          <span className="operation-metric-label">Khoá ngành đã có phiếu</span>
+          <span className="operation-metric-label">Khóa ngành đã có phiếu</span>
           <strong className="operation-metric-value">{completedCount} / {items.length}</strong>
-          <span className="operation-metric-note">Khoá ngành có ít nhất một phiếu</span>
+          <span className="operation-metric-note">Khóa ngành có ít nhất một phiếu</span>
         </div>
         <div className="operation-metric">
           <span className="operation-metric-icon"><MessageSquareText className="operation-icon" aria-hidden="true" /></span>
           <span className="operation-metric-label">Số ý kiến mở</span>
           <strong className="operation-metric-value">{report.comments.length.toLocaleString()}</strong>
-          <span className="operation-metric-note">Ý kiến khác do người học nhập</span>
+          <span className="operation-metric-note">Ý kiến sinh viên tự viết trong phiếu khảo sát</span>
         </div>
       </section>
 
@@ -166,26 +166,26 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
         data={filtered}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Tìm khoa/viện, khoá ngành, ngành hoặc khoá..."
+        searchPlaceholder="Tìm khoa / viện, khóa ngành, ngành hoặc khóa..."
 
         exportConfig={{
           fileName: `bao-cao-tien-do-thu-phieu-${report.surveyName}`,
           title: 'BÁO CÁO TIẾN ĐỘ THU PHIẾU KHẢO SÁT CHƯƠNG TRÌNH ĐÀO TẠO',
-          subtitle: 'Hệ thống Khảo sát & Đảm bảo Chất lượng Đào tạo VMU',
+          subtitle: 'Hệ thống Khảo sát chất lượng đào tạo, Trường Đại học Hàng hải Việt Nam',
           breadcrumb: ['Tiến độ thu phiếu', 'Chương trình đào tạo'],
           info: {
-            'Tổng số khoá ngành khảo sát': items.length,
+            'Tổng số khóa ngành khảo sát': items.length,
             'Số phiếu đã thu': totalActual,
           },
           summaryNotes: ['Khảo sát chương trình đào tạo không có sĩ số nên không có tỷ lệ phản hồi.'],
           sheets: [{
             sheetName: 'Tien do',
-            title: `TIẾN ĐỘ THU PHIẾU (${filtered.length} KHOÁ NGÀNH)`,
+            title: `TIẾN ĐỘ THU PHIẾU (${filtered.length} KHÓA NGÀNH)`,
             columns: exportColumns,
             data: filtered,
           }],
         }}
-        emptyMessage="Chưa có khoá ngành nào được phát phiếu khảo sát."
+        emptyMessage="Chưa có khóa ngành nào được phát phiếu khảo sát."
         keyExtractor={(item) => item.id}
         showIndex={false}
       />

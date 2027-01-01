@@ -25,8 +25,8 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
   return (
     <footer className="catalog-pagination">
       <span>
-        Hiển thị <strong>{firstItem}</strong>–<strong>{lastItem}</strong> trên{' '}
-        <strong>{totalItems}</strong> {itemLabel}
+        Hiển thị <strong>{firstItem.toLocaleString('vi-VN')}</strong>–<strong>{lastItem.toLocaleString('vi-VN')}</strong> trên{' '}
+        <strong>{totalItems.toLocaleString('vi-VN')}</strong> {itemLabel}
       </span>
       <div className="catalog-pagination__controls" aria-label="Phân trang">
         <button
@@ -39,8 +39,8 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
         >
           <ChevronLeft aria-hidden="true" size={16} />
         </button>
-        <span className="catalog-page-number" aria-current="page">{page}</span>
-        {totalPages > 1 && <span className="catalog-page-total">/ {totalPages}</span>}
+        <span className="catalog-page-number" aria-current="page">{page.toLocaleString('vi-VN')}</span>
+        {totalPages > 1 && <span className="catalog-page-total"> / {totalPages.toLocaleString('vi-VN')}</span>}
         <button
           type="button"
           className="catalog-page-button"

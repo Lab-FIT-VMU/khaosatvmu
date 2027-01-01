@@ -39,13 +39,13 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({
   // Nhãn do người đặt không có độ tin cậy riêng. In ra con số của mô hình ngay cạnh nhãn người
   // sửa là gán ghép hai thứ khác nhau, nên nhánh này chỉ nói rõ nguồn gốc của nhãn.
   const confidenceText = isManuallyReviewed
-    ? 'nhãn do người có quyền đặt, không có độ tin cậy'
+    ? 'Nhãn đã được cán bộ chỉnh sửa (không dùng độ tin cậy của dự đoán tự động)'
     : confidence === null || confidence === undefined
-      ? 'chưa có độ tin cậy'
+      ? 'Chưa có thông tin độ tin cậy'
       : `Độ tin cậy ${(confidence * 100).toFixed(0)}%`;
 
   const title = [
-    `Phân loại tự động: ${label}`,
+    `Nhãn cảm xúc: ${label}`,
     confidenceText,
     'Cần đối chiếu nội dung gốc trước khi kết luận.',
   ].join(' · ');
@@ -56,7 +56,7 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({
       {!compact && (
         <span className="sentiment-cell-meta">
           {isManuallyReviewed ? (
-            <span className="sentiment-manual-flag">Đã hiệu chỉnh</span>
+            <span className="sentiment-manual-flag">Nhãn đã sửa</span>
           ) : confidence === null || confidence === undefined ? (
             '—'
           ) : (

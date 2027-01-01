@@ -107,14 +107,14 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
           <span className="operation-metric-icon"><UsersRound className="operation-icon" aria-hidden="true" /></span>
           <span className="operation-metric-label">Số khoa / viện được khảo sát</span>
           <strong className="operation-metric-value">{items.length.toLocaleString()}</strong>
-          <span className="operation-metric-note">Không có sĩ số nên không có chỉ tiêu phiếu</span>
+          <span className="operation-metric-note">Khảo sát này theo dõi số phiếu đã thu, không đặt chỉ tiêu theo sĩ số.</span>
         </div>
         <div className="operation-metric operation-metric--success">
           <span className="operation-metric-icon"><ClipboardCheck className="operation-icon" aria-hidden="true" /></span>
           <span className="operation-metric-label">Số phiếu đã thu</span>
           <strong className="operation-metric-value">{totalActual.toLocaleString()}</strong>
           <span className="operation-metric-note">
-            {`${report.summary.validResponseCount.toLocaleString()} phiếu hợp lệ qua bộ lọc nhiễu`}
+            {`${report.summary.validResponseCount.toLocaleString()} phiếu hợp lệ`}
           </span>
         </div>
         <div className="operation-metric operation-metric--warning">
@@ -127,7 +127,7 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
           <span className="operation-metric-icon"><MessageSquareText className="operation-icon" aria-hidden="true" /></span>
           <span className="operation-metric-label">Số ý kiến mở</span>
           <strong className="operation-metric-value">{report.comments.length.toLocaleString()}</strong>
-          <span className="operation-metric-note">Ý kiến khác do giảng viên nhập</span>
+          <span className="operation-metric-note">Ý kiến giảng viên tự viết trong phiếu</span>
         </div>
       </section>
 
@@ -136,12 +136,12 @@ const ProgressContent: React.FC<{ report: UnitSurveyReport }> = ({ report }) => 
         data={filtered}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Tìm khoa/viện..."
+        searchPlaceholder="Tìm khoa / viện..."
 
         exportConfig={{
           fileName: `bao-cao-tien-do-thu-phieu-${report.surveyName}`,
           title: 'BÁO CÁO TIẾN ĐỘ THU PHIẾU KHẢO SÁT GIẢNG VIÊN',
-          subtitle: 'Hệ thống Khảo sát & Đảm bảo Chất lượng Đào tạo VMU',
+          subtitle: 'Hệ thống Khảo sát chất lượng đào tạo, Trường Đại học Hàng hải Việt Nam',
           breadcrumb: ['Tiến độ thu phiếu', 'Giảng viên'],
           info: {
             'Tổng số khoa / viện khảo sát': items.length,

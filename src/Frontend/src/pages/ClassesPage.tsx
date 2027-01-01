@@ -182,7 +182,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   // Thêm, sửa và xoá lớp là việc của quản trị.
   const canManageCatalog = canCreateOrDeleteCatalog(activeProfile?.roleCode);
   // Trưởng đơn vị chỉ được bổ sung email cho lớp chưa xác định trong phạm vi mình:
-  // trưởng bộ môn là bộ môn mình, trưởng khoa/viện là cả khoa.
+  // trưởng bộ môn là bộ môn mình, trưởng khoa / viện là cả khoa.
   const canUpdateLecturerEmail = canManageAll || isUnitManagerRole(activeProfile?.roleCode);
   const isUnitManager = isUnitManagerRole(activeProfile?.roleCode);
 
@@ -233,7 +233,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
         })),
       );
     } catch {
-      toast.error('Không tạo được tệp giảng viên thiếu email. Hãy thử lại.');
+      toast.error('Hệ thống chưa tạo được tệp danh sách giảng viên thiếu email. Hãy thử tải lại.');
     } finally {
       setDownloadingUnidentified(false);
     }
@@ -320,7 +320,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
     const classSize = Number(sectionForm.classSize);
 
     if (selectedSemesterId === null) {
-      setSectionError('Hãy chọn một học kỳ trước.');
+      setSectionError('Vui lòng chọn một học kỳ trước.');
       return;
     }
     if (!sectionForm.courseId || !sectionName) {
@@ -417,7 +417,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
       setBulkDeleteErrors(errors);
       setBulkDeleteSections(failed.length ? failed : null);
       if (succeeded.size > 0) toast.success(`Đã xóa ${succeeded.size} lớp học phần`);
-      if (failed.length > 0) toast.error(`Không thể xóa ${failed.length} lớp. Xem lý do trong danh sách xác nhận.`);
+      if (failed.length > 0) toast.error(`Hệ thống không xóa được ${failed.length} lớp học phần. Hãy xem lý do chi tiết trong danh sách xác nhận.`);
     } finally {
       bulkDeleteInFlight.current = false;
       setDeletingSections(false);
@@ -492,7 +492,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
     await onCatalogChanged();
     await reloadSections();
     if (result.createdCount > 0) {
-      toast.success(`Đã import ${result.createdCount} lớp học phần`, {
+      toast.success(`Đã nhập ${result.createdCount} lớp học phần`, {
         description: result.skippedCount > 0 ? `${result.skippedCount} dòng bị bỏ qua` : undefined,
       });
     } else {
@@ -542,7 +542,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
     },
     {
       key: 'sectionName',
-      header: 'Tên lớp',
+      header: 'Tên lớp học phần',
       width: '7%',
       filterValue: (item) => item.sectionName,
       render: (item) => <span className="catalog-cell-primary">{item.sectionName}</span>,
@@ -600,7 +600,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
       */
       exportFormat: (item) => {
         if (item.lecturerId === null) {
-          return `${item.unidentifiedLecturerName || 'Chưa có giảng viên'} (chưa xác định — thiếu email)`;
+          return `${item.unidentifiedLecturerName || 'Chưa có giảng viên'} (chưa xác định do thiếu email)`;
         }
         const lecturer = lecturerOf(item.lecturerId);
         const name = item.lecturerName ?? lecturer?.fullName ?? '—';
@@ -617,7 +617,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                 <TriangleAlert aria-hidden="true" size={14} />
                 {item.unidentifiedLecturerName || 'Chưa có giảng viên'}
               </div>
-              <div className="catalog-cell-meta">Chưa xác định — thiếu email</div>
+              <div className="catalog-cell-meta">Chưa xác định giảng viên (thiếu email)</div>
             </div>
           );
         }
@@ -643,7 +643,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   if (canManageAll || canUpdateLecturerEmail) {
     columns.push({
       key: 'actions',
-      header: 'Hành động',
+      header: 'Thao tác',
       width: '10%',
       render: (item) => (
         <div className="catalog-actions">
@@ -656,7 +656,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               onClick={() => openResolveSection(item)}
               disabled={item.lecturerId !== null}
               aria-label={`Cập nhật giảng viên lớp ${item.sectionName}`}
-              title={item.lecturerId === null ? 'Cập nhật email giảng viên' : 'Lớp đã có email giảng viên'}
+              title={item.lecturerId === null ? 'Cập nhật giảng viên' : 'Lớp học phần đã có email giảng viên'}
             >
               <MailPlus aria-hidden="true" size={15} />
             </button>
@@ -737,7 +737,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                           <ChevronRight aria-hidden="true" size={14} />
                         )}
                         <span className="term-tree__year-name">{year.academicYearName}</span>
-                        <span className="term-tree__count">{year.semesters.length}</span>
+                        <span className="term-tree__count">{year.semesters.length} học kỳ</span>
                       </button>
                     </div>
 
@@ -806,13 +806,13 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               <TriangleAlert aria-hidden="true" size={18} />
               <div className="unidentified-banner__text">
                 <strong>
-                  {unidentified.sectionCount} lớp chưa xác định giảng viên
-                  {unidentified.lecturerCount > 0 && `, thuộc ${unidentified.lecturerCount} người`}
+                  {unidentified.sectionCount} lớp học phần chưa xác định giảng viên
+                  {unidentified.lecturerCount > 0 && ` (liên quan ${unidentified.lecturerCount} giảng viên)`}
                 </strong>
                 <span>
-                  Bấm nút <strong>Cập nhật giảng viên</strong> ở cột Hành động để điền email, bộ
-                  môn và khoa viện cho từng lớp. Muốn xử lý cả loạt thì tải tệp Excel dưới đây,
-                  điền cột Email rồi import lại.
+                  Bạn hãy bấm <strong>Cập nhật giảng viên</strong> ở cột Thao tác để điền email, bộ môn và
+                  khoa / viện cho từng lớp học phần. Nếu cần bổ sung hàng loạt, hãy tải tệp Excel bên dưới,
+                  điền cột Email rồi nhập lại.
                 </span>
               </div>
               <div className="unidentified-banner__actions">
@@ -825,7 +825,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                     setShowOnlyUnidentified((current) => !current);
                   }}
                 >
-                  {showOnlyUnidentified ? 'Hiện tất cả lớp' : 'Chỉ hiện lớp chưa xác định'}
+                  {showOnlyUnidentified ? 'Hiện tất cả lớp học phần' : 'Chỉ hiện lớp học phần chưa xác định giảng viên'}
                 </button>
                 <button
                   type="button"
@@ -841,7 +841,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                   disabled={downloadingUnidentified}
                 >
                   <FileSpreadsheet aria-hidden="true" size={16} />
-                  <span>{downloadingUnidentified ? 'Đang tạo tệp...' : 'Tải Excel'}</span>
+                  <span>{downloadingUnidentified ? 'Đang tạo tệp...' : 'Xuất Excel'}</span>
                 </button>
               </div>
             </div>
@@ -893,11 +893,12 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                   onClick={() => setIsImportOpen(true)}
                 >
                   <FileSpreadsheet aria-hidden="true" size={16} />
-                  <span>Import Excel</span>
+                  <span>Nhập từ Excel</span>
                 </button>
                 </>
               ) : undefined}
               emptyMessage="Học kỳ này chưa có lớp học phần nào."
+              itemLabel="lớp học phần"
               keyExtractor={(item) => String(item.courseSectionId)}
               pageSize={20}
             />
@@ -984,9 +985,9 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
             {!sectionForm.lecturerId && editingSection?.unidentifiedLecturerName && (
               <small className="catalog-field-warning">
                 <TriangleAlert aria-hidden="true" size={13} />
-                Tên đọc từ tệp import: <strong>
+                Tên đọc từ tệp nhập dữ liệu: <strong>
                   {editingSection.unidentifiedLecturerName}
-                </strong>. Chọn đúng giảng viên để gắn mã và xoá cảnh báo này.
+                </strong>. Chọn đúng giảng viên để gắn mã và xóa cảnh báo này.
               </small>
             )}
           </div>
@@ -1040,7 +1041,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
       </Modal>
 
       {/* Bổ sung thông tin cho giảng viên chưa xác định. Lưu xong server chạy đúng
-          nhánh của lần import lại: tra theo email, chưa có thì tạo giảng viên kèm
+          nhánh của lần nhập lại: tra theo email, chưa có thì tạo giảng viên kèm
           tài khoản, rồi gắn mã cho mọi lớp cùng người đó trong học kỳ. */}
       <Modal
         isOpen={resolvingSection !== null}
@@ -1070,7 +1071,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               required
             />
             <small className="catalog-field-hint">
-              Tên đọc từ tệp import. Sửa lại nếu tệp ghi sai chính tả.
+              Tên đọc từ tệp nhập dữ liệu. Sửa lại nếu tệp ghi sai chính tả.
             </small>
           </div>
 
@@ -1087,7 +1088,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               required
             />
             <small className="catalog-field-hint">
-              Email là khoá định danh giảng viên. Đã có người mang email này thì lớp được gắn
+              Email là khóa định danh giảng viên. Đã có người mang email này thì lớp được gắn
               vào chính người đó, không tạo hồ sơ trùng.
             </small>
           </div>
@@ -1108,7 +1109,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               />
             </div>
             <div className="form-group">
-              <label htmlFor="resolve-faculty">Khoa viện</label>
+              <label htmlFor="resolve-faculty">Khoa / Viện</label>
               <SearchableSelect
                 id="resolve-faculty"
                 value={resolveForm.facultyId}
@@ -1127,7 +1128,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
             Lưu xong chỉ <strong>lớp {resolvingSection?.sectionName ?? '—'}</strong> được gắn mã
             giảng viên. Các lớp khác còn treo tên{' '}
             <strong>{resolvingSection?.unidentifiedLecturerName || '—'}</strong> giữ nguyên, vì có
-            thể là người khác trùng tên — sửa từng lớp, hoặc import lại tệp Excel đã điền Email.
+            thể là giảng viên khác trùng tên. Sửa từng lớp hoặc nhập lại tệp Excel đã điền đủ Email.
           </div>
 
           <div className="modal-footer catalog-form-actions">
@@ -1156,7 +1157,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
           <p className="unidentified-dialog__hint">
             {unidentified?.lecturerCount ?? 0} người, tổng {unidentified?.sectionCount ?? 0} lớp
             trong học kỳ <strong>{selectedSemester?.semesterName ?? '—'}</strong>. Xin email của
-            từng người, rồi điền ngay bằng nút Cập nhật giảng viên ở cột Hành động của từng lớp —
+            từng người, rồi điền ngay bằng nút Cập nhật giảng viên ở cột Thao tác của từng lớp —
             không phải sang trang Giảng viên nữa.
           </p>
 
@@ -1195,7 +1196,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
               disabled={downloadingUnidentified}
             >
               <FileSpreadsheet aria-hidden="true" size={16} />
-              <span>Tải Excel</span>
+              <span>Xuất Excel</span>
             </button>
             <button
               type="button"
@@ -1264,7 +1265,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
           <p><strong>{bulkDeleteSections?.length ?? 0} lớp học phần</strong> · {bulkDeleteContext}</p>
           <div className="admin-alert" role="note">
             <TriangleAlert aria-hidden="true" />
-            <span>Các lớp và bài khảo sát gắn với lớp sẽ bị xóa mềm. Link khảo sát của các lớp này sẽ ngừng sử dụng và báo cáo khảo sát có thể thay đổi. Kiểm tra kỹ danh sách trước khi xác nhận.</span>
+            <span>Các lớp học phần và phiếu khảo sát gắn với lớp sẽ bị xóa mềm. Đường dẫn khảo sát của các lớp này sẽ ngừng tiếp nhận phản hồi và số liệu báo cáo có thể thay đổi. Kiểm tra kỹ danh sách trước khi xác nhận.</span>
           </div>
           <div className="admin-import-table-scroll">
             <table>

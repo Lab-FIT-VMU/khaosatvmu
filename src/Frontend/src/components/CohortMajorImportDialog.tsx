@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   downloadCohortMajorFailedRows,
   downloadCohortMajorImportTemplate,
@@ -36,7 +37,7 @@ interface CohortMajorImportDialogProps {
   isOpen: boolean;
   onClose: () => void;
   cohorts: Cohort[];
-  /** Khoá đang chọn ở cột trái, dùng làm mặc định. */
+  /** Khóa đang chọn ở cột trái, dùng làm mặc định. */
   defaultCohortId: number | null;
   /** Đưa vào sheet tra cứu của tệp mẫu để người điền chép đúng tên ngành. */
   majors: Major[];
@@ -44,15 +45,15 @@ interface CohortMajorImportDialogProps {
 }
 
 const fileErrorMessages: Record<CohortMajorImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  CODE_HEADER_MISSING: 'Không tìm thấy cột "Khoá ngành đào tạo" trong hàng tiêu đề.',
-  NAME_HEADER_MISSING: 'Không tìm thấy cột "Ngành đào tạo" trong hàng tiêu đề.',
-  STUDENT_COUNT_HEADER_MISSING: 'Không tìm thấy cột "Số lượng sinh viên đầu vào" trong hàng tiêu đề.',
-  MULTIPLE_COHORTS: 'File chứa mã lớp của từ hai khóa học trở lên. Mỗi file chỉ được import cho một khóa học.',
-  NO_DATA_ROWS: 'Tệp Excel chưa có dòng khoá ngành đào tạo nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  CODE_HEADER_MISSING: missingExcelHeaderMessage('Khóa ngành đào tạo'),
+  NAME_HEADER_MISSING: missingExcelHeaderMessage('Ngành đào tạo'),
+  STUDENT_COUNT_HEADER_MISSING: missingExcelHeaderMessage('Số lượng sinh viên đầu vào'),
+  MULTIPLE_COHORTS: 'Tệp Excel đang chứa mã lớp của từ hai khóa học trở lên. Mỗi tệp chỉ được nhập cho một khóa học.',
+  NO_DATA_ROWS: 'Tệp Excel chưa có dòng khóa ngành nào.',
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function CohortMajorImportDialog({
@@ -86,7 +87,7 @@ export function CohortMajorImportDialog({
     && selectedCohort !== null
     && detectedFileCohort !== selectedCohort.cohortCode.replace(/\D/g, '');
 
-  // Tệp không có cột khoá học, nên chọn một lần cho cả lần import.
+  // Tệp không có cột khóa học, nên chọn một lần cho cả lần import.
   useEffect(() => {
     if (!isOpen) return;
     setCohortId(String(defaultCohortId ?? cohorts[0]?.cohortId ?? ''));
@@ -142,11 +143,11 @@ export function CohortMajorImportDialog({
   const handleImport = async () => {
     if (rows.length === 0) return;
     if (!cohortId) {
-      setRequestError('Vui lòng chọn khoá học để import vào.');
+      setRequestError('Bạn hãy chọn khóa học cần nhập dữ liệu trước khi tiếp tục.');
       return;
     }
     if (cohortMismatch) {
-      setRequestError(`File thuộc K${detectedFileCohort} nhưng bạn đang chọn ${selectedCohort?.cohortName}. Hãy chọn đúng khóa học hoặc dùng file khác.`);
+      setRequestError(`Tệp thuộc K${detectedFileCohort} nhưng khóa đang chọn là ${selectedCohort?.cohortName}. Chọn đúng khóa học hoặc dùng tệp khác.`);
       return;
     }
     setImporting(true);
@@ -168,7 +169,7 @@ export function CohortMajorImportDialog({
     try {
       await downloadCohortMajorImportTemplate(majors, selectedCohort);
     } catch {
-      setTemplateError('Không thể tạo tệp mẫu. Hãy thử lại.');
+      setTemplateError(EXCEL_IMPORT_ERRORS.TEMPLATE_DOWNLOAD_FAILED);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -203,27 +204,27 @@ export function CohortMajorImportDialog({
   };
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import khoá ngành đào tạo từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập khóa ngành đào tạo từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
           <p>
-            Hàng đầu tiên cần có các cột <strong>Khoá ngành đào tạo</strong>,{' '}
-            <strong>Ngành đào tạo</strong> và <strong>Số lượng sinh viên đầu vào</strong>. Mỗi file
-            chỉ được chứa <strong>một khóa học</strong>; ngành đào tạo tra theo tên trong danh mục.
+            Hàng đầu tiên cần có các cột <strong>Khóa ngành đào tạo</strong>,{' '}
+            <strong>Ngành đào tạo</strong> và <strong>Số lượng sinh viên đầu vào</strong>. Mỗi tệp
+            chỉ chứa <strong>một khóa học</strong>, ngành đào tạo tra theo tên trong danh mục.
           </p>
         </div>
 
         {!result && (
           <>
             <div className="form-group">
-              <label htmlFor={`${inputId}-cohort`}>Import vào khoá học</label>
+              <label htmlFor={`${inputId}-cohort`}>Khóa học nhận dữ liệu</label>
               <SearchableSelect
                 id={`${inputId}-cohort`}
                 value={cohortId}
                 onChange={setCohortId}
                 required
-                placeholder="Chọn khoá học"
+                placeholder="Chọn khóa học"
                 options={cohorts.map((cohort) => ({
                   value: String(cohort.cohortId),
                   label: `${cohort.cohortName} (${cohort.academicYearName})`,
@@ -233,8 +234,8 @@ export function CohortMajorImportDialog({
 
             <div className="import-template-row">
               <span>
-                Chưa có tệp đúng định dạng? Tải tệp mẫu rồi điền dữ liệu vào; sheet{' '}
-                <strong>Danh sách ngành</strong> có sẵn tên để chép cho đúng.
+                Tải tệp mẫu để điền đúng định dạng. Trang tính{' '}
+                <strong>Danh sách ngành</strong> có sẵn tên ngành để đối chiếu.
               </span>
               <button
                 type="button"
@@ -247,7 +248,7 @@ export function CohortMajorImportDialog({
                 ) : (
                   <Download aria-hidden="true" />
                 )}
-                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải file mẫu'}
+                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải tệp mẫu'}
               </button>
             </div>
 
@@ -264,7 +265,7 @@ export function CohortMajorImportDialog({
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -278,7 +279,7 @@ export function CohortMajorImportDialog({
             <ImportSheetPicker
               choice={sheetChoice}
               disabled={parsing || importing}
-              requiredColumnsLabel="Khoá ngành / Ngành / Số sinh viên"
+              requiredColumnsLabel="Khóa ngành / Ngành / Số sinh viên"
               onChange={(name) => file && void readFile(file, name)}
             />
 
@@ -307,16 +308,16 @@ export function CohortMajorImportDialog({
               <div className="admin-alert" role="alert">
                 <CircleAlert aria-hidden="true" />
                 <span>
-                  File thuộc <strong>K{detectedFileCohort}</strong> nhưng khóa đang chọn là{' '}
-                  <strong>{selectedCohort?.cohortName}</strong>. Hệ thống sẽ không cho import sai khóa.
+                  Tệp thuộc <strong>K{detectedFileCohort}</strong> nhưng khóa đang chọn là{' '}
+                  <strong>{selectedCohort?.cohortName}</strong>. Hệ thống sẽ không cho nhập dữ liệu sai khóa.
                 </span>
               </div>
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
-                  <strong>{rows.length} khoá ngành đào tạo sẵn sàng import</strong>
+                  <strong>{rows.length} khóa ngành đào tạo sẵn sàng để nhập</strong>
                   <span>Hiển thị toàn bộ danh sách</span>
                 </header>
                 <div className="admin-import-table-scroll">
@@ -324,7 +325,7 @@ export function CohortMajorImportDialog({
                     <thead>
                       <tr>
                         <th>Dòng</th>
-                        <th>Khoá ngành đào tạo</th>
+                        <th>Khóa ngành đào tạo</th>
                         <th>Ngành đào tạo</th>
                         <th>Số lượng sinh viên đầu vào</th>
                       </tr>
@@ -335,7 +336,7 @@ export function CohortMajorImportDialog({
                           <td style={{ textAlign: 'right' }}>{row.rowNumber}</td>
                           <td>
                             {row.cohortMajorCode || (
-                              <span className="admin-import-invalid">Thiếu mã khoá ngành</span>
+                              <span className="admin-import-invalid">Thiếu mã khóa ngành</span>
                             )}
                           </td>
                           <td>
@@ -369,10 +370,9 @@ export function CohortMajorImportDialog({
                 <CheckCircle2 aria-hidden="true" />
               )}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
                 <span>
-                  {result.createdCount} đã thêm, {result.updatedCount} đã cập nhật,{' '}
-                  {result.skippedCount} bị bỏ qua
+                  Đã thêm {result.createdCount} khóa ngành, cập nhật {result.updatedCount} khóa ngành và bỏ qua {result.skippedCount} dòng không hợp lệ.
                 </span>
               </div>
             </div>
@@ -385,7 +385,7 @@ export function CohortMajorImportDialog({
                   <thead>
                     <tr>
                       <th>Dòng</th>
-                      <th>Khoá ngành đào tạo</th>
+                      <th>Khóa ngành đào tạo</th>
                       <th>Lý do bỏ qua</th>
                     </tr>
                   </thead>
@@ -409,7 +409,7 @@ export function CohortMajorImportDialog({
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>
                 Đóng

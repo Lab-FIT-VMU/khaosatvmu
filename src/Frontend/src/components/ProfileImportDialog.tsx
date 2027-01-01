@@ -25,13 +25,13 @@ interface ProfileImportDialogProps {
 }
 
 const fileErrorMessages: Record<ProfileImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  EMAIL_HEADER_MISSING: 'Không tìm thấy cột "Email giảng viên" trong hàng tiêu đề.',
-  ROLE_HEADER_MISSING: 'Không tìm thấy cột "Vai trò" trong hàng tiêu đề.',
-  NO_DATA_ROWS: 'Tệp Excel chưa có dòng nào có email.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  FILE_TYPE: 'Hệ thống chỉ nhận tệp Excel có định dạng .xlsx.',
+  FILE_SIZE: 'Dung lượng tệp Excel không được vượt quá 5 MB.',
+  FILE_EMPTY: 'Tệp Excel không có dữ liệu nào để nhập.',
+  EMAIL_HEADER_MISSING: 'Hàng tiêu đề của tệp Excel đang thiếu cột "Email giảng viên".',
+  ROLE_HEADER_MISSING: 'Hàng tiêu đề của tệp Excel đang thiếu cột "Vai trò".',
+  NO_DATA_ROWS: 'Tệp Excel chưa có dòng dữ liệu nào có email.',
+  READ_FAILED: 'Hệ thống không đọc được tệp Excel. Hãy kiểm tra xem tệp có bị hỏng hoặc đặt mật khẩu không.',
 };
 
 export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: ProfileImportDialogProps) {
@@ -97,7 +97,7 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
     if (rows.length === 0) return;
     // Bỏ qua dòng sai thì cấp thiếu người mà không ai biết; bắt sửa tệp rồi tải lại.
     if (invalidRoleRows.length > 0) {
-      setFormError('Vui lòng sửa các dòng có vai trò không hợp lệ rồi chọn lại tệp.');
+      setFormError(`Tệp đang có ${invalidRoleRows.length} dòng sai tên vai trò. Bạn hãy sửa lại tệp Excel rồi tải lên lại.`);
       return;
     }
 
@@ -113,15 +113,14 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
   };
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Cấp hồ sơ từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Cấp hồ sơ làm việc từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing || saving}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
           <p>
             Hàng đầu tiên cần có cột <strong>Email giảng viên</strong> và cột{' '}
-            <strong>Vai trò</strong>. Hệ thống khớp tài khoản bằng email, cột Họ tên chỉ để
-            đối chiếu cho khỏi nhầm người. Tên và mã hồ sơ do vai trò quyết định nên không
-            cần điền.
+            <strong>Vai trò</strong>. Hệ thống đối chiếu tài khoản theo email, cột Họ tên chỉ dùng để
+            kiểm tra lại thông tin. Tên và mã hồ sơ làm việc sẽ được tạo tự động theo vai trò nên không cần điền.
           </p>
         </div>
 
@@ -133,7 +132,7 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
             onClick={() => void downloadProfileImportTemplate(roleOptions)}
           >
             <Download aria-hidden="true" />
-            Tải file mẫu
+            Tải tệp mẫu
           </button>
         </div>
 
@@ -143,7 +142,7 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
             <strong>{fileName || 'Chọn tệp Excel'}</strong>
             <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
           </span>
-          <span className="btn btn-secondary">Chọn file</span>
+          <span className="btn btn-secondary">Chọn tệp Excel</span>
           <input
             ref={inputRef}
             id={inputId}
@@ -178,8 +177,8 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
         {invalidRoleRows.length > 0 && (
           <section className="admin-import-preview" aria-label="Dòng có vai trò sai">
             <header>
-              <strong>{invalidRoleRows.length} dòng có vai trò không hợp lệ</strong>
-              <span>Sửa lại tệp rồi chọn lại</span>
+              <strong>{invalidRoleRows.length} dòng có tên vai trò không hợp lệ</strong>
+              <span>Hãy sửa các dòng lỗi trong tệp Excel rồi tải lại</span>
             </header>
             <ExportFailedRowsButton count={invalidRoleRows.length} onExport={exportInvalidRoleRows} />
             <div className="admin-import-table-scroll">
@@ -206,9 +205,9 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
         )}
 
         {rows.length > 0 && (
-          <section className="admin-import-preview" aria-label="Xem trước hồ sơ">
+          <section className="admin-import-preview" aria-label="Xem trước hồ sơ làm việc">
             <header>
-              <strong>{rows.length} hồ sơ sẵn sàng</strong>
+              <strong>{rows.length} hồ sơ làm việc sẵn sàng cấp</strong>
               <span>Hiển thị toàn bộ danh sách</span>
             </header>
             <div className="admin-import-table-scroll">
@@ -248,8 +247,8 @@ export function ProfileImportDialog({ isOpen, onClose, roleOptions, onImport }: 
           <ImportConfirmation
             rows={rows}
             fileName={fileName}
-            destination="Hồ sơ người dùng"
-            description="Mỗi dòng cấp một hồ sơ theo vai trò cho tài khoản có email tương ứng. Họ tên trong tệp chỉ dùng để đối chiếu."
+            destination="Danh sách hồ sơ làm việc"
+            description="Mỗi dòng sẽ cấp một hồ sơ làm việc theo vai trò cho tài khoản có email tương ứng. Cột Họ và tên trong tệp chỉ dùng để đối chiếu."
             columns={[
               { key: 'fullName', label: 'Họ và tên' },
               { key: 'email', label: 'Email' },

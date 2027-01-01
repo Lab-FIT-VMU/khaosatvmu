@@ -52,13 +52,16 @@ function messageFrom(error: unknown): string {
 }
 
 const dateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short',
-  timeStyle: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
 });
 
 const formatDateTime = (value: string) => dateTimeFormatter.format(new Date(value));
 
-const dateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' });
+const dateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const formatDate = (value: string) => dateFormatter.format(new Date(value));
 
@@ -122,14 +125,14 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
           setAnalysis(null);
         }
       }
-      toast.success('Đã huỷ toàn bộ phiếu của lớp', {
+      toast.success('Đã hủy toàn bộ phiếu của lớp', {
         description:
-          `${result.clearedResponseCount} phiếu · đã xoá điểm tổng hợp và `
+          `${result.clearedResponseCount} phiếu · đã xóa điểm tổng hợp và `
           + `${result.clearedQuestionScoreCount} dòng điểm từng câu. `
-          + 'Đường dẫn và mã QR giữ nguyên, lớp làm lại được ngay.',
+          + 'Đường dẫn và mã QR giữ nguyên để lớp làm lại.',
       });
     } catch (error) {
-      toast.error('Không huỷ được phiếu của lớp', { description: messageFrom(error) });
+      toast.error('Không hủy được phiếu của lớp', { description: messageFrom(error) });
     } finally {
       setClearing(false);
     }
@@ -165,7 +168,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
     try {
       setDetail(await surveyApi.surveyResponse(responseId));
     } catch (error) {
-      toast.error('Không mở được phiếu trả lời', { description: messageFrom(error) });
+      toast.error('Không mở được chi tiết phiếu khảo sát', { description: messageFrom(error) });
     } finally {
       setDetailLoading(false);
     }
@@ -343,7 +346,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
       )}
 
       {sectionSurvey && (
-        <section className="section-responses-summary" aria-label="Thông tin bài khảo sát">
+        <section className="section-responses-summary" aria-label="Thông tin phiếu khảo sát của lớp học phần">
           {/* Nút quay lại nằm cùng hàng với tên lớp, đỡ một băng riêng phía trên. */}
           <div className="section-responses-heading">
             <button
@@ -392,12 +395,12 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
                 {clearing ? (
                   <>
                     <LoaderCircle className="operation-icon auth-spin" aria-hidden="true" />
-                    Đang huỷ...
+                    Đang hủy...
                   </>
                 ) : (
                   <>
                     <Eraser className="operation-icon" aria-hidden="true" />
-                    Huỷ phiếu, cho làm lại
+                    Hủy phiếu, cho làm lại
                   </>
                 )}
               </button>
@@ -410,20 +413,20 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
         isOpen={isClearOpen}
         onClose={() => setIsClearOpen(false)}
         onConfirm={() => void handleClearResponses()}
-        title="Bạn có chắc chắn muốn huỷ toàn bộ phiếu của lớp không?"
+        title="Bạn có chắc chắn muốn hủy toàn bộ phiếu của lớp không?"
         beforeConfirm={{
-          title: "Huỷ phiếu sẽ thay đổi điểm và báo cáo",
-          message: "Điểm trung bình của lớp và điểm từng câu sẽ bị xóa. Số liệu tổng hợp sẽ thay đổi. Lớp có thể làm lại bằng đường dẫn và mã QR hiện tại.",
+          title: "Hủy phiếu sẽ thay đổi điểm và báo cáo",
+          message: "Điểm trung bình của lớp và điểm từng câu sẽ bị xóa, số liệu tổng hợp cũng thay đổi theo. Lớp có thể khảo sát lại bằng đường dẫn và mã QR hiện tại.",
         }}
         recordName={
           sectionSurvey
             ? `${sectionSurvey.courseCode} - ${sectionSurvey.courseName} · Lớp ${sectionSurvey.sectionName}`
             : ''
         }
-        confirmText="Huỷ phiếu"
+        confirmText="Hủy phiếu"
         message={
           <>
-            Huỷ toàn bộ <strong>{responses.length} phiếu</strong> đã thu của lớp{' '}
+            Hủy toàn bộ <strong>{responses.length} phiếu</strong> đã thu của lớp{' '}
             <strong>
               {sectionSurvey?.courseCode} - {sectionSurvey?.courseName} · Lớp{' '}
               {sectionSurvey?.sectionName}
@@ -432,10 +435,9 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
           </>
         }
         warning={
-          'Điểm trung bình của lớp và điểm từng câu C1, C2… sẽ bị xoá khỏi hệ thống, '
-          + 'các số liệu tổng hợp của bộ môn, khoa và toàn trường cũng đổi theo. '
-          + 'Phiếu được xoá mềm nên vẫn lần lại được. Đường dẫn và mã QR giữ nguyên — '
-          + 'lớp làm lại được ngay, nhưng phải báo cho lớp bằng kênh ngoài hệ thống.'
+          'Điểm trung bình của lớp và điểm từng câu (C1, C2…) sẽ bị xóa, số liệu tổng hợp của bộ môn, '
+          + 'khoa và toàn trường thay đổi theo. Các phiếu bị hủy chỉ xóa mềm nên vẫn tra cứu lại được. '
+          + 'Đường dẫn và mã QR giữ nguyên để lớp làm lại ngay (cần thông báo trực tiếp tới lớp).'
         }
       />
 
@@ -458,7 +460,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
             <>
               <strong>Lớp đã thu đủ phiếu (Đang chờ chốt điểm)</strong>
               <span>
-                Lớp đã đạt đủ số lượng phiếu theo quy định. Vui lòng bấm &quot;Cập nhật điểm&quot; ở
+                Lớp đã đạt đủ số lượng phiếu theo quy định. Vui lòng bấm &quot;Tính lại điểm khảo sát&quot; ở
                 các trang thống kê để tạo báo cáo phân tích theo câu hỏi.
               </span>
             </>
@@ -466,9 +468,8 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
             <>
               <strong>Lớp chưa đủ điều kiện tính điểm</strong>
               <span>
-                Lớp phải qua cả ngưỡng tỷ lệ phản hồi và ngưỡng tỷ lệ phiếu hợp lệ, sau đó
-                được chốt bằng nút &quot;Cập nhật điểm&quot; ở các trang thống kê thì mới có
-                số liệu phân tích.
+                Lớp cần đạt cả ngưỡng tỷ lệ phản hồi và ngưỡng tỷ lệ phiếu hợp lệ, sau đó bấm
+                &quot;Tính lại điểm khảo sát&quot; tại các trang thống kê để hiển thị số liệu phân tích.
               </span>
             </>
           )}
@@ -511,7 +512,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
               : '—',
           },
           summaryNotes: [
-            'Điểm trung bình chỉ tính trên các phiếu đánh giá hợp lệ qua bộ lọc.',
+            'Điểm trung bình chỉ tính trên các phiếu hợp lệ qua bộ lọc.',
             'Ý kiến đóng góp của sinh viên được ghi nhận trung thực phục vụ nâng cao chất lượng giảng dạy.',
           ],
           // Đúng thứ tự và đúng số cột của bảng trên màn hình, chỉ bỏ cột Chi tiết vì
@@ -534,7 +535,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
             { key: 'additionalComments', header: 'Ý kiến khác', width: 35, format: (val: any) => val || 'Không có' },
           ],
         }}
-        emptyMessage={loading ? 'Đang tải phiếu trả lời...' : 'Lớp này chưa có phiếu trả lời nào.'}
+        emptyMessage={loading ? 'Đang tải danh sách phiếu...' : 'Lớp học phần này chưa thu được phiếu khảo sát nào.'}
         keyExtractor={(item) => String(item.responseId)}
         showIndex={false}
         pageSize={20}
@@ -543,7 +544,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
       <Modal
         isOpen={detail !== null}
         onClose={() => setDetail(null)}
-        title={detail ? `Phiếu trả lời #${detail.responseId} (chỉ xem)` : ''}
+        title={detail ? `Phiếu khảo sát #${detail.responseId} (chỉ xem)` : ''}
       >
         {detail && (
           <div className="response-detail">
@@ -612,7 +613,7 @@ export const SectionSurveyResponsesPage: React.FC<SectionSurveyResponsesPageProp
       {detailLoading && (
         <div className="operations-feedback" role="status">
           <LoaderCircle className="auth-spin" aria-hidden="true" />
-          <span>Đang mở phiếu trả lời...</span>
+          <span>Đang mở phiếu khảo sát...</span>
         </div>
       )}
     </div>

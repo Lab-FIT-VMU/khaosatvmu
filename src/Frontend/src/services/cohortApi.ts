@@ -48,7 +48,7 @@ export interface CohortImportResponse {
 export const cohortApi = {
   cohorts: () => apiRequest<Cohort[]>('/api/catalog/cohorts'),
 
-  // Không có createCohort: khoá học tự tạo khi thêm năm học (catalogApi.createAcademicYear).
+  // Không có createCohort: khóa học tự tạo khi thêm năm học (catalogApi.createAcademicYear).
 
   updateCohort: (cohortId: number, academicYearId: number, cohortCode: string, cohortName: string) =>
     csrfRequest<Cohort>(`/api/catalog/cohorts/${cohortId}`, 'PUT', {
@@ -103,26 +103,26 @@ export const cohortApi = {
 };
 
 export const cohortErrorMessages: Record<string, string> = {
-  COHORT_ACADEMIC_YEAR_REQUIRED: 'Vui lòng chọn năm học.',
-  COHORT_ACADEMIC_YEAR_NOT_FOUND: 'Không tìm thấy năm học.',
-  COHORT_ACADEMIC_YEAR_USED: 'Năm học này đã có khoá học.',
-  COHORT_NOT_FOUND: 'Không tìm thấy khoá học.',
-  COHORT_CODE_REQUIRED: 'Thiếu mã khoá.',
-  COHORT_CODE_EXISTS: 'Mã khoá đã tồn tại.',
-  COHORT_IN_USE: 'Khoá đang có khoá ngành đào tạo, không xoá được.',
-  COHORT_MAJOR_NOT_FOUND: 'Không tìm thấy khoá ngành đào tạo.',
-  COHORT_MAJOR_CODE_REQUIRED: 'Thiếu tên khoá ngành đào tạo.',
-  COHORT_MAJOR_CODE_EXISTS: 'Tên khoá ngành đào tạo đã có trong khoá này.',
-  COHORT_MAJOR_EXISTS: 'Khoá này đã có ngành đào tạo đó.',
-  COHORT_MAJOR_IN_USE: 'Đang có số liệu tốt nghiệp tham chiếu, không xoá được.',
-  COHORT_MAJOR_MAJOR_REQUIRED: 'Vui lòng chọn ngành đào tạo.',
+  COHORT_ACADEMIC_YEAR_REQUIRED: 'Bạn chưa chọn năm học.',
+  COHORT_ACADEMIC_YEAR_NOT_FOUND: 'Năm học này không còn tồn tại trong danh mục.',
+  COHORT_ACADEMIC_YEAR_USED: 'Năm học này đã có khóa học tương ứng.',
+  COHORT_NOT_FOUND: 'Khóa học này không còn tồn tại trong danh mục.',
+  COHORT_CODE_REQUIRED: 'Bạn chưa nhập mã khóa học.',
+  COHORT_CODE_EXISTS: 'Mã khóa học này đã tồn tại trên hệ thống.',
+  COHORT_IN_USE: 'Khóa học này đang có khóa ngành trực thuộc nên không thể xóa.',
+  COHORT_MAJOR_NOT_FOUND: 'Khóa ngành này không còn tồn tại trong danh mục.',
+  COHORT_MAJOR_CODE_REQUIRED: 'Bạn chưa nhập mã lớp hoặc tên khóa ngành.',
+  COHORT_MAJOR_CODE_EXISTS: 'Khóa ngành này đã tồn tại trong khóa học đang chọn.',
+  COHORT_MAJOR_EXISTS: 'Khóa học này đã có ngành đào tạo tương ứng.',
+  COHORT_MAJOR_IN_USE: 'Khóa ngành này đang gắn với số liệu thống kê tốt nghiệp nên không thể xóa.',
+  COHORT_MAJOR_MAJOR_REQUIRED: 'Bạn chưa chọn ngành đào tạo.',
   COHORT_MAJOR_MAJOR_NOT_FOUND:
-    'Không tra được ngành đào tạo từ cột "Ngành đào tạo".',
-  COHORT_MAJOR_STUDENT_COUNT_INVALID: 'Số lượng sinh viên đầu vào phải là số không âm.',
+    'Hệ thống không tìm thấy ngành đào tạo khớp với cột "Ngành đào tạo".',
+  COHORT_MAJOR_STUDENT_COUNT_INVALID: 'Số lượng sinh viên đầu vào phải là số nguyên không âm.',
   COHORT_MAJOR_IMPORT_MULTIPLE_COHORTS:
-    'File chứa dữ liệu của từ hai khóa học trở lên. Mỗi file chỉ được import cho một khóa học.',
+    'Tệp Excel đang chứa dữ liệu của từ hai khóa học trở lên. Mỗi tệp chỉ được nhập cho một khóa học.',
   COHORT_MAJOR_IMPORT_COHORT_MISMATCH:
-    'Mã lớp trong file không thuộc khóa học đang chọn. Hãy chọn đúng khóa hoặc dùng file khác.',
+    'Mã lớp trong tệp Excel không thuộc khóa học đang chọn. Bạn hãy chọn đúng khóa học hoặc tải tệp khác.',
 };
 
 export function cohortErrorMessage(errorCode: string | null | undefined): string {

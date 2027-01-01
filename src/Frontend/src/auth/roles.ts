@@ -16,9 +16,9 @@ export type RoleDataScope = 'ALL' | 'FACULTY' | 'DEPARTMENT' | 'OWN';
 
 export const ROLE_DATA_SCOPE_LABELS: Readonly<Record<RoleDataScope, string>> = {
   ALL: 'Toàn trường',
-  FACULTY: 'Cả khoa',
+  FACULTY: 'Khoa / Viện',
   DEPARTMENT: 'Bộ môn',
-  OWN: 'Chỉ lớp mình dạy',
+  OWN: 'Chỉ lớp học phần mình dạy',
 };
 
 interface RoleCapabilities {

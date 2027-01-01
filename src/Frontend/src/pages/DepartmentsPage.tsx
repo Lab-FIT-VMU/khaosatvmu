@@ -56,7 +56,7 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
   // Vai trò chỉ đọc (giảng viên, Ban Giám hiệu) không sửa được gì, nên ẩn cả nút Sửa.
   const readOnly = isReadOnlyRole(activeProfile?.roleCode);
   const [search, setSearch] = useState('');
-  // Ô lọc theo khoa/viện đã bỏ khỏi thanh công cụ; cột Khoa/viện vẫn lọc được
+  // Ô lọc theo khoa / viện đã bỏ khỏi thanh công cụ; cột Khoa / Viện vẫn lọc được
   // bằng menu lọc trên chính tiêu đề cột.
   const [facultyFilter] = useState('');
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -142,7 +142,7 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
   const handleImport = async (rows: ImportDepartmentRow[]): Promise<CatalogImportResponse> => {
     const result = await onImportDepartments(rows);
     if (result.createdCount > 0) {
-      toast.success(`Đã import ${result.createdCount} bộ môn`, {
+      toast.success(`Đã nhập ${result.createdCount} bộ môn`, {
         description: result.skippedCount > 0 ? `${result.skippedCount} dòng bị bỏ qua` : undefined,
       });
     } else {
@@ -180,14 +180,14 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
     },
     {
       key: 'facultyId',
-      header: 'Khoa/viện',
+      header: 'Khoa / Viện',
       width: '28%',
       filterValue: (row) => (row.facultyId === null ? '—' : facultyNameOf(row.facultyId)),
       render: (row) => (row.facultyId === null ? '—' : facultyNameOf(row.facultyId)),
     },
     {
       key: 'courseCount',
-      header: 'Số môn học',
+      header: 'Số học phần',
       width: '12%',
       filterValue: (row) => String(courseCountOf(row.departmentId)),
       numeric: true,
@@ -211,7 +211,7 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
   if (!readOnly) {
     columns.push({
         key: 'actions',
-        header: 'Hành động',
+        header: 'Thao tác',
         width: '10%',
         render: (row) => (
           <div className="catalog-actions">
@@ -245,7 +245,7 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
       <header className="catalog-page-header">
         <div>
           <h2>Danh mục bộ môn</h2>
-          <p>Bảng "Departments".</p>
+          <p>Quản lý danh sách các bộ môn trực thuộc từng khoa / viện.</p>
         </div>
       </header>
 
@@ -269,10 +269,11 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
             onClick={() => setIsImportOpen(true)}
           >
             <FileSpreadsheet aria-hidden="true" size={16} />
-            <span>Import Excel</span>
+            <span>Nhập từ Excel</span>
           </button>
         )}
         emptyMessage="Chưa có bộ môn nào trong danh mục."
+        itemLabel="bộ môn"
         keyExtractor={(item) => String(item.departmentId)}
         pageSize={20}
       />
@@ -312,12 +313,12 @@ export const DepartmentsPage: React.FC<DepartmentsPageProps> = ({
             />
           </div>
           <div className="form-group">
-            <label htmlFor="department-faculty">Khoa/viện</label>
+            <label htmlFor="department-faculty">Khoa / Viện</label>
             <SearchableSelect
               id="department-faculty"
               value={form.facultyId}
               onChange={(value) => updateForm({ facultyId: value })}
-              emptyLabel="Chưa thuộc khoa viện"
+              emptyLabel="Chưa thuộc khoa / viện"
               options={faculties.map((faculty) => ({
                 value: String(faculty.facultyId),
                 label: faculty.facultyName,

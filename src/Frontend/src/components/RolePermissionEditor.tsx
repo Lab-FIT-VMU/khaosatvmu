@@ -22,19 +22,19 @@ interface RolePermissionEditorProps {
 
 const ROLE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_CANNOT_REVOKE_REQUIRED_PERMISSION:
-    'Quyền Người dùng & phân quyền và tab Phân quyền Module là bắt buộc đối với Quản trị hệ thống, không thể tắt.',
-  ADMIN_ROLE_LIMIT_REACHED: `Đã đủ ${MAXIMUM_ROLES} vai trò. Xóa bớt một vai trò rồi mới thêm được.`,
-  ADMIN_ROLE_NAME_REQUIRED: 'Vui lòng nhập tên vai trò.',
-  ADMIN_ROLE_NAME_EXISTS: 'Đã có vai trò trùng tên.',
-  ADMIN_ROLE_SUFFIX_INVALID: 'Hậu tố mã hồ sơ phải gồm 2–4 chữ cái hoặc chữ số.',
-  ADMIN_ROLE_SUFFIX_EXISTS: 'Hậu tố mã hồ sơ đã được vai trò khác dùng.',
-  ADMIN_ROLE_SCOPE_INVALID: 'Phạm vi dữ liệu không hợp lệ.',
-  ADMIN_ROLE_OWN_SCOPE_CANNOT_WRITE: 'Phạm vi "Chỉ lớp mình dạy" luôn chỉ xem.',
-  ADMIN_ROLE_SYSTEM_LOCKED: 'Vai trò Quản trị hệ thống và Giảng viên không xóa được.',
-  ADMIN_ROLE_ADMIN_SCOPE_LOCKED: 'Quản trị hệ thống luôn thấy và ghi toàn trường.',
-  ADMIN_CANNOT_DELETE_OWN_ROLE: 'Không xóa được vai trò của hồ sơ bạn đang đăng nhập.',
-  ADMIN_ROLE_NOT_FOUND: 'Vai trò không còn tồn tại. Hãy tải lại trang.',
-  PROFILE_READ_ONLY: 'Hồ sơ của bạn chỉ có quyền xem.',
+    'Quyền Người dùng & phân quyền và mục Phân quyền chức năng là bắt buộc với vai trò Quản trị hệ thống nên không thể tắt.',
+  ADMIN_ROLE_LIMIT_REACHED: `Hệ thống đã đạt tối đa ${MAXIMUM_ROLES} vai trò. Bạn cần xóa bớt một vai trò trước khi thêm mới.`,
+  ADMIN_ROLE_NAME_REQUIRED: 'Bạn chưa nhập tên vai trò.',
+  ADMIN_ROLE_NAME_EXISTS: 'Tên vai trò này đã tồn tại trên hệ thống.',
+  ADMIN_ROLE_SUFFIX_INVALID: 'Ký hiệu cuối mã hồ sơ làm việc phải gồm từ 2 đến 4 chữ cái hoặc chữ số.',
+  ADMIN_ROLE_SUFFIX_EXISTS: 'Ký hiệu cuối mã hồ sơ làm việc này đã được vai trò khác sử dụng.',
+  ADMIN_ROLE_SCOPE_INVALID: 'Phạm vi dữ liệu đã chọn không hợp lệ.',
+  ADMIN_ROLE_OWN_SCOPE_CANNOT_WRITE: 'Phạm vi Chỉ lớp mình dạy luôn ở chế độ chỉ xem.',
+  ADMIN_ROLE_SYSTEM_LOCKED: 'Hai vai trò mặc định Quản trị hệ thống và Giảng viên không thể xóa.',
+  ADMIN_ROLE_ADMIN_SCOPE_LOCKED: 'Vai trò Quản trị hệ thống luôn có quyền xem và chỉnh sửa dữ liệu toàn trường.',
+  ADMIN_CANNOT_DELETE_OWN_ROLE: 'Bạn không thể xóa vai trò gắn với hồ sơ làm việc đang đăng nhập.',
+  ADMIN_ROLE_NOT_FOUND: 'Vai trò này không còn tồn tại trên hệ thống. Hãy tải lại trang.',
+  PROFILE_READ_ONLY: 'Hồ sơ làm việc hiện tại chỉ có quyền xem nên không lưu được thay đổi.',
 };
 
 function messageFromError(error: unknown): string {
@@ -45,9 +45,29 @@ function messageFromError(error: unknown): string {
   return apiErrorMessage(error, adminErrorMessage);
 }
 
+/** Chuẩn hóa tên quyền hiển thị sang tiếng Việt tự nhiên, bỏ từ kỹ thuật còn lưu trong DB. */
+const PERMISSION_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+  'Bảng điều khiển': 'Trang chủ',
+  'Danh sách bài khảo sát': 'Danh sách đợt khảo sát',
+  'Cài đặt hệ thống': 'Giao diện và màu sắc',
+  'Phân quyền Module': 'Phân quyền chức năng',
+  'Quản trị model cảm xúc': 'Quản trị mô hình phân loại ý kiến',
+  'So sánh theo Khoa': 'So sánh theo khoa / viện',
+  'Theo Khoa/Viện': 'Theo khoa / viện',
+  'Phân tích theo khoa/viện': 'Phân tích theo khoa / viện',
+  'Khoá ngành đào tạo': 'Khóa ngành đào tạo',
+  'Tài khoản và hồ sơ': 'Tài khoản và hồ sơ làm việc',
+  'Phân tích điểm (bản audit)': 'Phân tích điểm học phần (bản kiểm tra)',
+  'Nạp & quản lý học kỳ (bản audit)': 'Nạp và quản lý học kỳ (bản kiểm tra)',
+  'Tham số ngưỡng (bản audit)': 'Tham số ngưỡng (bản kiểm tra)',
+};
+
+const displayPermissionName = (name: string) =>
+  (PERMISSION_LABEL_OVERRIDES[name] ?? name).replace(/\(bản audit\)/gi, '(bản kiểm tra)');
+
 /** Một dòng mô tả ngắn phạm vi và quyền ghi của vai trò. */
 const roleSummary = (role: AdminRole) =>
-  `${ROLE_DATA_SCOPE_LABELS[role.dataScope]} · ${role.canWrite ? 'Được ghi' : 'Chỉ xem'}`;
+  `${ROLE_DATA_SCOPE_LABELS[role.dataScope]} · ${role.canWrite ? 'Cho phép chỉnh sửa' : 'Chỉ xem'}`;
 
 /** Tắt đi thì Quản trị hệ thống mất màn hình duy nhất cấp lại quyền. */
 const ADMIN_REQUIRED_PERMISSIONS = new Set(['USER_ADMIN_ACCESS', 'USER_ADMIN_TAB_PERMISSIONS']);
@@ -163,8 +183,8 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
     if (isRequiredPermission(roleData.roleCode, permission.permissionCode)) {
       toast.warning('Không thể tắt quyền bắt buộc', {
         description: roleData.roleCode === GLOBAL_CODE
-          ? 'Người dùng & phân quyền và tab Phân quyền Module không tắt chung được, nếu không sẽ không còn chỗ bật lại.'
-          : 'Quản trị hệ thống luôn phải có quyền Người dùng & phân quyền và tab Phân quyền Module.',
+          ? 'Không thể tắt chung quyền Người dùng & phân quyền và mục Phân quyền chức năng để tránh khóa màn hình quản trị.'
+          : 'Vai trò Quản trị hệ thống bắt buộc phải có quyền Người dùng & phân quyền và mục Phân quyền chức năng.',
       });
       return;
     }
@@ -203,7 +223,9 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
         })));
         // Công tắc tổng hiện ở mọi vai trò: tải lại cả ma trận.
         await fetchRolePermissions();
-        toast.success('Đã cập nhật mục Chung', { description: 'Áp dụng cho mọi vai trò.' });
+        toast.success('Đã lưu cấu hình mục Chung', {
+          description: 'Thay đổi này đã áp dụng cho tất cả vai trò trên hệ thống.',
+        });
         return true;
       }
       const grants = roleData.permissions.map((p) => ({
@@ -215,7 +237,9 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
         ...savedRoleDataByIdRef.current,
         [roleData.roleId]: roleData,
       };
-      toast.success('Đã cập nhật phân quyền', { description: `Vai trò: ${roleDisplayName(roleData.roleCode, roleData.roleName)}` });
+      toast.success('Đã lưu phân quyền chức năng', {
+        description: `Hệ thống đã cập nhật quyền cho vai trò ${roleDisplayName(roleData.roleCode, roleData.roleName)}.`,
+      });
       return true;
     } catch (err: unknown) {
       setSaveError(messageFromError(err));
@@ -327,8 +351,8 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
       await fetchRolePermissions();
       toast.success('Đã xóa vai trò', {
         description: result.disabledProfileCount > 0
-          ? `${result.disabledProfileCount} hồ sơ đã bị vô hiệu hóa.`
-          : deletingRole.name,
+          ? `Hệ thống đã vô hiệu hóa ${result.disabledProfileCount} hồ sơ làm việc gắn với vai trò ${deletingRole.name}.`
+          : `Hệ thống đã xóa vai trò ${deletingRole.name}.`,
       });
       setDeletingRole(null);
     } catch (error) {
@@ -367,7 +391,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
               aria-selected={isGlobal}
             >
               <div className="perm-role-item__name">Chung</div>
-              <div className="perm-role-item__meta">Bật / tắt module cho mọi vai trò</div>
+              <div className="perm-role-item__meta">Bật / tắt chức năng cho mọi vai trò</div>
             </button>
           </li>
           {roles.map((role) => (
@@ -403,8 +427,8 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
             <div className="perm-role-card__body">
               <strong>Chung (mọi vai trò)</strong>
               <span>
-                Tắt một module ở đây thì không vai trò nào dùng được. Lựa chọn riêng của từng vai trò
-                vẫn được giữ: bật lại là mỗi vai trò trở về như trước.
+                Tắt một chức năng ở đây sẽ áp dụng cho mọi vai trò. Cấu hình riêng của từng vai trò
+                vẫn được giữ nguyên khi bật lại.
               </span>
             </div>
           </div>
@@ -414,8 +438,8 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
             <div className="perm-role-card__body">
               <strong>{selectedRole.name}</strong>
               <span>
-                {roleSummary(selectedRole)} · Mã hồ sơ …{selectedRole.profileCodeSuffix}
-                {' · '}{selectedRole.activeProfileCount} hồ sơ đang dùng
+                {roleSummary(selectedRole)} · Mã hồ sơ làm việc …{selectedRole.profileCodeSuffix}
+                {' · '}{selectedRole.activeProfileCount} hồ sơ làm việc đang dùng
               </span>
               {selectedRole.description && <small>{selectedRole.description}</small>}
             </div>
@@ -496,12 +520,12 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
         )}
 
         {!fetchError && roleData && groupedPermissions.length === 0 && (
-          <p className="perm-empty">Không tìm thấy quyền phù hợp.</p>
+          <p className="perm-empty">Không có chức năng nào khớp với từ khóa bạn vừa nhập.</p>
         )}
 
         {!fetchError && groupedPermissions.map((group) => (
           <div key={group.category} className="perm-group">
-            <h4 className="perm-group__title">{group.category}</h4>
+            <h4 className="perm-group__title">{displayPermissionName(group.category)}</h4>
             <ul className="perm-group__list">
               {group.items.map(({ perm, depth, parentOff }) => {
                 const inputId = `perm-toggle-${perm.permissionId}`;
@@ -521,8 +545,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
                     style={depth > 0 ? { paddingLeft: 12 + depth * 28 } : undefined}
                   >
                     <div className="perm-row__name">
-                      {perm.permissionName}{isRequired ? ' (Bắt buộc)' : ''}
-                      {depth > 0 && <small>Tab</small>}
+                      {displayPermissionName(perm.permissionName)}{isRequired ? ' (Bắt buộc)' : ''}
                       {globallyOff && <small>Đang tắt ở mục Chung</small>}
                     </div>
                     <span className="perm-toggle">
@@ -530,14 +553,14 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
                         id={inputId}
                         type="checkbox"
                         checked={perm.isGranted}
-                        // Module cha đang tắt thì tab không có tác dụng gì: khoá lại
+                        // Module cha đang tắt thì tab không có tác dụng gì: khóa lại
                         // cho khỏi tưởng bật tab là mở được trang.
                         disabled={parentOff}
                         aria-disabled={isRequired || parentOff}
                         title={isRequired
-                          ? (isGlobal ? 'Quyền này không tắt chung được.' : 'Quản trị hệ thống luôn phải có quyền này.')
+                          ? (isGlobal ? 'Quyền quản trị bắt buộc không thể tắt ở mục Chung.' : 'Vai trò Quản trị hệ thống bắt buộc phải giữ quyền này.')
                           : parentOff
-                            ? 'Bật quyền của mục cha trước.'
+                            ? 'Bạn cần bật quyền của nhóm chức năng cha trước.'
                             : undefined}
                         onChange={() => handleToggle(perm.permissionId)}
                       />
@@ -565,20 +588,19 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
       <Modal
         isOpen={deletingRole !== null}
         onClose={() => !deletingBusy && setDeletingRole(null)}
-        title="Bạn có chắc chắn muốn xóa vai trò không?"
+        title="Xóa vai trò"
         beforeConfirm={deletingRole && deletingRole.activeProfileCount > 0 ? {
-          title: 'Xóa vai trò sẽ vô hiệu hóa hồ sơ đang dùng',
-          message: `Vai trò ${deletingRole.name} đang được dùng bởi ${deletingRole.activeProfileCount} hồ sơ. Các hồ sơ này sẽ bị vô hiệu hóa và đăng xuất.`,
+          title: 'Xóa vai trò sẽ vô hiệu hóa hồ sơ làm việc đang dùng',
+          message: `Vai trò ${deletingRole.name} hiện có ${deletingRole.activeProfileCount} hồ sơ làm việc đang sử dụng. Nếu tiếp tục xóa, các hồ sơ làm việc này sẽ bị vô hiệu hóa và đăng xuất.`,
         } : undefined}
       >
         <div className="catalog-confirm">
           <ShieldAlert aria-hidden="true" size={20} />
           <p>
-            Xóa vai trò <strong>{deletingRole?.name}</strong>?
+            Bạn có chắc muốn xóa vai trò <strong>{deletingRole?.name}</strong> không?
             {deletingRole && deletingRole.activeProfileCount > 0
-              ? ` ${deletingRole.activeProfileCount} hồ sơ đang mang vai trò này sẽ bị vô hiệu hóa và đăng xuất;`
-                + ' tài khoản nào còn hồ sơ khác sẽ chuyển sang dùng hồ sơ đó.'
-              : ' Hiện không có hồ sơ nào dùng vai trò này.'}
+              ? ` Hệ thống sẽ vô hiệu hóa và đăng xuất ${deletingRole.activeProfileCount} hồ sơ làm việc đang dùng vai trò này. Tài khoản còn hồ sơ làm việc khác vẫn đăng nhập được bằng hồ sơ đó.`
+              : ' Hiện không có hồ sơ làm việc nào gắn với vai trò này.'}
           </p>
         </div>
         <div className="modal-footer catalog-form-actions">
@@ -599,11 +621,11 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
       <Modal
         isOpen={pendingRoleId !== null}
         onClose={() => setPendingRoleId(null)}
-        title="Có thay đổi chưa lưu"
+        title="Chưa lưu thay đổi phân quyền"
       >
         <div className="catalog-confirm">
           <ShieldAlert aria-hidden="true" size={20} />
-          <p>Bạn có thay đổi phân quyền chưa lưu cho vai trò hiện tại. Bạn muốn làm gì?</p>
+          <p>Bạn chưa lưu các thay đổi phân quyền của vai trò này. Hãy chọn lưu hoặc bỏ qua trước khi chuyển sang vai trò khác.</p>
         </div>
         <div className="modal-footer catalog-form-actions">
           <button type="button" className="btn btn-secondary" onClick={() => setPendingRoleId(null)}>
@@ -613,7 +635,7 @@ export function RolePermissionEditor({ roles, onRolesChanged }: RolePermissionEd
             Bỏ qua thay đổi
           </button>
           <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void handleSaveAndSwitch()}>
-            {saving ? 'Đang lưu...' : 'Lưu & chuyển'}
+            {saving ? 'Đang lưu...' : 'Lưu và chuyển'}
           </button>
         </div>
       </Modal>

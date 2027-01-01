@@ -84,13 +84,15 @@ export const UnitScoringNote: React.FC<{ report: UnitSurveyReport | null; survey
   surveyType,
 }) => (
   <ScoringConfigNote>
-    {report === null ? undefined : (
-      <>
-        Số liệu chỉ sử dụng phiếu của các {unitNounOf[surveyType]} hợp lệ (tỷ lệ phiếu hợp lệ ≥{' '}
-        <strong>{report.minimumValidRate}%</strong>). Khảo sát {surveyTypeLabels[surveyType].toLowerCase()} không
-        có sĩ số nên không xét tỷ lệ phản hồi. Số liệu tính trực tiếp từ phiếu, không cần Cập nhật điểm.
-      </>
-    )}
+    <>
+      Kết quả thống kê chỉ tính các {unitNounOf[surveyType]} đạt ngưỡng tỷ lệ phiếu hợp lệ
+      {report !== null && (
+        <>
+          {' '}(từ <strong>{report.minimumValidRate}%</strong> trở lên)
+        </>
+      )}
+      . Khảo sát {surveyTypeLabels[surveyType].toLowerCase()} không gắn với sĩ số lớp học phần nên không tính tỷ lệ phản hồi. Điểm trung bình được tính trực tiếp từ các phiếu hợp lệ.
+    </>
   </ScoringConfigNote>
 );
 
@@ -126,13 +128,13 @@ export const UnitReportBody: React.FC<UnitReportBodyProps> = ({
         <strong>
           {state.surveys.length === 0
             ? `Học kỳ này chưa có đợt khảo sát ${surveyTypeLabels[surveyType].toLowerCase()} nào.`
-            : 'Chọn học kỳ và đợt khảo sát để xem số liệu.'}
+            : 'Bạn hãy chọn học kỳ và đợt khảo sát để xem số liệu.'}
         </strong>
       </div>
     ) : state.report === null ? (
       state.error ? null : (
         <div className="operations-empty">
-          <strong>Đợt này chưa có số liệu.</strong>
+          <strong>Đợt khảo sát này chưa có số liệu.</strong>
         </div>
       )
     ) : (

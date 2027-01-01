@@ -31,9 +31,9 @@ const legacyTabLabels: Record<string, string> = {
   'graduation-analytics': 'Tải lên dữ liệu',
   'graduation-analytics-2': 'Tải lên dữ liệu',
   criteria: 'Danh sách bộ câu hỏi',
-  campaigns: 'Danh sách bài khảo sát',
-  'program-campaigns': 'Danh sách bài khảo sát',
-  'lecturer-campaigns': 'Danh sách bài khảo sát',
+  campaigns: 'Danh sách đợt khảo sát',
+  'program-campaigns': 'Danh sách đợt khảo sát',
+  'lecturer-campaigns': 'Danh sách đợt khảo sát',
 };
 
 /** Nhóm trên sidebar của các mã tab cũ ở trên. */
@@ -59,13 +59,13 @@ export function Header({
   const [switchingProfileId, setSwitchingProfileId] = useState<string | null>(null);
   /*
     Dòng 2 là đường dẫn điều hướng: mở đầu bằng tên nhóm và tên mục đang chọn trên
-    sidebar, rồi tới các cấp sâu hơn mà chính trang khai ra (tab con, khoa/viện, lớp...). Không có
+    sidebar, rồi tới các cấp sâu hơn mà chính trang khai ra (tab con, khoa / viện, lớp...). Không có
     cụm "Hệ thống khảo sát" ở đầu — mục đầu tiên phải là mục người dùng vừa bấm.
   */
   const trail = useBreadcrumbTrail();
   const crumbs = [
     sidebarTabGroupLabels[currentTab] ?? legacyTabGroupLabels[currentTab] ?? '',
-    sidebarTabLabels[currentTab] ?? legacyTabLabels[currentTab] ?? 'Bảng điều khiển',
+    sidebarTabLabels[currentTab] ?? legacyTabLabels[currentTab] ?? 'Trang chủ',
     ...trail,
   ].filter((crumb, index, all) => crumb.trim() !== '' && crumb !== all[index - 1]);
   const handleSwitch = async (profileId: string) => {
@@ -76,11 +76,13 @@ export function Header({
       await onSwitchProfile(profileId);
       const selectedProfile = availableProfiles.find((profile) => profile.id === profileId);
       toast.success('Đã chuyển hồ sơ làm việc', {
-        description: selectedProfile?.name,
+        description: selectedProfile
+          ? `Bạn đang làm việc với hồ sơ ${selectedProfile.name}.`
+          : undefined,
       });
       setIsProfileDialogOpen(false);
     } catch (error) {
-      toast.error('Không thể đổi hồ sơ', {
+      toast.error('Không chuyển được hồ sơ làm việc', {
         description: authRequestErrorMessage(error),
       });
     } finally {
@@ -93,10 +95,10 @@ export function Header({
     setBusy(true);
     try {
       await onLogout();
-      toast.success('Đã đăng xuất');
+      toast.success('Bạn đã đăng xuất khỏi hệ thống.');
     } catch {
-      toast.error('Không thể đăng xuất', {
-        description: 'Hãy thử lại sau ít phút.',
+      toast.error('Không đăng xuất được khỏi hệ thống', {
+        description: 'Hệ thống chưa đóng được phiên đăng nhập hiện tại. Hãy tải lại trang rồi thử lại.',
       });
     } finally {
       setBusy(false);
@@ -136,8 +138,8 @@ export function Header({
           selectedId={switchingProfileId}
           currentProfileId={activeProfile.id}
           dismissible
-          title="Thay đổi phiên làm việc"
-          description="Quyền và dữ liệu hiển thị sẽ được cập nhật theo profile bạn chọn."
+          title="Chuyển hồ sơ làm việc"
+          description="Quyền truy cập và phạm vi dữ liệu sẽ đổi theo hồ sơ làm việc bạn chọn."
           onSelect={(profileId) => void handleSwitch(profileId)}
           onClose={() => {
             if (!busy) setIsProfileDialogOpen(false);

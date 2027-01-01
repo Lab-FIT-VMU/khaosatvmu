@@ -13,7 +13,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Modal } from '../components/Modal';
-import { ApiError, apiErrorMessage } from '../services/apiClient';
+import { ApiError, commonApiErrorMessage } from '../services/apiClient';
 import { publicSurveyApi, surveyErrorMessage } from '../services/surveyApi';
 import type { AnswerScale, PublicSurvey, SurveyFormConfig } from '../types';
 import {
@@ -31,19 +31,19 @@ import '../styles/public-survey.css';
 const maximumCommentLength = 1000;
 
 /** Nội dung dải lưu ý khi đợt không đặt chữ riêng. */
-const defaultIntroText = 'Vui lòng đọc kỹ từng câu hỏi và trả lời dựa trên trải nghiệm thực tế của'
-  + ' bạn. Phiếu này không ghi tên, mã sinh viên hay bất kỳ thông tin nào nhận ra bạn: giảng viên'
-  + ' chỉ nhận được kết quả tổng hợp của cả lớp, không xem được từng phiếu riêng lẻ.';
+const defaultIntroText = 'Vui lòng đọc kỹ từng câu hỏi và trả lời theo trải nghiệm thực tế của'
+  + ' bạn. Phiếu khảo sát không ghi tên, mã sinh viên hay thông tin nhận diện cá nhân. Giảng viên'
+  + ' chỉ nhận kết quả tổng hợp của cả lớp, không xem được từng phiếu riêng lẻ.';
 
 /** Câu lưu ý mặc định của CTĐT và khảo sát giảng viên: không có "lớp" hay "giảng viên dạy". */
-const defaultUnitIntroText = 'Vui lòng đọc kỹ từng câu hỏi và trả lời dựa trên trải nghiệm thực tế'
-  + ' của bạn. Phiếu này không ghi tên hay bất kỳ thông tin nào nhận ra bạn; kết quả chỉ được xem'
+const defaultUnitIntroText = 'Vui lòng đọc kỹ từng câu hỏi và trả lời theo trải nghiệm thực tế'
+  + ' của bạn. Phiếu khảo sát không ghi tên hay thông tin nhận diện cá nhân. Kết quả chỉ được xem'
   + ' dưới dạng tổng hợp, không xem được từng phiếu riêng lẻ.';
 
 /**
  * Phần thông tin đơn vị ở đầu phiếu. Ba loại khảo sát dùng chung một form và chung các
  * công tắc ẩn/hiện, chỉ khác nội dung: công tắc "học phần" hiện dòng tên đơn vị, công tắc
- * "lớp học phần" hiện dòng chi tiết (lớp, hoặc khoá với CTĐT). Giảng viên, tín chỉ và bộ
+ * "lớp học phần" hiện dòng chi tiết (lớp, hoặc khóa với CTĐT). Giảng viên, tín chỉ và bộ
  * môn chỉ có nghĩa với khảo sát học phần.
  */
 function unitInfoOf(survey: PublicSurvey) {
@@ -52,7 +52,7 @@ function unitInfoOf(survey: PublicSurvey) {
     return {
       isCourse: false,
       headline: [survey.cohortMajorCode, survey.majorName].filter(Boolean).join(' – '),
-      detailLabel: 'Khoá',
+      detailLabel: 'Khóa',
       detailValue: survey.cohortName,
       introText: defaultUnitIntroText,
     };
@@ -240,11 +240,12 @@ interface PublicSurveyPageProps {
 }
 
 function messageFrom(error: unknown): string {
-  return apiErrorMessage(error, surveyErrorMessage);
+  if (!(error instanceof ApiError)) return commonApiErrorMessage(null);
+  return surveyErrorMessage(error.errorCode);
 }
 
 function formatRange(startTime: string, endTime: string): string {
-  const formatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  const formatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `${formatter.format(new Date(startTime))} → ${formatter.format(new Date(endTime))}`;
 }
 
@@ -508,8 +509,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ linkToken })
             <p>
               {textOr(
                 form?.thankYouMessage,
-                'Cảm ơn bạn đã tham gia khảo sát. Ý kiến của bạn sẽ được tổng hợp và sử dụng để'
-                  + ' cải thiện chất lượng giảng dạy.',
+                'Cảm ơn bạn đã tham gia khảo sát. Ý kiến của bạn được tổng hợp để cải thiện chất lượng giảng dạy.',
               )}
             </p>
           </section>
@@ -667,7 +667,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ linkToken })
                 <span>
                   {textOr(
                     form?.closedMessage,
-                    'Phiếu khảo sát chưa mở hoặc đã hết hạn nên không thể làm bài.',
+                    'Đợt khảo sát hiện chưa mở hoặc đã hết hạn nên bạn chưa thể điền phiếu.',
                   )}
                 </span>
               </div>
@@ -817,7 +817,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ linkToken })
               <span>
                 {textOr(
                   form?.closedMessage,
-                  'Phiếu khảo sát chưa mở hoặc đã hết hạn nên không thể nộp bài.',
+                  'Đợt khảo sát hiện chưa mở hoặc đã hết hạn nên bạn không thể nộp phiếu.',
                 )}
               </span>
             </div>
@@ -991,7 +991,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ linkToken })
             ) : (
               <>
                 <Send aria-hidden="true" />
-                {textOr(form?.submitLabel, 'Nộp bài khảo sát')}
+                {textOr(form?.submitLabel, 'Nộp phiếu khảo sát')}
               </>
             )}
           </button>
@@ -1022,14 +1022,14 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ linkToken })
           <p>
             Bạn đã hoàn thành tất cả các câu hỏi.
             <br />
-            Bạn có chắc chắn <strong>muốn nộp bài khảo sát</strong> không?
+            Bạn có chắc chắn <strong>muốn nộp phiếu khảo sát</strong> không?
           </p>
 
           <dl className="public-submit-facts">
             {unit?.isCourse ? (
               <>
                 <div>
-                  <dt>Môn học:</dt>
+                  <dt>Học phần:</dt>
                   <dd>
                     {survey.courseCode} - {survey.courseName}
                   </dd>
@@ -1047,7 +1047,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ linkToken })
               <>
                 {unit?.headline && (
                   <div>
-                    <dt>{survey.surveyType === 'PROGRAM' ? 'Khoá ngành:' : 'Khoa / Viện:'}</dt>
+                    <dt>{survey.surveyType === 'PROGRAM' ? 'Khóa ngành:' : 'Khoa / Viện:'}</dt>
                     <dd>{unit.headline}</dd>
                   </div>
                 )}

@@ -135,13 +135,13 @@ const chartMetrics: Array<{ id: ExploreChartMetric; label: string }> = [
 
 const chartDimensions: Array<{ id: ExploreChartDimension; label: string }> = [
   { id: 'period', label: 'Đợt tốt nghiệp' },
-  { id: 'faculty', label: 'Khoa' },
+  { id: 'faculty', label: 'Khoa / Viện' },
   { id: 'program', label: 'Chuyên ngành' },
   { id: 'cohort', label: 'Khóa' },
 ];
 
 const chartSeriesDimensions: Array<{ id: Exclude<ExploreChartDimension, 'period'>; label: string }> = [
-  { id: 'faculty', label: 'Khoa' },
+  { id: 'faculty', label: 'Khoa / Viện' },
   { id: 'program', label: 'Chuyên ngành' },
   { id: 'cohort', label: 'Khóa' },
 ];
@@ -276,7 +276,7 @@ export function GraduationAnalyticsPage() {
       setCutoffPeriodId((current) => preferredPeriodId
         ?? (current && next.some((period) => period.periodId === current) ? current : latest?.periodId ?? null));
     } catch {
-      setError('Không tải được dữ liệu thống kê tốt nghiệp.');
+      setError('Hệ thống không tải được dữ liệu thống kê tốt nghiệp. Hãy tải lại trang rồi thử lại.');
     } finally {
       setLoading(false);
     }
@@ -325,7 +325,7 @@ export function GraduationAnalyticsPage() {
       if (!cancelled) {
         dispatchExploreRequest({
           type: 'failure',
-          message: 'Không tải được số liệu với phạm vi đang chọn.',
+          message: 'Hệ thống không tải được số liệu cho phạm vi đang chọn.',
         });
       }
     });
@@ -378,7 +378,7 @@ export function GraduationAnalyticsPage() {
     value: programSelectionValue(item.parentValue, item.value),
     label: selectedFacultyKeys.length === 1
       ? item.label
-      : `${item.label} · ${facultyLabelByKey.get(item.parentValue ?? '') ?? 'Chưa xác định khoa'}`,
+      : `${item.label} · ${facultyLabelByKey.get(item.parentValue ?? '') ?? 'Chưa xác định khoa / viện'}`,
   })), [availablePrograms, facultyLabelByKey, selectedFacultyKeys.length]);
   const singleSelectedCohort = selectedCohorts.length === 1 ? selectedCohorts[0] : '';
   const singleSelectedFaculty = selectedFacultyKeys.length === 1 ? selectedFacultyKeys[0] : '';
@@ -645,7 +645,7 @@ export function GraduationAnalyticsPage() {
     try {
       setRevisions(await graduationAnalyticsApi.revisions(periodId));
     } catch {
-      toast.error('Không tải được lịch sử tải lên.');
+      toast.error('Hệ thống không tải được lịch sử tải lên dữ liệu.');
     } finally {
       setHistoryLoading(false);
     }
@@ -658,12 +658,12 @@ export function GraduationAnalyticsPage() {
       <label>Đến đợt<select value={cutoffPeriodId ?? ''} onChange={(event) => handleCutoffPeriodChange(Number(event.target.value))}>{periodsByAcademicYear.map(([academicYearLabel, yearPeriods]) => <optgroup key={academicYearLabel} label={academicYearLabel}>{yearPeriods.map((period) => <option key={period.periodId} value={period.periodId}>{periodOptionLabel(period)}</option>)}</optgroup>)}</select></label>
     </> : <label>Mốc dữ liệu<select value={cutoffPeriodId ?? ''} onChange={(event) => { setCutoffPeriodId(Number(event.target.value)); setSelectedFacultyKeys([]); setSelectedProgramKeys([]); setSelectedCohorts([]); setChartGroupBy(recommendedChartGroup(mode, '', '', '')); setChartSeriesBy(''); }}>{periodsByAcademicYear.map(([academicYearLabel, yearPeriods]) => <optgroup key={academicYearLabel} label={academicYearLabel}>{yearPeriods.map((period) => <option key={period.periodId} value={period.periodId}>{periodOptionLabel(period)}</option>)}</optgroup>)}</select></label>}
     <div className="graduation-filter-field"><span>Khóa</span><GraduationFilterMultiSelect options={(facets?.cohorts ?? []).map((item) => ({ value: item, label: item }))} value={selectedCohorts} onChange={handleCohortChange} allLabel="Tất cả khóa" selectedLabel={(count) => `${count} khóa đã chọn`} searchPlaceholder="Tìm khóa..." searchAriaLabel="Tìm khóa" dialogAriaLabel="Chọn các khóa cần thống kê" emptyMessage="Không tìm thấy khóa phù hợp." /></div>
-    <div className="graduation-filter-field"><span>Khoa</span><GraduationFilterMultiSelect options={facultyOptions} value={selectedFacultyKeys} onChange={handleFacultyChange} allLabel="Tất cả khoa" selectedLabel={(count) => `${count} khoa đã chọn`} searchPlaceholder="Tìm khoa..." searchAriaLabel="Tìm khoa" dialogAriaLabel="Chọn các khoa cần thống kê" emptyMessage="Không tìm thấy khoa phù hợp." /></div>
+    <div className="graduation-filter-field"><span>Khoa / Viện</span><GraduationFilterMultiSelect options={facultyOptions} value={selectedFacultyKeys} onChange={handleFacultyChange} allLabel="Tất cả khoa / viện" selectedLabel={(count) => `${count} khoa / viện đã chọn`} searchPlaceholder="Tìm khoa / viện..." searchAriaLabel="Tìm khoa / viện" dialogAriaLabel="Chọn các khoa / viện cần thống kê" emptyMessage="Không có khoa / viện nào khớp với từ khóa." /></div>
     <div className="graduation-filter-field"><span>Chuyên ngành</span><GraduationFilterMultiSelect options={programOptions} value={selectedProgramKeys} onChange={handleProgramChange} allLabel="Tất cả chuyên ngành" selectedLabel={(count) => `${count} chuyên ngành đã chọn`} searchPlaceholder="Tìm chuyên ngành..." searchAriaLabel="Tìm chuyên ngành" dialogAriaLabel="Chọn các chuyên ngành cần thống kê" emptyMessage="Không tìm thấy chuyên ngành phù hợp." /></div>
     <button type="button" className="btn graduation-filter-reset" onClick={resetFilters}><RotateCcw aria-hidden="true" />Đặt lại</button>
   </div>;
 
-  if (loading) return <div className="graduation-page"><div className="graduation-state"><LoaderCircle className="spin" /> Đang tải module...</div></div>;
+  if (loading) return <div className="graduation-page"><div className="graduation-state"><LoaderCircle className="spin" /> Đang tải dữ liệu...</div></div>;
 
   return <div className="graduation-page">
     {error && <div className="graduation-alert" role="alert">{error}</div>}
@@ -674,7 +674,7 @@ export function GraduationAnalyticsPage() {
     </nav>
 
     {view === 'explore' && <section className="graduation-tab-panel">
-      {periods.length === 0 ? <div className="graduation-empty"><FileSpreadsheet size={42} /><h2>Chưa có dữ liệu</h2><p>Chuyển sang tab Tải lên dữ liệu để tải danh sách sinh viên tốt nghiệp đầu tiên.</p><button className="btn btn-primary" type="button" onClick={() => setView('manage')}>Tải lên dữ liệu</button></div> : <>
+      {periods.length === 0 ? <div className="graduation-empty"><FileSpreadsheet size={42} /><h2>Chưa có dữ liệu tốt nghiệp nào</h2><p>Bạn hãy chuyển sang mục Tải lên dữ liệu để nhập danh sách sinh viên tốt nghiệp đầu tiên.</p><button className="btn btn-primary" type="button" onClick={() => setView('manage')}>Tải lên dữ liệu</button></div> : <>
         {exploreError && <div className="graduation-alert" role="alert">{exploreError}</div>}
         {!explore && <>{renderExploreControls()}{exploreLoading && <div className="graduation-overview-status"><LoaderCircle className="spin" /> Đang tính số liệu...</div>}</>}
         {explore && <>
@@ -722,13 +722,13 @@ export function GraduationAnalyticsPage() {
                     <strong>Cách cấu hình biểu đồ</strong>
                     <ul>
                       <li>Bộ lọc phía trên giới hạn tập sinh viên được thống kê.</li>
-                      <li>Trong phạm vi tích lũy, <b>Từ đợt</b> và <b>Đến đợt</b> xác định khoảng tính; số tích lũy bắt đầu lại từ đợt đầu khoảng.</li>
+                      <li>Trong phạm vi tích lũy, <b>Từ đợt</b> và <b>Đến đợt</b> xác định khoảng tính, số tích lũy bắt đầu lại từ đợt đầu khoảng.</li>
                       <li><b>Tiêu chí</b> là số liệu cần xem.</li>
                       <li><b>So sánh theo</b> tạo các nhóm trên biểu đồ.</li>
                       <li><b>Phân chuỗi</b> tách mỗi nhóm theo một chiều khác.</li>
                       <li>Để xem tổng quan tích lũy, chọn <b>Đợt tốt nghiệp</b> và phân chuỗi theo <b>Khóa</b>.</li>
-                      <li>Biểu đồ chồng cần phân chuỗi; biểu đồ tròn chỉ dùng khi không phân chuỗi và có tối đa 12 nhóm.</li>
-                      <li>Trong phạm vi tích lũy, đường thể hiện tổng tích lũy; cột (khi không phân chuỗi) thể hiện riêng từng đợt.</li>
+                      <li>Biểu đồ chồng cần phân chuỗi. Biểu đồ tròn chỉ dùng khi không phân chuỗi và có tối đa 12 nhóm.</li>
+                      <li>Trong phạm vi tích lũy, đường thể hiện tổng tích lũy, cột (khi không phân chuỗi) thể hiện riêng từng đợt.</li>
                     </ul>
                   </div>
                 </details>
@@ -736,7 +736,7 @@ export function GraduationAnalyticsPage() {
               <label>Tiêu chí<select value={chartMetric} onChange={(event) => setChartMetric(event.target.value as ExploreChartMetric)}>{chartMetrics.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
               <label>So sánh theo<select value={chartGroupBy} onChange={(event) => { const next = event.target.value as ExploreChartDimension; setChartGroupBy(next); if (chartSeriesBy === next || (next === 'program' && chartSeriesBy === 'faculty')) setChartSeriesBy(''); }}>{chartDimensions.map((item) => <option key={item.id} value={item.id} disabled={!availableChartGroups.has(item.id)}>{item.label}</option>)}</select></label>
               <label>Phân chuỗi<select value={chartSeriesBy} onChange={(event) => setChartSeriesBy(event.target.value as ExploreChartSeries)}><option value="">Không phân chuỗi</option>{chartSeriesDimensions.map((item) => <option key={item.id} value={item.id} disabled={!isChartSeriesAvailable(item.id)}>{item.label}</option>)}</select></label>
-              {allChartDimensionsFixed && <p className="graduation-builder__error">Tất cả chiều so sánh đã bị cố định. Hãy bỏ bớt bộ lọc để biểu đồ có nhiều nhóm.</p>}
+              {allChartDimensionsFixed && <p className="graduation-builder__error">Tất cả chiều so sánh đã bị cố định. Bỏ bớt bộ lọc để biểu đồ có nhiều nhóm hơn.</p>}
               <div className="graduation-builder__advanced">
                 <label className={isRequestedCumulativeTimeline ? 'is-disabled' : ''}>Sắp xếp<select disabled={isRequestedCumulativeTimeline} value={chartSort} onChange={(event) => setChartSort(event.target.value as ExploreChartSort)} title={isRequestedCumulativeTimeline ? 'Dữ liệu tích lũy luôn được sắp theo thời gian' : undefined}><option value="name">Tên A–Z</option><option value="value-asc">Giá trị tăng dần</option><option value="value-desc">Giá trị giảm dần</option></select></label>
                 <label className={isRequestedCumulativeTimeline ? 'is-disabled' : ''}>Top<input disabled={isRequestedCumulativeTimeline} type="number" min="1" max="100" inputMode="numeric" value={chartTopInput} onChange={(event) => setChartTopInput(event.target.value)} placeholder={isRequestedCumulativeTimeline ? 'Không áp dụng' : 'Tất cả'} aria-invalid={!isRequestedCumulativeTimeline && !chartTopIsValid} title={isRequestedCumulativeTimeline ? 'Không giới hạn mốc thời gian trong biểu đồ tích lũy' : undefined} /></label>
@@ -747,7 +747,7 @@ export function GraduationAnalyticsPage() {
             </aside>
             <article className="graduation-chart-panel">
               <header><div><h2>{selectedChartMetric.label} theo {selectedChartDimension.label.toLocaleLowerCase('vi-VN')}</h2><p>{isDisplayedCumulativeCombo ? 'Cột: riêng từng đợt · Đường: tổng tích lũy' : displayedChartSeries ? `Phân chuỗi theo ${chartSeriesDimensions.find((item) => item.id === displayedChartSeries)?.label.toLocaleLowerCase('vi-VN')}` : 'Không phân chuỗi'}</p></div><span className={exploreLoading ? 'is-updating' : ''}>{exploreLoading ? <><LoaderCircle className="spin" /> Đang cập nhật</> : `${chartModel.data.length} ${isDisplayedCumulativeTimeline ? 'mốc thời gian' : 'nhóm dữ liệu'}`}</span></header>
-              {chartModel.data.length > 0 ? <div className="graduation-chart"><GraduationEChart type={chartType} data={chartModel.data} series={chartModel.series} unit="count" showLabels={showChartLabels} /></div> : <div className="graduation-chart-empty">{Array.isArray(explore.chartPoints) ? 'Không có dữ liệu phù hợp với cấu hình hiện tại.' : 'Backend API đang dùng phiên bản cũ. Hãy khởi động lại API để sử dụng cấu hình này.'}</div>}
+              {chartModel.data.length > 0 ? <div className="graduation-chart"><GraduationEChart type={chartType} data={chartModel.data} series={chartModel.series} unit="count" showLabels={showChartLabels} /></div> : <div className="graduation-chart-empty">{Array.isArray(explore.chartPoints) ? 'Không có dữ liệu phù hợp với cấu hình hiện tại.' : 'API đang chạy phiên bản cũ. Khởi động lại API để dùng cấu hình này.'}</div>}
             </article>
           </div>
           <GraduationSummaryTable
@@ -771,7 +771,7 @@ export function GraduationAnalyticsPage() {
       </div>
       <div className="graduation-period-manager">
         <table>
-          <thead><tr><th>Đợt</th><th>Trạng thái</th><th>Tháng/năm xét</th><th>File đang dùng</th><th>Người tải lên</th><th>Số sinh viên</th><th>Lần cập nhật</th><th>Dòng bỏ</th><th>Hành động</th></tr></thead>
+          <thead><tr><th>Đợt</th><th>Trạng thái</th><th>Tháng/năm xét</th><th>Tệp dữ liệu đang dùng</th><th>Người tải lên</th><th>Số sinh viên</th><th>Lần cập nhật</th><th>Dòng bỏ</th><th>Thao tác</th></tr></thead>
           <tbody>{rounds.map((round) => {
             const period = managedByRound.get(round);
             const canRemove = !period && round === visibleRoundCount && visibleRoundCount > Math.max(1, highestImportedRound);
@@ -779,7 +779,7 @@ export function GraduationAnalyticsPage() {
               <td><strong>Đợt {round}</strong></td>
               <td><span className={`graduation-period-status ${period ? 'is-ready' : 'is-empty'}`}><i />{period ? 'Đã có dữ liệu' : 'Chờ tải lên'}</span></td>
               <td>{period ? `${String(period.reviewMonth).padStart(2, '0')}/${period.reviewYear}` : <span className="graduation-muted">Chọn khi tải lên</span>}</td>
-              <td title={period?.originalFileName}>{period ? <><strong className="graduation-file-name">{period.originalFileName}</strong><small>Tải lên vào {new Date(period.importedAtUtc).toLocaleTimeString('vi-VN')} ngày {new Date(period.importedAtUtc).toLocaleDateString('vi-VN')}</small></> : <span className="graduation-muted">Chưa chọn file Excel</span>}</td>
+              <td title={period?.originalFileName}>{period ? <><strong className="graduation-file-name">{period.originalFileName}</strong><small>Tải lên vào {new Date(period.importedAtUtc).toLocaleTimeString('vi-VN')} ngày {new Date(period.importedAtUtc).toLocaleDateString('vi-VN')}</small></> : <span className="graduation-muted">Chưa chọn tệp Excel</span>}</td>
               <td title={period?.importedByName}>{period?.importedByName || '—'}</td>
               <td>{period ? formatNumber(period.studentCount) : '—'}</td>
               <td style={{ textAlign: 'left' }}>{period ? `Lần ${period.activeRevisionNumber}` : '—'}</td>

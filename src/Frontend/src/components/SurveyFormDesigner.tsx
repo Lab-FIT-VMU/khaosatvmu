@@ -39,7 +39,7 @@ import {
 /** Hai màn soạn được; mỗi thẻ vừa xem trước vừa sửa đúng màn đó. */
 const previewScreens: { value: SurveyPreviewScreen; label: string }[] = [
   { value: 'intro', label: 'Màn hình bắt đầu làm bài' },
-  { value: 'quiz', label: 'Bài làm' },
+  { value: 'quiz', label: 'Phiếu khảo sát' },
 ];
 
 /** Vị trí ảnh bìa dạng "50% 40%" tách thành hai số để kéo bằng thanh trượt. */
@@ -189,7 +189,7 @@ export const SurveyFormDesigner: React.FC<{
               onClick={() => set({ coverImageUrl: null, coverPosition: null })}
             >
               <Trash2 className="operation-icon" aria-hidden="true" />
-              Xoá ảnh
+              Xóa ảnh
             </button>
           )}
 
@@ -242,7 +242,7 @@ export const SurveyFormDesigner: React.FC<{
             onClick={() => set({ logoUrl: null })}
           >
             <Trash2 className="operation-icon" aria-hidden="true" />
-            Xoá logo
+            Xóa logo
           </button>
         </>
       );
@@ -403,8 +403,7 @@ export const SurveyFormDesigner: React.FC<{
   const gallery = (
     <div className="survey-designer__gallery">
       <p className="survey-designer__note">
-        Chọn một mẫu để bắt đầu. Mẫu chỉ là bộ màu và chữ dựng sẵn — chọn xong vẫn sửa được
-        từng thứ ở bước sau.
+        Chọn một mẫu để bắt đầu. Màu sắc và nội dung chữ có thể chỉnh lại ở bước tiếp theo.
       </p>
 
       <div className="survey-designer__cards">
@@ -442,7 +441,7 @@ export const SurveyFormDesigner: React.FC<{
         <section>
           <h3>Thông tin hiển thị</h3>
           <p className="survey-designer__hint">
-            Tắt thông tin nào thì phiếu của sinh viên không hiện thông tin đó.
+            Các mục bỏ chọn sẽ không hiển thị trên phiếu khảo sát của sinh viên.
           </p>
           <div className="survey-designer__fields">
             {surveyInfoFields.map((field) => (
@@ -464,9 +463,9 @@ export const SurveyFormDesigner: React.FC<{
     return (
       <>
         <section>
-          <h3>Khối hiển thị trong bài làm</h3>
+          <h3>Các mục hiển thị trên phiếu khảo sát</h3>
           <p className="survey-designer__hint">
-            Câu hỏi và thang trả lời thuộc bộ câu hỏi, không sửa ở đây.
+            Câu hỏi và thang trả lời lấy từ bộ câu hỏi, không chỉnh sửa tại đây.
           </p>
           <div className="survey-designer__fields survey-designer__fields--one">
             {surveyQuizBlocks.map((block) => (
@@ -489,7 +488,7 @@ export const SurveyFormDesigner: React.FC<{
         {isFieldVisible(draft, 'commentBox') && (
           <section className="survey-designer__comment">
             <h3>Chữ của ô "Ý kiến khác"</h3>
-            <p className="survey-designer__hint">Bấm vào tiêu đề trên bản xem trước để sửa trực tiếp, hoặc nhập bên dưới. Bỏ trống ô nào thì dùng câu mặc định của ô đó.</p>
+            <p className="survey-designer__hint">Bấm vào tiêu đề trên bản xem trước để sửa trực tiếp hoặc nhập bên dưới. Ô để trống sẽ dùng nội dung mặc định.</p>
             <label className="survey-designer__text-field">
               <span className="survey-designer__label">Nhãn dòng ý kiến</span>
               <input
@@ -624,7 +623,7 @@ export const SurveyFormDesigner: React.FC<{
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={step === 'gallery' ? 'Chọn mẫu phiếu khảo sát' : 'Cấu hình phiếu'}
+      title={step === 'gallery' ? 'Chọn hình thức phiếu khảo sát' : 'Cấu hình hình thức phiếu'}
       size="designer"
       // Đang soạn dở mà bấm trượt ra ngoài thì mất hết; chỉ đóng bằng nút X hoặc Hủy.
       closeOnBackdropClick={false}
@@ -664,7 +663,7 @@ export const SurveyFormDesigner: React.FC<{
           setConfirmingTemplateChange(false);
           setStep('gallery');
         }}
-        title="Đổi mẫu phiếu"
+        title="Đổi hình thức phiếu"
         recordName=""
         message="Bạn có muốn đổi phiếu (Các chỉnh sửa vừa rồi sẽ không được lưu lại)?"
         confirmText="Đổi mẫu"

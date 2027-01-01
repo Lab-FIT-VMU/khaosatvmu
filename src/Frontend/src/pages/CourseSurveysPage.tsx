@@ -165,7 +165,7 @@ function toIso(localValue: string): string {
 }
 
 function formatRange(startTime: string, endTime: string): string {
-  const formatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  const formatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `${formatter.format(new Date(startTime))} → ${formatter.format(new Date(endTime))}`;
 }
 
@@ -175,7 +175,7 @@ function formatRange(startTime: string, endTime: string): string {
  * chỗ. Giờ cụ thể vẫn xem được ở dòng mô tả của đợt và trong mã QR.
  */
 function formatDateRange(startTime: string, endTime: string): string {
-  const formatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' });
+  const formatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
   return `${formatter.format(new Date(startTime))} → ${formatter.format(new Date(endTime))}`;
 }
 
@@ -314,7 +314,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
   const [deleting, setDeleting] = useState<SemesterSurvey | null>(null);
   const [qrTarget, setQrTarget] = useState<CourseSectionSurvey | null>(null);
 
-  // Xuất Excel kèm ảnh QR. Server dựng tệp nên trình duyệt chỉ chờ tải; khoá nút
+  // Xuất Excel kèm ảnh QR. Server dựng tệp nên trình duyệt chỉ chờ tải; khóa nút
   // theo đúng đợt đang xuất để không bấm chồng.
   const [exportingId, setExportingId] = useState<number | null>(null);
 
@@ -435,7 +435,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
         });
         if (!cancelled) setSectionCount(preview.scopeSectionCount);
       } catch {
-        // Đếm hụt thì để nút mở như cũ, còn hơn khoá nhầm một kỳ vẫn có lớp.
+        // Đếm hụt thì để nút mở như cũ, còn hơn khóa nhầm một kỳ vẫn có lớp.
         if (!cancelled) setSectionCount(null);
       }
     };
@@ -460,7 +460,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
     onSurveysChanged?.();
     // Đợt loại khác không hiện ở trang này: báo xong rồi chuyển sang trang của loại đó.
     if (created.surveyType !== 'COURSE') {
-      toast.success(`Đã tạo bài khảo sát ${surveyTypeLabels[created.surveyType].toLowerCase()}`, {
+      toast.success(`Đã tạo đợt khảo sát ${surveyTypeLabels[created.surveyType].toLowerCase()}`, {
         description: `${created.surveyName} · ${created.sectionSurveyCount} đơn vị`,
       });
       onOpenSurveyType?.(created.surveyType);
@@ -469,7 +469,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
     await loadSemesterSurveys(semesterId);
     setExpanded((prev) => ({ ...prev, [created.semesterSurveyId]: true }));
     await loadSections(created.semesterSurveyId);
-    toast.success('Đã tạo bài khảo sát cho các lớp học phần', {
+    toast.success('Đã tạo đợt khảo sát cho các lớp học phần', {
       description: `${created.surveyName} · ${created.sectionSurveyCount} lớp`,
     });
   };
@@ -642,7 +642,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
       const skipped = result.skippedSectionCount > 0
         ? ` · bỏ qua ${result.skippedSectionCount} lớp đã có`
         : '';
-      toast.success('Đã bổ sung bài khảo sát', {
+      toast.success('Đã bổ sung lớp vào đợt khảo sát', {
         description: `${result.surveyName} · thêm ${result.createdSectionCount} lớp${skipped} · ${formatRange(
           result.startTime,
           result.endTime
@@ -663,7 +663,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
       toast.success('Đã sao chép đường dẫn khảo sát');
     } catch {
       toast.error('Không thể sao chép tự động', {
-        description: 'Hãy chọn và sao chép đường dẫn trong ô bên cạnh.',
+        description: 'Chọn và sao chép đường dẫn trong ô bên cạnh.',
       });
     }
   };
@@ -701,7 +701,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
         </div>
         {canManageCampaign && (
           <div className="operations-tab-actions">
-            {/* Không khoá nút khi kỳ chưa có lớp: vẫn tạo được đợt CTĐT hay giảng viên.
+            {/* Không khóa nút khi kỳ chưa có lớp: vẫn tạo được đợt CTĐT hay giảng viên.
                 Hộp thoại tự đếm và chặn khi loại đã chọn không có đơn vị nào. */}
             <button
               type="button"
@@ -710,7 +710,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
               onClick={() => setIsCreateOpen(true)}
             >
               <Plus className="operation-icon" aria-hidden="true" />
-              Tạo bài khảo sát
+              Tạo đợt khảo sát
             </button>
           </div>
         )}
@@ -726,9 +726,9 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
       {!semesterId && (
         <div className="operations-empty">
           <CalendarDays className="operation-icon" aria-hidden="true" />
-          <strong>Chọn một học kỳ để xem hoặc tạo bài khảo sát</strong>
+          <strong>Vui lòng chọn một học kỳ để xem hoặc tạo đợt khảo sát</strong>
           <span>
-            Khi tạo, mọi lớp học phần của học kỳ sẽ nhận cùng một bộ câu hỏi, mỗi lớp có link và mã
+            Khi tạo đợt khảo sát, mọi lớp học phần của học kỳ sẽ dùng chung một bộ câu hỏi, mỗi lớp có đường dẫn và mã
             QR riêng.
           </span>
         </div>
@@ -762,8 +762,8 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
       {semesterId && !loading && !hasNoSections && semesterSurveys.length === 0 && (
         <div className="operations-empty">
           <QrCode className="operation-icon" aria-hidden="true" />
-          <strong>Học kỳ này chưa có bài khảo sát nào</strong>
-          <span>Bấm "Tạo bài khảo sát" để phát phiếu cho toàn bộ lớp học phần của kỳ.</span>
+          <strong>Học kỳ này chưa có đợt khảo sát nào</strong>
+          <span>Bấm "Tạo đợt khảo sát" để phát phiếu cho các lớp học phần trong học kỳ.</span>
         </div>
       )}
 
@@ -806,7 +806,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
                 {canManageCampaign && survey.missingSectionCount > 0 && (
                   <span className="semester-survey-missing">
                     <CircleAlert className="operation-icon" aria-hidden="true" />
-                    {survey.missingSectionCount} lớp trong phạm vi chưa có bài khảo sát
+                    {survey.missingSectionCount.toLocaleString('vi-VN')} lớp học phần trong phạm vi chưa có phiếu khảo sát
                   </span>
                 )}
               </div>
@@ -830,7 +830,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
                     ) : (
                       <>
                         <Plus className="operation-icon" aria-hidden="true" />
-                        Thêm lớp mới
+                        Thêm lớp học phần
                       </>
                     )}
                   </button>
@@ -864,7 +864,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
                     Chỉnh sửa
                   </button>
                 )}
-                {/* Hình thức phiếu khoá từ giờ mở: đang thu phiếu mà đổi màu đổi chữ
+                {/* Hình thức phiếu khóa từ giờ mở: đang thu phiếu mà đổi màu đổi chữ
                     thì sinh viên làm dở thấy phiếu biến hình. */}
                 {canManageCampaign && new Date(survey.startTime) > new Date() && (
                   <button
@@ -883,7 +883,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
                     onClick={() => setDeleting(survey)}
                   >
                     <Trash2 className="operation-icon" aria-hidden="true" />
-                    Xóa đợt
+                    Xóa đợt khảo sát
                   </button>
                 )}
               </div>
@@ -897,15 +897,15 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
                   <thead>
                     {/* Bề rộng theo phần trăm để tỷ lệ cột giữ nguyên ở mọi cỡ màn hình. */}
                     <tr>
-                      <th style={{ width: '12%' }}>{filterHeader('facultyName', 'Khoa / Viện')}</th>
-                      <th style={{ width: '11%' }}>{filterHeader('departmentName', 'Bộ môn')}</th>
-                      <th style={{ width: '20%' }}>{filterHeader('sectionName', 'Lớp học phần')}</th>
-                      <th style={{ width: '15%' }}>{filterHeader('lecturerName', 'Giảng viên')}</th>
-                      <th style={{ width: '4%' }}>{filterHeader('classSize', 'Sĩ số')}</th>
-                      <th style={{ width: '16%' }}>Đường dẫn riêng</th>
-                      <th style={{ width: '10%' }}>{filterHeader('startTime', 'Thời gian mở')}</th>
-                      <th style={{ width: '6%' }}>{filterHeader('responseCount', 'Lượt trả lời')}</th>
-                      <th style={{ width: '6%' }}>Ảnh QR</th>
+                      <th style={{ width: '11%' }}>{filterHeader('facultyName', 'Khoa / Viện')}</th>
+                      <th style={{ width: '10%' }}>{filterHeader('departmentName', 'Bộ môn')}</th>
+                      <th style={{ width: '18%' }}>{filterHeader('sectionName', 'Lớp học phần')}</th>
+                      <th style={{ width: '14%' }}>{filterHeader('lecturerName', 'Giảng viên')}</th>
+                      <th style={{ width: '6%' }}>{filterHeader('classSize', 'Sĩ số')}</th>
+                      <th style={{ width: '14%' }}>Đường dẫn riêng</th>
+                      <th style={{ width: '12%' }}>{filterHeader('startTime', 'Thời gian mở')}</th>
+                      <th style={{ width: '8%' }}>{filterHeader('responseCount', 'Số phiếu đã thu')}</th>
+                      <th style={{ width: '7%' }}>Mã QR</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1042,8 +1042,8 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
           </div>
 
           <div className="catalog-context-band">
-            Đổi lịch tổng thì lịch các lớp đổi theo: lớp đang dùng lịch tổng nhận lịch mới, lớp
-            có lịch riêng bị thu lại cho nằm trong lịch mới. Phiếu đã thu không bị ảnh hưởng.
+            Khi thay đổi lịch chung, các lớp dùng lịch chung sẽ cập nhật theo; lớp có lịch riêng
+            sẽ được điều chỉnh nằm trong khoảng thời gian mới. Phiếu đã thu không bị ảnh hưởng.
           </div>
 
           <div className="catalog-form-grid catalog-form-grid--2">
@@ -1085,7 +1085,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
               cùng bắt phím Esc/Tab ở cấp document sẽ đóng nhầm form bên dưới. */}
           {scheduleConfirm && (
             <div className="catalog-context-band" role="alert">
-              <strong>Xác nhận đổi lịch toàn đợt</strong> — lịch mới{' '}
+              <strong>Xác nhận đổi lịch toàn đợt:</strong> lịch mới{' '}
               {formatRange(toIso(editSurveySchedule.startTime), toIso(editSurveySchedule.endTime))}:
               <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                 {scheduleConfirm.followingCount > 0 && (
@@ -1093,14 +1093,14 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
                 )}
                 {scheduleConfirm.narrowedCustomCount > 0 && (
                   <li>
-                    {scheduleConfirm.narrowedCustomCount} lớp có lịch riêng sẽ bị thu lại cho nằm
-                    trong lịch mới.
+                    {scheduleConfirm.narrowedCustomCount} lớp có lịch riêng sẽ được điều chỉnh lại
+                    để nằm trong khoảng thời gian mới.
                   </li>
                 )}
                 {scheduleConfirm.closingEarlierCount > 0 && (
                   <li>
-                    <strong>{scheduleConfirm.closingEarlierCount} lớp sẽ đóng sớm hơn hiện tại</strong>:
-                    sau thời điểm đóng mới sinh viên không nộp phiếu được nữa.
+                    <strong>{scheduleConfirm.closingEarlierCount} lớp sẽ đóng sớm hơn hiện tại</strong>{' '}
+                    (sau thời điểm đóng mới, sinh viên sẽ không nộp được phiếu).
                   </li>
                 )}
                 <li>Phiếu đã thu giữ nguyên.</li>
@@ -1184,7 +1184,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
         title="Bạn có chắc chắn muốn xóa không?"
         beforeConfirm={{
           title: "Đường dẫn khảo sát của các lớp sẽ ngừng hoạt động",
-          message: "Nếu đợt đã thu phiếu, hệ thống sẽ chặn xóa. Với đợt có thể xóa, các bài khảo sát của lớp trong đợt sẽ bị xóa cùng.",
+          message: "Nếu đợt khảo sát đã thu phiếu, hệ thống sẽ không cho phép xóa. Với đợt đủ điều kiện xóa, toàn bộ phiếu khảo sát của các lớp trong đợt sẽ bị xóa cùng.",
         }}
         recordName={deleting ? `${deleting.surveyName} - ${deleting.semesterName}` : ''}
       />
@@ -1192,7 +1192,7 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
       <Modal
         isOpen={addTarget !== null}
         onClose={() => setAddTarget(null)}
-        title="Thêm lớp mới vào đợt khảo sát"
+        title="Thêm lớp học phần vào đợt khảo sát"
       >
         <form className="catalog-form" onSubmit={(event) => void handleAddSections(event)}>
           {addError && (
@@ -1200,10 +1200,9 @@ export const CourseSurveysPage: React.FC<CourseSurveysPageProps> = ({
           )}
 
           <div className="catalog-context-band">
-            {addTarget ? `${addTarget.surveyName} — ${addTarget.semesterName}` : ''}
+            {addTarget ? `${addTarget.surveyName} (${addTarget.semesterName})` : ''}
             <br />
-            Lớp đã có bài trong đợt sẽ được bỏ qua, nên chọn chồng phạm vi lên nhau vẫn an toàn.
-            Các bài khảo sát đã có không bị đụng tới.
+            Các lớp đã có phiếu trong đợt sẽ được giữ nguyên và bỏ qua khi thêm mới.
             {addTarget && (
               <>
                 <br />

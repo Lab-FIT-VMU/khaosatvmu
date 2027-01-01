@@ -353,7 +353,7 @@ async function pollCongViec(id,onTick){
   for(;;){await new Promise(r=>setTimeout(r,1200));const r=await getJSON('api/cong-viec?id='+id);
     if(r.trang_thai==='xong')return r.ket_qua;if(r.trang_thai==='loi')throw new Error(r.loi);onTick&&onTick()}}
 S.nap=async()=>{
-  if(!D.nap)return head('Dữ liệu','Nạp và quản lý học kỳ','')+`<section class="card">${trong('Chức năng này chỉ có khi chạy trên máy','Bản xem trên GitHub chỉ để đọc báo cáo. Để nạp dữ liệu, hãy chạy <code>python chay.py</code> trên máy có dữ liệu.')}</section>`;
+  if(!D.nap)return head('Dữ liệu','Nạp và quản lý học kỳ','')+`<section class="card">${trong('Chức năng này chỉ có khi chạy trên máy','Bản xem trên GitHub chỉ để đọc báo cáo. Để nạp dữ liệu, chạy <code>python chay.py</code> trên máy có dữ liệu.')}</section>`;
   const ds=nap.doi_soat,b=nap.buoc;
   const bang=(t,x)=>`<div class="table-wrap" style="max-height:none"><table><thead><tr>${th('Nội dung bị loại khỏi tính toán',{cls:'w-wide',sort:false})}${th('Số dòng',{cls:'r w-num',sort:false})}${th('Tỷ lệ',{cls:'r w-num',unit:'% tổng số dòng',sort:false})}</tr></thead><tbody>${x.loai.map(l=>`<tr><td>${esc(l.mo_ta)}</td><td class="r num">${viInt(l.so)}</td><td class="r num">${vi(l.so/x.goc*100)}</td></tr>`).join('')||'<tr><td colspan="3">Không có dòng nào bị loại.</td></tr>'}<tr style="font-weight:700"><td>Còn lại sau khi lọc</td><td class="r num">${viInt(x.giu)}</td><td class="r num">${vi(x.giu/x.goc*100)}</td></tr></tbody></table></div>`;
   return head('Dữ liệu','Nạp và quản lý học kỳ','Mỗi lần nạp một học kỳ gồm 3 bước: chọn file, kiểm tra kết quả đối soát, rồi xác nhận. Sau khi xác nhận, hệ thống tính toàn bộ chỉ số của học kỳ đó và cập nhật lại phần so sánh qua các học kỳ.')+`
@@ -372,20 +372,20 @@ S.nap=async()=>{
       <div class="grid g-2"><div><h3 style="margin-bottom:8px">File danh sách lớp: ${viInt(ds.lop.goc)} lớp</h3>${bang('lop',ds.lop)}</div><div><h3 style="margin-bottom:8px">File điểm: ${viInt(ds.diem.goc)} dòng</h3>${bang('diem',ds.diem)}</div></div>
       ${ds.ghep.so_lop_thieu?`<div class="alert alert-warn" style="margin-top:12px"><svg><use href="#i-alert"/></svg><div><b>Cần xem: ${viInt(ds.ghep.so_lop_thieu)} lớp (${viInt(ds.ghep.so_dong_thieu)} dòng điểm) có trong file điểm nhưng không có trong danh sách lớp.</b> Hệ thống không xác định được giảng viên nên các dòng này không được đưa vào thống kê.
         <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Xem danh sách</summary><ul style="margin:6px 0 0;padding-left:20px">${ds.ghep.ds_thieu.map(t=>`<li>${esc(t.ten_hp)} – mã ${esc(t.ma_hp)}, nhóm ${esc(t.nhom)}: ${t.so_dong} dòng</li>`).join('')}</ul></details></div></div>`:''}
-      ${ds.ghep.so_lop_chua_co_diem?`<div class="alert alert-info" style="margin-top:12px"><svg><use href="#i-info"/></svg><div><b>${viInt(ds.ghep.so_lop_chua_co_diem)} lớp trong danh sách chưa có dòng điểm nào.</b> Các lớp này vẫn được giữ, ghi chú “chưa có điểm”.</div></div>`:''}
+      ${ds.ghep.so_lop_chua_co_diem?`<div class="alert alert-info" style="margin-top:12px"><svg><use href="#i-info"/></svg><div><b>${viInt(ds.ghep.so_lop_chua_co_diem)} lớp trong danh sách chưa có dòng điểm nào.</b> Các lớp này vẫn được giữ với ghi chú "chưa có điểm".</div></div>`:''}
       <div id="napBusy" style="margin-top:12px"></div>
       ${b===2?`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap"><button class="btn btn-secondary" id="napBack">Quay lại chọn file</button><button class="btn btn-primary" id="napOk">Xác nhận và tính chỉ số</button></div>`:''}`:''}
   </section>
-  <section class="card"><div class="card-head"><h2>Các học kỳ đã nạp</h2><div class="sub">Danh sách sắp theo thời gian của học kỳ, không theo thứ tự nạp. “Nạp lại” dùng khi dữ liệu của kỳ được sửa; “Gỡ” xóa kỳ khỏi kho và tính lại phần so sánh qua các kỳ.</div></div>
+  <section class="card"><div class="card-head"><h2>Các học kỳ đã nạp</h2><div class="sub">Danh sách sắp theo thời gian học kỳ. "Nạp lại" dùng khi dữ liệu của kỳ được sửa, "Gỡ" xóa kỳ khỏi kho và tính lại phần so sánh qua các kỳ.</div></div>
     ${D.ds.length?`<div class="table-wrap"><table><thead><tr>${th('Học kỳ',{cls:'w-mid',sort:false})}${th('Ngày nạp',{sort:false})}${th('Số dòng điểm',{cls:'r w-num',sort:false})}${th('Số lớp học phần',{cls:'r w-num',sort:false})}${th('Số học phần',{cls:'r w-num',sort:false})}${th('Bộ tham số',{cls:'w-num',sort:false})}${th('File đã nạp',{cls:'w-wide',sort:false})}${th('Thao tác',{sort:false})}</tr></thead>
-      <tbody>${D.ds.map((k,i)=>`<tr><td class="nw"><b>${k.nhan}</b><span class="hp-code">${k.ky}</span></td><td class="num nw">${k.ngay_nap||'—'}</td><td class="r num">${k.so_dong!=null?viInt(k.so_dong):'—'}</td><td class="r num">${viInt(k.so_lop)}</td><td class="r num">${viInt(k.so_hp)}</td><td>Phiên bản ${k.phien_ban_ts}</td><td style="font-size:14px">${esc(k.file_lop||'')}<br>${esc(k.file_diem||'')}</td><td class="nw"><button class="btn btn-ghost" data-napl="${k.ky}">Nạp lại</button><button class="btn btn-ghost" data-go="${k.ky}">Gỡ</button></td></tr>`).join('')}</tbody></table></div>`:trong('Chưa có học kỳ nào được nạp','Hãy nạp học kỳ đầu tiên ở khung phía trên. Phần so sánh qua các học kỳ (đặc điểm lặp lại, điểm thi thay đổi so với kỳ trước) chỉ có từ học kỳ thứ hai.')}</section>`};
+      <tbody>${D.ds.map((k,i)=>`<tr><td class="nw"><b>${k.nhan}</b><span class="hp-code">${k.ky}</span></td><td class="num nw">${k.ngay_nap||'—'}</td><td class="r num">${k.so_dong!=null?viInt(k.so_dong):'—'}</td><td class="r num">${viInt(k.so_lop)}</td><td class="r num">${viInt(k.so_hp)}</td><td>Phiên bản ${k.phien_ban_ts}</td><td style="font-size:14px">${esc(k.file_lop||'')}<br>${esc(k.file_diem||'')}</td><td class="nw"><button class="btn btn-ghost" data-napl="${k.ky}">Nạp lại</button><button class="btn btn-ghost" data-go="${k.ky}">Gỡ</button></td></tr>`).join('')}</tbody></table></div>`:trong('Chưa có học kỳ nào được nạp','Nạp học kỳ đầu tiên ở khung phía trên. Phần so sánh qua các học kỳ (đặc điểm lặp lại, điểm thi thay đổi so với kỳ trước) hiển thị từ học kỳ thứ hai.')}</section>`};
 
 function ganNap(){
   const busy=(msg)=>{const el=$('#napBusy');if(el)el.innerHTML=msg?`<div class="busy"><div class="spinner"></div><div>${msg}</div></div>`:''};
   const f=$('#fNap');
   if(f)f.onsubmit=async e=>{e.preventDefault();const ky=$('#maKy').value.trim().toUpperCase().replace('HK','HK');nap.ky=ky;
     const ok=/^\d{4}_HK[12]$/.test(ky);$('#maKy').setAttribute('aria-invalid',!ok);$('#maKyErr').classList.toggle('hide',ok);$('#maKyErr').textContent='Mã học kỳ chưa đúng dạng, ví dụ 2627_HK1.';
-    const fl=$('#fLop').files[0],fd=$('#fDiem').files[0];$('#fileErr').classList.toggle('hide',!!(fl&&fd));$('#fileErr').textContent='Hãy chọn đủ hai file.';
+    const fl=$('#fLop').files[0],fd=$('#fDiem').files[0];$('#fileErr').classList.toggle('hide',!!(fl&&fd));$('#fileErr').textContent='Vui lòng chọn đủ hai tệp.';
     if(!ok||!fl||!fd)return;
     const fdta=new FormData();fdta.append('ky',ky);fdta.append('file_lop',fl);fdta.append('file_diem',fd);
     f.querySelectorAll('input,button').forEach(x=>x.disabled=true);busy('Đang đọc và kiểm tra hai file theo bộ luật A, B… (thường mất 15–30 giây)');
@@ -398,7 +398,7 @@ function ganNap(){
       const kq=await pollCongViec(r.id);await taiChung();st.ky=kq.ky;store('ky',st.ky);fillSelects();toast(`Đã nạp xong ${kyInfo(kq.ky).nhan}.`);nap.buoc=1;nap.doi_soat=null;nap.ky='';render()}
     catch(err){toast(err.message,8000);nap.buoc=2;render()}};
   document.querySelectorAll('[data-napl]').forEach(x=>x.onclick=()=>{nap.ky=x.dataset.napl;nap.buoc=1;nap.doi_soat=null;render();setTimeout(()=>$('#fLop')?.focus(),50)});
-  document.querySelectorAll('[data-go]').forEach(x=>x.onclick=async()=>{const k=x.dataset.go;if(!confirm(`Gỡ ${esc(kyInfo(k).nhan)} khỏi kho? Dữ liệu sạch và kết quả của kỳ này sẽ bị xóa; phần so sánh qua các kỳ được tính lại.`))return;
+  document.querySelectorAll('[data-go]').forEach(x=>x.onclick=async()=>{const k=x.dataset.go;if(!confirm(`Gỡ ${esc(kyInfo(k).nhan)} khỏi kho? Dữ liệu và kết quả của kỳ này sẽ bị xóa, phần so sánh qua các kỳ sẽ được tính lại.`))return;
     x.disabled=true;toast('Đang gỡ học kỳ và tính lại…',60000);
     try{const r=await (await fetch('api/go-ky',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ky:k})})).json();await pollCongViec(r.id);await taiChung();if(!KYS().includes(st.ky))st.ky=KYS().at(-1)||null;fillSelects();toast(`Đã gỡ ${esc(k)}.`);render()}
     catch(err){toast(err.message,8000)}});
@@ -411,7 +411,7 @@ S.thamso=async()=>{
   Object.entries(cur).forEach(([g,ds])=>{if(g.startsWith('_')||g==='mau_sac'||g==='pham_vi')return;Object.entries(ds).forEach(([k,v])=>{if(JSON.stringify(v.gia_tri)!==JSON.stringify(md[g]?.[k]?.gia_tri))diff.push([k,md[g]?.[k]?.gia_tri,v.gia_tri])})});
   const ro=!D.suaTs;
   return head('Dữ liệu','Tham số ngưỡng',`Giá trị khởi điểm lấy theo bộ quy tắc thống kê. Khi đổi tham số, hệ thống tính lại <b>toàn bộ</b> ${D.ds.length} học kỳ đã nạp để các kỳ luôn so sánh được với nhau. Bộ tham số hiện tại: phiên bản ${D.ts.phien_ban}.`,ro?'':`<button class="btn btn-secondary" id="tsReset">Khôi phục mặc định</button><button class="btn btn-primary" id="tsSave">Lưu và tính lại ${D.ds.length} học kỳ</button>`)+`
-  ${ro?'<div class="alert alert-info"><svg><use href="#i-info"/></svg><div>Bản xem trên GitHub chỉ hiển thị tham số; muốn sửa hãy chạy trên máy.</div></div>':''}
+  ${ro?'<div class="alert alert-info"><svg><use href="#i-info"/></svg><div>Bản xem trên GitHub chỉ hiển thị tham số. Để chỉnh sửa, cần chạy ứng dụng trên máy.</div></div>':''}
   ${diff.length?`<div class="alert alert-info"><svg><use href="#i-info"/></svg><div><b>Có ${diff.length} tham số khác giá trị mặc định:</b> ${diff.map(([k,a,b])=>`${(TS_TEN[k]||[k])[0]} (${a} → ${esc(b)})`).join('; ')}.</div></div>`:''}
   <div class="alert alert-info"><svg><use href="#i-info"/></svg><div>Định hướng chung là khoảng 5–10% học phần có điểm lưu ý. Học kỳ đang xem có ${st.ky&&D.lk.xu_huong[st.ky]?`${pct(D.lk.xu_huong[st.ky].so_hp_co/D.lk.xu_huong[st.ky].so_hp,0)}%`:'—'} học phần có điểm lưu ý.</div></div>
   <div id="tsBusy"></div><div class="err-text hide" id="tsErr" role="alert"></div>

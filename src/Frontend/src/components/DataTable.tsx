@@ -44,7 +44,7 @@ export interface DataTableExportConfig<T> {
   subInstitution?: string;
   /**
    * Đường dẫn điều hướng in ở dòng thứ hai của tệp xuất, ví dụ
-   * ['Thống kê & Báo cáo', 'Theo Khoa/Viện']. Khai rồi thì dòng đó là đường dẫn
+   * ['Thống kê & Báo cáo', 'Theo Khoa / Viện']. Khai rồi thì dòng đó là đường dẫn
    * này thay cho `subInstitution`.
    */
   breadcrumb?: string[];
@@ -55,7 +55,7 @@ export interface DataTableExportConfig<T> {
    * Nhiều sheet, hoặc hàm dựng danh sách sheet.
    *
    * Hàm được gọi đúng lúc bấm xuất, nên dùng được cho sheet phải lấy thêm dữ liệu
-   * từ API — ví dụ mỗi khoa/viện một sheet kèm số liệu chi tiết của khoa đó.
+   * từ API — ví dụ mỗi khoa / viện một sheet kèm số liệu chi tiết của khoa đó.
    */
   sheets?: ExportSheet<any>[] | (() => Promise<ExportSheet<any>[]>);
   scope?: 'filtered' | 'all';
@@ -76,6 +76,8 @@ interface DataTableProps<T> {
   addNewLabel?: string;
   toolbarActions?: ReactNode;
   emptyMessage?: string;
+  /** Đơn vị đếm dòng hiển thị ở thanh công cụ và phân trang (mặc định: "kết quả"). */
+  itemLabel?: string;
   keyExtractor: (item: T) => string;
   /**
    * Báo ra ngoài những dòng còn lại sau bộ lọc cột, để một bảng khác bám theo.
@@ -125,6 +127,7 @@ export function DataTable<T>({
   addNewLabel = 'Thêm mới',
   toolbarActions,
   emptyMessage = 'Chưa có dữ liệu trong danh mục này.',
+  itemLabel = 'kết quả',
   keyExtractor,
   onVisibleDataChange,
   showIndex = true,
@@ -387,7 +390,7 @@ export function DataTable<T>({
             </label>
           )}
           <span className="catalog-result-count" aria-live="polite">
-            {remote?.totalItems ?? sortedData.length} kết quả
+            {(remote?.totalItems ?? sortedData.length).toLocaleString('vi-VN')} {itemLabel}
           </span>
         </div>
 
@@ -396,7 +399,7 @@ export function DataTable<T>({
             <button type="button" className="btn btn-secondary btn-sm"
               disabled={selection.disabled}
               onClick={() => toggleSelection(sortedData, true)}>
-              Chọn tất cả {sortedData.length} kết quả
+              Chọn tất cả {sortedData.length.toLocaleString('vi-VN')} {itemLabel}
             </button>
           )}
           {filterOptions && onFilterChange && (
@@ -581,6 +584,7 @@ export function DataTable<T>({
         page={remote?.page ?? page}
         pageSize={pageSize}
         totalItems={remote?.totalItems ?? sortedData.length}
+        itemLabel={itemLabel}
         onPageChange={remote?.onPageChange ?? setPage}
       />
     </section>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { surveyApi, type SurveyPublication } from '../services/surveyApi';
 
 /**
- * Trạng thái phát hành của một đợt, dùng chung giữa nút Phát hành và nút Cập nhật điểm.
+ * Trạng thái phát hành của một đợt, dùng chung giữa nút Phát hành và nút Tính lại điểm khảo sát.
  * Bấm phát hành hay thu hồi ở một nút thì nút kia trên cùng màn hình đổi theo ngay, không
  * phải tải lại trang.
  */

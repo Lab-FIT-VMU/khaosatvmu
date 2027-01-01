@@ -341,7 +341,7 @@ public sealed class EfCourseGradeAnalysisService(AppDbContext db, IUserScopeReso
         {
             throw new CourseGradeException(
                 CourseGradeErrorCodes.InvalidQuery,
-                "Hãy chọn bộ môn hoặc học phần để xem danh sách lớp.");
+                "Chọn bộ môn hoặc học phần để xem danh sách lớp.");
         }
         var run = await CurrentRunAsync(cancellationToken);
         if (run is null)

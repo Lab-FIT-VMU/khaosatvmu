@@ -85,7 +85,7 @@ public sealed partial class EfCourseGradeImportService(
         {
             throw new CourseGradeException(
                 CourseGradeErrorCodes.SemesterHasNoSections,
-                $"{semesterLabel} chưa có lớp học phần nào. Hãy nạp file danh sách lớp của kỳ này ở trang Lớp học phần trước, rồi mới nạp điểm.");
+                $"{semesterLabel} chưa có lớp học phần nào. Cần nhập danh sách lớp tại mục Lớp học phần trước khi nạp điểm.");
         }
 
         // Tệp multipart đã có stream seekable. Chỉ tạo bản sao khi cần đổi sang stream seekable.
@@ -114,14 +114,14 @@ public sealed partial class EfCourseGradeImportService(
             {
                 throw new CourseGradeException(
                     CourseGradeErrorCodes.InvalidImport,
-                    "File điểm thiếu cột: " + string.Join(", ", missingColumns) + ". Hãy dùng đúng file \"Điểm học tập của SV theo kỳ\".");
+                    "Tệp điểm thiếu cột: " + string.Join(", ", missingColumns) + ". Cần dùng đúng tệp \"Điểm học tập của SV theo kỳ\".");
             }
             sheetName = sheet.SheetName;
             rules = GradeRuleA.Process(sheet.Rows);
         }
         catch (Exception exception) when (exception is OpenXmlPackageException or InvalidDataException or FileFormatException)
         {
-            throw new CourseGradeException(CourseGradeErrorCodes.InvalidImport, "Không đọc được file Excel. Hãy kiểm tra file có đúng định dạng .xlsx và không đặt mật khẩu.");
+            throw new CourseGradeException(CourseGradeErrorCodes.InvalidImport, "Không đọc được tệp Excel. Kiểm tra lại tệp đúng định dạng .xlsx và không đặt mật khẩu.");
         }
 
         // Dòng vượt độ dài cột của bảng (mã SV, mã HP) coi như không đọc được.
@@ -193,7 +193,7 @@ public sealed partial class EfCourseGradeImportService(
         var expectedTerm = SemesterOrdering.ExpectedTermCode(semester.AcademicYearName, semester.SemesterName);
         if (expectedTerm is not null && rules.MostCommonTermCode is { } fileTerm && fileTerm != expectedTerm)
         {
-            warnings.Add($"Mã học kỳ trong file điểm là {fileTerm}, khác với mã {expectedTerm} của {semesterLabel}. Hãy kiểm tra lại đã chọn đúng học kỳ chưa.");
+            warnings.Add($"Mã học kỳ trong tệp điểm là {fileTerm}, khác với mã {expectedTerm} của {semesterLabel}. Kiểm tra lại đã chọn đúng học kỳ chưa.");
         }
 
         return new ImportAnalysis(
@@ -259,7 +259,7 @@ public sealed partial class EfCourseGradeImportService(
         {
             throw new CourseGradeException(
                 CourseGradeErrorCodes.PreviewMismatch,
-                "File xác nhận không trùng với file đã xem trước. Hãy xem trước lại rồi mới xác nhận.");
+                "Tệp xác nhận không trùng với tệp đã xem trước. Vui lòng xem trước lại trước khi xác nhận.");
         }
 
         var (actorId, actorName) = Actor();
@@ -273,7 +273,7 @@ public sealed partial class EfCourseGradeImportService(
         {
             throw new CourseGradeException(
                 CourseGradeErrorCodes.ConcurrentReplace,
-                "Điểm của kỳ này vừa được người khác cập nhật. Hãy xem trước lại rồi mới xác nhận.");
+                "Điểm của kỳ này vừa được người khác cập nhật. Vui lòng xem trước lại trước khi xác nhận.");
         }
         if (active is not null && string.IsNullOrWhiteSpace(command.ReplaceReason))
         {

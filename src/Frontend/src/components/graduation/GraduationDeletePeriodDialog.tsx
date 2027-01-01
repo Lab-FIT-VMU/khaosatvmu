@@ -36,7 +36,7 @@ export function GraduationDeletePeriodDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!period || reason.trim().length < 3) {
-      setError('Vui lòng nhập lý do xóa, tối thiểu 3 ký tự.');
+      setError('Bạn hãy nhập lý do xóa đợt tốt nghiệp (tối thiểu 3 ký tự).');
       return;
     }
 
@@ -85,7 +85,7 @@ export function GraduationDeletePeriodDialog({
           minLength={3}
           maxLength={1000}
           rows={3}
-          placeholder="Ví dụ: Tải nhầm file của năm học khác"
+          placeholder="Ví dụ: Tải nhầm tệp Excel của năm học khác"
           disabled={busy}
           required
           autoFocus

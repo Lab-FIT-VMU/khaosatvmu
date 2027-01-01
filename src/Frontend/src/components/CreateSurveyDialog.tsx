@@ -25,7 +25,7 @@ import { emptySurveyFormConfig, surveyFormTemplates } from '../utils/surveyFormT
 
 /*
   Hộp thoại tạo đợt khảo sát, dùng chung cho cả ba loại. Bước đầu bắt buộc chọn loại:
-  loại quyết định đơn vị được phát link (lớp học phần / khoá ngành / khoa) nên mọi trường
+  loại quyết định đơn vị được phát link (lớp học phần / khóa ngành / khoa) nên mọi trường
   phía dưới đều phụ thuộc nó, và chọn xong thì không đổi được nữa.
 */
 
@@ -48,17 +48,17 @@ const typeOptions: { type: SurveyType; icon: React.ReactNode; description: strin
   {
     type: 'COURSE',
     icon: <BookOpen size={16} aria-hidden="true" />,
-    description: 'Sinh viên đánh giá lớp học phần. Mỗi lớp một link, có sĩ số.',
+    description: 'Sinh viên đánh giá từng lớp học phần. Mỗi lớp học phần có đường dẫn riêng và tính tỷ lệ phản hồi theo sĩ số.',
   },
   {
     type: 'PROGRAM',
     icon: <GraduationCap size={16} aria-hidden="true" />,
-    description: 'Đánh giá chương trình đào tạo. Mỗi khoá ngành một link, không có sĩ số.',
+    description: 'Sinh viên đánh giá chương trình đào tạo. Mỗi khóa ngành có đường dẫn riêng và không giới hạn sĩ số.',
   },
   {
     type: 'LECTURER',
     icon: <Presentation size={16} aria-hidden="true" />,
-    description: 'Giảng viên trả lời. Mỗi khoa một link, không có sĩ số.',
+    description: 'Giảng viên tham gia khảo sát. Mỗi khoa / viện có đường dẫn riêng và không giới hạn sĩ số.',
   },
 ];
 
@@ -66,8 +66,8 @@ const typeOptions: { type: SurveyType; icon: React.ReactNode; description: strin
 const scopeOptionsOf: Record<SurveyType, { value: SurveyScopeType; label: string }[]> = {
   COURSE: [],
   PROGRAM: [
-    { value: 'faculty', label: 'Khoá ngành thuộc một khoa' },
-    { value: 'cohort', label: 'Mọi khoá ngành của một khoá học' },
+    { value: 'faculty', label: 'Khóa ngành thuộc một khoa / viện' },
+    { value: 'cohort', label: 'Mọi khóa ngành của một khóa học' },
   ],
   LECTURER: [
     { value: 'all', label: 'Mọi khoa / viện' },
@@ -75,10 +75,10 @@ const scopeOptionsOf: Record<SurveyType, { value: SurveyScopeType; label: string
   ],
 };
 
-/** Đơn vị đếm trong dòng xem trước: "12 khoá ngành", "8 khoa". */
+/** Đơn vị đếm trong dòng xem trước: "12 khóa ngành", "8 khoa". */
 const unitNounOf: Record<SurveyType, string> = {
   COURSE: 'lớp học phần',
-  PROGRAM: 'khoá ngành',
+  PROGRAM: 'khóa ngành',
   LECTURER: 'khoa / viện',
 };
 
@@ -202,7 +202,7 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
     return [];
   }, [scopeType, faculties, cohorts]);
 
-  const scopeUnitLabel = scopeType === 'cohort' ? 'Khoá học' : 'Khoa / Viện';
+  const scopeUnitLabel = scopeType === 'cohort' ? 'Khóa học' : 'Khoa / Viện';
 
   /** Bộ câu hỏi thật đưa vào màn soạn, để xem trước đúng phiếu sẽ phát. */
   const designerData = useMemo((): SurveyPreviewData | undefined => {
@@ -235,7 +235,7 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (surveyType === null) {
-      setError('Vui lòng chọn loại bài khảo sát.');
+      setError('Vui lòng chọn loại đợt khảo sát.');
       return;
     }
     if (semesterId === null) {
@@ -243,7 +243,7 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
       return;
     }
     if (!surveyName.trim()) {
-      setError('Vui lòng đặt tên cho bài khảo sát.');
+      setError('Vui lòng đặt tên cho đợt khảo sát.');
       return;
     }
     if (!templateId) {
@@ -291,13 +291,13 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
         onClose={() => {
           if (!creating) onClose();
         }}
-        title="Tạo bài khảo sát"
+        title="Tạo đợt khảo sát"
       >
         <form className="catalog-form" onSubmit={(event) => void handleSubmit(event)}>
           {error && <div className="catalog-validation-error" role="alert">{error}</div>}
 
           <div className="form-group">
-            <label id="create-survey-type-label">Loại bài khảo sát</label>
+            <label id="create-survey-type-label">Loại đợt khảo sát</label>
             <div
               className="survey-type-picker"
               role="radiogroup"
@@ -333,13 +333,13 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
               <div className="catalog-context-band">
                 {surveyType === 'COURSE' && (
                   <>
-                    Mỗi lớp học phần của học kỳ được tạo một bài khảo sát riêng, dùng chung bộ câu
+                    Mỗi lớp học phần trong học kỳ sẽ được tạo một phiếu khảo sát riêng, dùng chung bộ câu
                     hỏi bên dưới và có đường dẫn, mã QR riêng.
                   </>
                 )}
                 {surveyType === 'PROGRAM' && (
                   <>
-                    Mỗi khoá ngành trong phạm vi được tạo một đường dẫn và mã QR riêng. Khảo sát
+                    Mỗi khóa ngành trong phạm vi được tạo một đường dẫn và mã QR riêng. Khảo sát
                     chương trình đào tạo <strong>không có sĩ số</strong>: không giới hạn số phiếu và
                     không tính tỷ lệ phản hồi.
                   </>
@@ -353,13 +353,13 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
                 )}
                 {unitCount !== null && (
                   <>
-                    {' '}Sẽ tạo <strong>{unitCount} {unitNounOf[surveyType]}</strong>.
+                    {' '}Hệ thống sẽ tạo phiếu cho <strong>{unitCount.toLocaleString('vi-VN')} {unitNounOf[surveyType]}</strong>.
                   </>
                 )}
               </div>
 
               <div className="form-group">
-                <label htmlFor="create-survey-name">Tên bài khảo sát</label>
+                <label htmlFor="create-survey-name">Tên đợt khảo sát</label>
                 <input
                   id="create-survey-name"
                   type="text"
@@ -420,23 +420,23 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
 
               <div className="survey-form-picker">
                 <div>
-                  <strong>Mẫu phiếu: {templateNameOf(formConfig)}</strong>
+                  <strong>Hình thức phiếu: {templateNameOf(formConfig)}</strong>
                   <br />
                   <span>
                     {canDesignForm
-                      ? 'Bỏ qua thì phiếu dùng mẫu mặc định của hệ thống.'
-                      : 'Đặt tên bài khảo sát và chọn bộ câu hỏi trước, để xem trước đúng phiếu thật.'}
+                      ? 'Nếu bỏ qua, hệ thống sẽ áp dụng hình thức phiếu mặc định.'
+                      : 'Bạn hãy nhập tên đợt khảo sát và chọn bộ câu hỏi trước để xem trước phiếu khảo sát.'}
                   </span>
                 </div>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   disabled={creating || !canDesignForm}
-                  title={canDesignForm ? undefined : 'Đặt tên bài khảo sát và chọn bộ câu hỏi trước'}
+                  title={canDesignForm ? undefined : 'Bạn cần đặt tên đợt khảo sát và chọn bộ câu hỏi trước'}
                   onClick={() => setDesignerOpen(true)}
                 >
                   <Palette className="operation-icon" aria-hidden="true" />
-                  {formConfig.templateId ? 'Sửa hình thức phiếu' : 'Chọn mẫu phiếu'}
+                  {formConfig.templateId ? 'Sửa hình thức phiếu' : 'Chọn hình thức phiếu'}
                 </button>
               </div>
 
@@ -484,7 +484,7 @@ export const CreateSurveyDialog: React.FC<CreateSurveyDialogProps> = ({
               ) : (
                 <Save aria-hidden="true" size={16} />
               )}
-              Tạo bài khảo sát
+              Tạo đợt khảo sát
             </button>
           </div>
         </form>

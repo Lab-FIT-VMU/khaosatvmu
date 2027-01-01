@@ -123,7 +123,7 @@ export const InlineTreeWizard: React.FC<InlineTreeWizardProps> = ({
 
         generated.push({
           id,
-          title: `Khảo sát Đánh giá Lớp HP ${section.sectionName} - ${courseName}`,
+          title: `Khảo sát lớp học phần ${section.sectionName} - ${courseName}`,
           type: 'Học phần',
           semester,
           academicYear,
@@ -136,7 +136,7 @@ export const InlineTreeWizard: React.FC<InlineTreeWizardProps> = ({
           startDate,
           endDate,
           status: 'Đang diễn ra',
-          targetAudience: `Sinh viên Lớp HP ${section.sectionName} (${lecturerName}) - ${semester} ${academicYear}`,
+          targetAudience: `Sinh viên lớp học phần ${section.sectionName} (${lecturerName}) - ${semester} ${academicYear}`,
           surveyLink,
           qrCodeUrl,
           totalTargetResponses: section.classSize,
@@ -300,13 +300,13 @@ export const InlineTreeWizard: React.FC<InlineTreeWizardProps> = ({
             <>
               <div className="wizard-notice">
                 <FileSpreadsheet className="operation-icon" aria-hidden="true" />
-                <span>Import danh sách lớp học phần của {semester} ({academicYear}) hoặc chọn trực tiếp bên dưới.</span>
+                <span>Nhập danh sách lớp học phần của {semester} ({academicYear}) hoặc chọn trực tiếp bên dưới.</span>
               </div>
 
               <div className="wizard-import-row">
                 <button className="btn btn-secondary btn-sm" onClick={handleSimulateExcelImport}>
                   <FileSpreadsheet className="operation-icon" aria-hidden="true" />
-                  Import tệp Excel
+                  Nhập tệp Excel
                 </button>
                 {isImported && (
                   <span className="operations-status operations-status--success">
@@ -420,17 +420,17 @@ export const InlineTreeWizard: React.FC<InlineTreeWizardProps> = ({
           </div>
 
           <div className="form-group">
-            <label htmlFor="wizard-criteria-template">Mẫu phiếu khảo sát</label>
+            <label htmlFor="wizard-criteria-template">Bộ câu hỏi khảo sát</label>
             <select
               id="wizard-criteria-template"
               value={selectedCriterionTemplate}
               onChange={(e) => setSelectedCriterionTemplate(e.target.value)}
             >
               <option value="Mẫu tiêu chuẩn KHP VMU 2026">
-                Mẫu Tiêu Chuẩn Đánh Giá Học Phần Likert 1-5 (Nội dung, Giảng viên, CSVC)
+                Mẫu chuẩn đánh giá học phần Likert 1-5 (Nội dung, Giảng viên, CSVC)
               </option>
               <option value="Mẫu chuẩn đầu ra PLO CTĐT 2026">
-                Mẫu Đánh Giá Chuẩn Đầu Ra (PLO) & Chương Trình Đào Tạo Ngành
+                Mẫu đánh giá chuẩn đầu ra (PLO) và chương trình đào tạo ngành
               </option>
             </select>
           </div>

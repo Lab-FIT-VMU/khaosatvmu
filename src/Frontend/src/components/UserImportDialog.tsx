@@ -26,12 +26,12 @@ interface UserImportDialogProps {
 }
 
 const fileErrorMessages: Record<UserImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  EMAIL_HEADER_MISSING: 'Không tìm thấy cột Email trong hàng tiêu đề.',
-  NO_DATA_ROWS: 'Tệp Excel chưa có dòng người dùng nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  FILE_TYPE: 'Hệ thống chỉ nhận tệp Excel có định dạng .xlsx.',
+  FILE_SIZE: 'Dung lượng tệp Excel không được vượt quá 5 MB.',
+  FILE_EMPTY: 'Tệp Excel không có dữ liệu nào để nhập.',
+  EMAIL_HEADER_MISSING: 'Hàng tiêu đề của tệp Excel đang thiếu cột "Email".',
+  NO_DATA_ROWS: 'Tệp Excel chưa có dòng tài khoản nào.',
+  READ_FAILED: 'Hệ thống không đọc được tệp Excel. Hãy kiểm tra xem tệp có bị hỏng hoặc đặt mật khẩu không.',
 };
 
 function requestErrorMessage(error: unknown): string {
@@ -100,11 +100,11 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
   const failedItems = result?.items.filter((item) => !item.succeeded) ?? [];
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import người dùng từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập tài khoản từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing || importing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
-          <p>Hàng đầu tiên cần có cột <strong>Email</strong>; cột <strong>Họ và tên</strong> là tùy chọn.</p>
+          <p>Hàng đầu tiên cần có cột <strong>Email</strong>, cột <strong>Họ và tên</strong> là tùy chọn.</p>
         </div>
 
         {!result && (
@@ -115,7 +115,7 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -141,9 +141,9 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
-                  <strong>{rows.length} người dùng sẵn sàng import</strong>
+                  <strong>{rows.length} tài khoản sẵn sàng nhập</strong>
                   <span>Hiển thị toàn bộ danh sách</span>
                 </header>
                 <div className="admin-import-table-scroll">
@@ -159,8 +159,8 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
                       {rows.map((row) => (
                         <tr key={row.rowNumber}>
                           <td style={{ textAlign: 'right' }}>{row.rowNumber}</td>
-                          <td>{row.email || <span className="admin-import-invalid">Thiếu email</span>}</td>
-                          <td>{row.displayName || 'Không cung cấp'}</td>
+                          <td>{row.email || <span className="admin-import-invalid">Thiếu địa chỉ email</span>}</td>
+                          <td>{row.displayName || 'Để trống'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -185,8 +185,8 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
                 ? <CircleAlert aria-hidden="true" />
                 : <CheckCircle2 aria-hidden="true" />}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
-                <span>{result.createdCount} đã tạo, {result.skippedCount} bị bỏ qua</span>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
+                <span>Đã tạo {result.createdCount} tài khoản và bỏ qua {result.skippedCount} dòng không hợp lệ.</span>
               </div>
             </div>
 
@@ -220,7 +220,7 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>Đóng</button>
             </>
@@ -230,7 +230,7 @@ export function UserImportDialog({ isOpen, onClose, onImported }: UserImportDial
               <ImportConfirmation
                 rows={rows}
                 fileName={fileName}
-                destination="Danh sách người dùng"
+                destination="Danh sách tài khoản"
                 columns={[
                   { key: 'email', label: 'Email' },
                   { key: 'displayName', label: 'Họ và tên' },

@@ -151,12 +151,12 @@
   background: #f5fafb;
 }
 
-.dashboard-campaign-table th:nth-child(1) { width: 32%; }
-.dashboard-campaign-table th:nth-child(2) { width: 14%; }
-.dashboard-campaign-table th:nth-child(3) { width: 16%; }
+.dashboard-campaign-table th:nth-child(1) { width: 27%; }
+.dashboard-campaign-table th:nth-child(2) { width: 12%; }
+.dashboard-campaign-table th:nth-child(3) { width: 20%; }
 .dashboard-campaign-table th:nth-child(4) { width: 18%; }
 .dashboard-campaign-table th:nth-child(5) { width: 12%; }
-.dashboard-campaign-table th:nth-child(6) { width: 8%; }
+.dashboard-campaign-table th:nth-child(6) { width: 11%; }
 
 .dashboard-campaign-name strong,
 .dashboard-campaign-name span {
@@ -193,6 +193,7 @@
   color: #000000;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  padding-right: 16px;
 }
 
 .dashboard-date-cell > span {
@@ -201,13 +202,14 @@
 }
 
 .dashboard-progress {
-  display: grid;
-  grid-template-columns: minmax(70px, 1fr) auto;
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .dashboard-progress-track {
+  width: 100%;
   height: 6px;
   overflow: hidden;
   border-radius: 3px;
@@ -222,12 +224,11 @@
 }
 
 .dashboard-progress-value {
-  min-width: 54px;
   color: #000000;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: left;
   white-space: nowrap;
 }
 
@@ -254,9 +255,9 @@
   background: currentColor;
 }
 
-.dashboard-status.is-active { color: #b86216; }
+.dashboard-status.is-active { color: #137b3b; }
 .dashboard-status.is-upcoming { color: #087ca7; }
-.dashboard-status.is-complete { color: #137b3b; }
+.dashboard-status.is-complete { color: #64748b; }
 
 .dashboard-action-column {
   text-align: center;
@@ -1281,6 +1282,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 4px;
+  white-space: nowrap;
 }
 
 .executive-action-link:hover {

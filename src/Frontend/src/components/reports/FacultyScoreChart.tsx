@@ -37,7 +37,7 @@ const ScoreTooltip: React.FC<{ active?: boolean; payload?: TooltipPayloadItem[] 
     <div className="reports-chart-tooltip">
       <strong>{f.facultyName}</strong>
       <span style={{ color: scoreColor(f.averageScore) }}>
-        Điểm TB: {f.averageScore > 0 ? formatDecimal(f.averageScore) : '—'} / 5,0
+        Điểm trung bình: {f.averageScore > 0 ? formatDecimal(f.averageScore) : '—'} / 5,0 điểm
       </span>
       <span>{f.responseCount.toLocaleString('vi-VN')} phiếu · {f.sectionCount} lớp</span>
     </div>
@@ -136,7 +136,7 @@ export const FacultyScoreChart: React.FC<FacultyScoreChartProps> = ({
       </ResponsiveContainer>
       <div className="reports-chart-note">
         <Building2 className="operation-icon" aria-hidden="true" />
-        <span>Click vào cột để lọc chi tiết theo Khoa.</span>
+        <span>Bấm vào từng cột để xem chi tiết kết quả của Khoa / Viện đó.</span>
       </div>
     </div>
   );

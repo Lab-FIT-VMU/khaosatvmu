@@ -66,7 +66,7 @@ export const CriteriaPage: React.FC<CriteriaPageProps> = ({
     const newCriterion: Criterion = {
       id: `cri-${Date.now()}`,
       category,
-      groupName: groupName || (category === 'Học phần' ? 'Đánh giá môn học' : 'Chuẩn đầu ra CTĐT'),
+      groupName: groupName || (category === 'Học phần' ? 'Đánh giá học phần' : 'Chuẩn đầu ra CTĐT'),
       code,
       question,
       weight: parseFloat(weight) || 1.0,
@@ -82,26 +82,26 @@ export const CriteriaPage: React.FC<CriteriaPageProps> = ({
   const columns: Column<Criterion>[] = [
     {
       key: 'code',
-      header: 'Mã Tiêu Chí',
+      header: 'Mã tiêu chí',
       width: '110px',
       filterValue: (item) => item.code,
       render: (item) => <span className="operations-code">{item.code}</span>,
     },
     {
       key: 'groupName',
-      header: 'Nhóm Tiêu Chí Đánh Giá',
+      header: 'Nhóm tiêu chí đánh giá',
       width: '240px',
       filterValue: (item) => item.groupName,
       render: (item) => <span className="operations-primary-text">{item.groupName}</span>,
     },
     {
       key: 'question',
-      header: 'Nội Dung Câu Hỏi Khảo Sát (Mức độ đồng ý Likert 1-5)',
+      header: 'Nội dung câu hỏi khảo sát (mức độ đồng ý Likert 1-5)',
       render: (item) => <span className="operations-primary-text">{item.question}</span>,
     },
     {
       key: 'weight',
-      header: 'Trọng Số',
+      header: 'Trọng số',
       width: '90px',
       filterValue: (item) => String(item.weight),
       numeric: true,
@@ -109,7 +109,7 @@ export const CriteriaPage: React.FC<CriteriaPageProps> = ({
     },
     {
       key: 'status',
-      header: 'Trạng Thái',
+      header: 'Trạng thái',
       width: '110px',
       filterValue: (item) => item.status,
       render: (item) => (
@@ -120,7 +120,7 @@ export const CriteriaPage: React.FC<CriteriaPageProps> = ({
     },
     {
       key: 'actions',
-      header: 'Thao Tác',
+      header: 'Thao tác',
       align: 'center',
       width: '90px',
       render: (item) => (
@@ -228,7 +228,7 @@ export const CriteriaPage: React.FC<CriteriaPageProps> = ({
                 onChange={(e) => setCategory(e.target.value as 'Học phần' | 'Chương trình đào tạo')}
                 required
               >
-                <option value="Học phần">Đánh giá Học phần (Môn học)</option>
+                <option value="Học phần">Đánh giá học phần</option>
                 <option value="Chương trình đào tạo">Đánh giá Chương trình đào tạo</option>
               </select>
             </div>

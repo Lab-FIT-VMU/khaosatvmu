@@ -18,6 +18,7 @@ import {
   COMPLETED_COMPLETION_RATE,
   LAGGING_COMPLETION_RATE,
 } from '../../utils/reportThresholds';
+import { useScoringThresholds } from '../../hooks/useScoringThresholds';
 
 export interface SchoolOverviewDrillDown {
   facultyId?: number;
@@ -53,6 +54,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
   allowedAnalysisViews,
   onDrillDown,
 }) => {
+  const thresholds = useScoringThresholds();
   const [data, setData] = useState<SchoolSurveyOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -218,7 +220,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
       info: {
         'Năm học / Học kỳ': `${data.academicYearName} · ${data.semesterName}`,
         'Tổng số phiếu phải thu': `${formatNumber(data.totalTargetResponses)} phiếu`,
-        'Số phiếu đã thu': `${formatNumber(data.totalSubmittedResponses)} lượt`,
+        'Số phiếu đã thu': `${formatNumber(data.totalSubmittedResponses)} phiếu`,
         'Số phiếu hợp lệ': `${formatNumber(data.totalResponses)} phiếu`,
         'Tỷ lệ phản hồi': formatPercent(data.responseRate),
         'Điểm trung bình': `${formatDecimal(data.overallAverageScore, 3)} / 5,0`,
@@ -229,8 +231,8 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
         [`Lớp đang thu (${LAGGING_COMPLETION_RATE}-${COMPLETED_COMPLETION_RATE - 1}%)`]: data.inProgressSectionCount,
       },
       summaryNotes: [
-        'Điểm trung bình chỉ gộp phiếu hợp lệ của lớp qua được hai vòng lọc tính điểm.',
-        'Lớp chưa đủ điều kiện vẫn được đếm vào tổng số lớp nhưng không góp vào điểm.',
+        `Điểm trung bình chỉ gộp phiếu hợp lệ của các lớp học phần đạt tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% và tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%.`,
+        'Lớp học phần chưa đạt hai ngưỡng trên vẫn được đếm vào tổng số lớp nhưng không góp vào điểm trung bình.',
       ],
     },
     sheets: [
@@ -240,7 +242,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
         columns: [
           { key: 'facultyName', header: 'Khoa / Viện', width: 28 },
           { key: 'departmentCount', header: 'Số bộ môn', width: 12, type: 'number' as const, align: 'right' as const },
-          { key: 'sectionCount', header: 'Số lớp', width: 12, type: 'number' as const, align: 'right' as const },
+          { key: 'sectionCount', header: 'Số lớp học phần', width: 14, type: 'number' as const, align: 'right' as const },
           { key: 'targetResponses', header: 'Chỉ tiêu', width: 12, type: 'number' as const, align: 'right' as const },
           { key: 'responseCount', header: 'Số phiếu đã thu', width: 14, type: 'number' as const, align: 'right' as const },
           {
@@ -253,7 +255,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
           },
           {
             key: 'averageScore',
-            header: 'Điểm TB',
+            header: 'Điểm trung bình',
             width: 12,
             type: 'number' as const,
             align: 'right' as const,
@@ -269,7 +271,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
         columns: [
           { key: 'departmentName', header: 'Bộ môn', width: 24 },
           { key: 'facultyName', header: 'Khoa / Viện', width: 22 },
-          { key: 'sectionCount', header: 'Số lớp', width: 10, type: 'number' as const, align: 'right' as const },
+          { key: 'sectionCount', header: 'Số lớp học phần', width: 14, type: 'number' as const, align: 'right' as const },
           { key: 'responseCount', header: 'Số phiếu đã thu', width: 14, type: 'number' as const, align: 'right' as const },
           { key: 'targetResponses', header: 'Chỉ tiêu', width: 12, type: 'number' as const, align: 'right' as const },
           {
@@ -282,7 +284,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
           },
           {
             key: 'averageScore',
-            header: 'Điểm TB',
+            header: 'Điểm trung bình',
             width: 12,
             type: 'number' as const,
             align: 'right' as const,
@@ -346,7 +348,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
         <div className="reports-exec-empty">
           <AlertTriangle className="operation-icon" aria-hidden="true" />
           <strong>Chưa có dữ liệu cho học kỳ này</strong>
-          <span>Hệ thống chưa phát đợt khảo sát nào hoặc chưa có phiếu trả lời.</span>
+          <span>Học kỳ này chưa có đợt khảo sát nào hoặc đợt đang chọn chưa thu được phiếu nào.</span>
         </div>
       ) : (
         <>
@@ -358,125 +360,170 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
           <div className="reports-overview-sections">
             <div className="reports-overview-group">
               <div className="reports-overview-group-header">
-                <span className="reports-overview-group-title">Tiến độ thu thập phiếu</span>
+                <span className="reports-overview-group-title">Tình hình thu phiếu</span>
               </div>
-              <div className="reports-overview-kpis" role="region" aria-label="Tiến độ thu thập phiếu">
+              <div className="reports-overview-kpis" role="region" aria-label="Tình hình thu phiếu">
                 <div
                   className="reports-overview-kpi-card"
-                  title="Tổng số sinh viên thuộc diện khảo sát theo danh sách lớp"
+                  title="Tổng số sinh viên thuộc diện khảo sát của tất cả các lớp học phần trong đợt"
                 >
                   <span className="reports-overview-kpi-label">Tổng số phiếu phải thu</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatNumber(data.totalTargetResponses)}</strong>
                     <span className="reports-overview-kpi-unit">phiếu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Chỉ tiêu sinh viên cần khảo sát</span>
+                  <div className="reports-overview-kpi-meta">
+                    <span className="reports-overview-kpi-sub">
+                      Tổng sĩ số của {formatNumber(data.totalSections)} lớp học phần
+                    </span>
+                  </div>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Tổng số lượt sinh viên đã hoàn thành và gửi phiếu khảo sát"
+                  title="Tổng số phiếu sinh viên đã hoàn thành và gửi về hệ thống"
                 >
                   <span className="reports-overview-kpi-label">Số phiếu đã thu</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatNumber(data.totalSubmittedResponses)}</strong>
-                    <span className="reports-overview-kpi-unit">lượt</span>
+                    <span className="reports-overview-kpi-unit">phiếu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Tổng số lượt phiếu đã nộp</span>
+                  <div className="reports-overview-kpi-meta">
+                    {data.totalTargetResponses > 0 && (
+                      <span className="reports-overview-kpi-badge">
+                        {formatDecimal(data.responseRate, 1)}%
+                      </span>
+                    )}
+                    <span className="reports-overview-kpi-sub">so với tổng số phiếu phải thu</span>
+                  </div>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Số phiếu hợp lệ sau khi loại bỏ phiếu trả lời ẩu, làm quá nhanh hoặc chọn đồng loạt"
+                  title="Số phiếu đạt yêu cầu chất lượng sau khi lọc bỏ phiếu điền ẩu, chọn cùng một mức hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi)"
                 >
                   <span className="reports-overview-kpi-label">Số phiếu hợp lệ</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatNumber(data.totalResponses)}</strong>
                     <span className="reports-overview-kpi-unit">phiếu</span>
+                  </div>
+                  <div className="reports-overview-kpi-meta">
                     {data.totalSubmittedResponses > 0 && (
                       <span className="reports-overview-kpi-badge">
-                        {formatPercent((data.totalResponses / data.totalSubmittedResponses) * 100)}
+                        {formatDecimal((data.totalResponses / data.totalSubmittedResponses) * 100, 1)}%
                       </span>
                     )}
+                    <span className="reports-overview-kpi-sub">trên tổng số phiếu đã thu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Vượt qua các bộ lọc chất lượng</span>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Tỷ lệ sinh viên phản hồi trên tổng số phiếu cần thu (phiếu đã thu / phải thu)"
+                  title="Số phiếu không đạt yêu cầu chất lượng (trả lời sai câu kiểm tra chú ý, chọn cùng một mức cho mọi câu hoặc nộp quá nhanh dưới 0,75 giây mỗi câu hỏi)"
                 >
-                  <span className="reports-overview-kpi-label">Tỷ lệ phản hồi</span>
+                  <span className="reports-overview-kpi-label">Số phiếu không hợp lệ</span>
                   <div className="reports-overview-kpi-value">
-                    <strong className="reports-overview-kpi-num">{formatPercent(data.responseRate)}</strong>
+                    <strong className="reports-overview-kpi-num">
+                      {formatNumber(Math.max(0, data.totalSubmittedResponses - data.totalResponses))}
+                    </strong>
+                    <span className="reports-overview-kpi-unit">phiếu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Phiếu đã thu trên chỉ tiêu</span>
+                  <div className="reports-overview-kpi-meta">
+                    {data.totalSubmittedResponses > 0 && (
+                      <span className="reports-overview-kpi-badge reports-overview-kpi-badge--muted">
+                        {formatDecimal((Math.max(0, data.totalSubmittedResponses - data.totalResponses) / data.totalSubmittedResponses) * 100, 1)}%
+                      </span>
+                    )}
+                    <span className="reports-overview-kpi-sub">trên tổng số phiếu đã thu</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className="reports-overview-group">
               <div className="reports-overview-group-header">
-                <span className="reports-overview-group-title">Kết quả đánh giá & Lọc tính điểm</span>
+                <span className="reports-overview-group-title">Kết quả đánh giá toàn trường</span>
               </div>
-              <div className="reports-overview-kpis" role="region" aria-label="Kết quả đánh giá và tính điểm">
+              <div className="reports-overview-kpis" role="region" aria-label="Kết quả đánh giá toàn trường">
                 <div
                   className="reports-overview-kpi-card"
-                  title="Điểm trung bình chỉ tính từ phiếu hợp lệ của các lớp đạt đủ hai tiêu chí"
+                  title={`Điểm trung bình toàn trường chỉ tính từ phiếu hợp lệ của các lớp học phần đạt tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% và tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%`}
                 >
-                  <span className="reports-overview-kpi-label">Điểm trung bình</span>
+                  <span className="reports-overview-kpi-label">Điểm trung bình toàn trường</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatDecimal(data.overallAverageScore, 3)}</strong>
-                    <span className="reports-overview-kpi-scale">/ 5,0</span>
+                    <span className="reports-overview-kpi-scale">/ 5,0 điểm</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">
-                    Chỉ tính các phiếu hợp lệ thuộc các lớp đủ 2 tiêu chí
-                  </span>
+                  <div className="reports-overview-kpi-meta">
+                    <span className="reports-overview-kpi-sub">
+                      Tính từ {formatNumber(data.scoredValidResponseCount)} phiếu hợp lệ của {formatNumber(data.scoredSectionCount)} lớp học phần đủ điều kiện tính điểm
+                    </span>
+                  </div>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Lớp qua được hai vòng lọc trên tổng số lớp đã phát phiếu"
+                  title="Số lớp học phần đạt đủ ngưỡng tỷ lệ phản hồi và tỷ lệ phiếu hợp lệ"
                 >
-                  <span className="reports-overview-kpi-label">Lớp đủ điều kiện</span>
+                  <span className="reports-overview-kpi-label">Lớp đủ điều kiện tính điểm</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">
                       {formatNumber(data.scoredSectionCount)}
-                      <span className="reports-overview-kpi-denom"> / {formatNumber(data.totalSections)}</span>
+                      <span className="reports-overview-kpi-denom"> / {formatNumber(data.totalSections)} lớp học phần</span>
                     </strong>
+                  </div>
+                  <div className="reports-overview-kpi-meta">
                     {data.totalSections > 0 && (
                       <span className="reports-overview-kpi-badge">
-                        {formatPercent((data.scoredSectionCount / data.totalSections) * 100)}
+                        {formatDecimal((data.scoredSectionCount / data.totalSections) * 100, 1)}%
                       </span>
                     )}
+                    <span className="reports-overview-kpi-sub">trên tổng số lớp học phần</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Lớp qua cả 2 vòng lọc</span>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Số phiếu hợp lệ thực sự được dùng để tính điểm"
+                  title="Số phiếu hợp lệ thuộc các lớp học phần đủ điều kiện tính điểm"
                 >
                   <span className="reports-overview-kpi-label">Phiếu dùng để tính điểm</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">{formatNumber(data.scoredValidResponseCount)}</strong>
                     <span className="reports-overview-kpi-unit">phiếu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Phiếu hợp lệ của lớp đủ điều kiện</span>
+                  <div className="reports-overview-kpi-meta">
+                    {data.totalResponses > 0 && (
+                      <span className="reports-overview-kpi-badge">
+                        {formatDecimal((data.scoredValidResponseCount / data.totalResponses) * 100, 1)}%
+                      </span>
+                    )}
+                    <span className="reports-overview-kpi-sub">
+                      phiếu hợp lệ của {formatNumber(data.scoredSectionCount)} lớp học phần đủ điều kiện
+                    </span>
+                  </div>
                 </div>
 
                 <div
                   className="reports-overview-kpi-card"
-                  title="Phiếu hợp lệ của những lớp không qua vòng lọc, không góp vào điểm"
+                  title={`Số phiếu hợp lệ thuộc các lớp học phần chưa đạt tỷ lệ phản hồi ≥ ${thresholds.minimumResponseRate}% hoặc tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}% nên chưa đưa vào điểm trung bình`}
                 >
-                  <span className="reports-overview-kpi-label">Phiếu bị loại khỏi tính điểm</span>
+                  <span className="reports-overview-kpi-label">Phiếu chưa đưa vào tính điểm</span>
                   <div className="reports-overview-kpi-value">
                     <strong className="reports-overview-kpi-num">
                       {formatNumber(Math.max(0, data.totalResponses - data.scoredValidResponseCount))}
                     </strong>
                     <span className="reports-overview-kpi-unit">phiếu</span>
                   </div>
-                  <span className="reports-overview-kpi-sub">Phiếu hợp lệ của lớp chưa đủ ĐK</span>
+                  <div className="reports-overview-kpi-meta">
+                    {data.totalResponses > 0 && (
+                      <span className="reports-overview-kpi-badge reports-overview-kpi-badge--muted">
+                        {formatDecimal((Math.max(0, data.totalResponses - data.scoredValidResponseCount) / data.totalResponses) * 100, 1)}%
+                      </span>
+                    )}
+                    <span className="reports-overview-kpi-sub">
+                      phiếu hợp lệ của {formatNumber(Math.max(0, data.totalSections - data.scoredSectionCount))} lớp học phần chưa đủ điều kiện (cần phản hồi ≥ {thresholds.minimumResponseRate}% và hợp lệ ≥ {thresholds.minimumValidRate}%)
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -489,11 +536,11 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
             <Info className="operation-icon" aria-hidden="true" />
             <div className="reports-exec-note-content">
               <span>
-                <strong>Phiếu hợp lệ:</strong> Phiếu không bị lọc nhiễu (trả lời sai câu kiểm tra chú ý, chọn cùng một mức cho mọi câu, làm nhanh bất thường).
+                <strong>Phiếu hợp lệ:</strong> Hệ thống tự loại phiếu nếu sinh viên trả lời sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hỏi hoặc nộp phiếu quá nhanh (dưới 0,75 giây mỗi câu hỏi).
               </span>
               <span className="reports-exec-note-sep" aria-hidden="true">•</span>
               <span>
-                <strong>Lớp đủ điều kiện:</strong> Lớp qua cả hai ngưỡng tỷ lệ phản hồi và tỷ lệ phiếu hợp lệ; chỉ những lớp này mới được tính vào điểm trung bình.
+                <strong>Cách đưa phiếu vào điểm trung bình:</strong> Chỉ phiếu hợp lệ của các lớp học phần đạt tỷ lệ phản hồi từ <strong>{thresholds.minimumResponseRate}%</strong> trở lên và tỷ lệ phiếu hợp lệ từ <strong>{thresholds.minimumValidRate}%</strong> trở lên mới được tính vào điểm trung bình toàn trường. Phiếu hợp lệ của các lớp chưa đủ điều kiện được tách riêng ở ô Phiếu chưa đưa vào tính điểm.
               </span>
             </div>
           </div>
@@ -509,7 +556,7 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
                   className={analysisView === 'faculties' ? 'is-active' : ''}
                   onClick={() => onAnalysisViewChange('faculties')}
                 >
-                  So sánh theo Khoa
+                  So sánh theo khoa / viện
                 </button>
               )}
               {allowedAnalysisViews.includes('quality') && (
@@ -542,8 +589,8 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
           <div className="reports-exec-grid reports-analysis-panel" role="tabpanel">
             <div className="reports-exec-card">
               <header className="reports-exec-card-head">
-                <h3>Điểm TB theo Khoa / Viện</h3>
-                <span className="reports-exec-card-note">Đường nét đứt = điểm TB toàn trường</span>
+                <h3>Điểm trung bình theo khoa / viện (thang 5,0 điểm)</h3>
+                <span className="reports-exec-card-note">Đường nét đứt là điểm trung bình toàn trường. Bấm vào cột để xem chi tiết từng khoa / viện.</span>
               </header>
               <FacultyScoreChart
                 faculties={data.faculties}
@@ -554,7 +601,8 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
 
             <div className="reports-exec-card">
               <header className="reports-exec-card-head">
-                <h3>Tỷ lệ hoàn thành theo Khoa / Viện</h3>
+                <h3>Tỷ lệ phiếu hợp lệ trên sĩ số theo khoa / viện</h3>
+                <span className="reports-exec-card-note">Tính bằng số phiếu hợp lệ chia cho tổng số phiếu phải thu của từng khoa / viện. Bấm vào cột để xem chi tiết.</span>
               </header>
               <FacultyCompletionChart
                 faculties={data.faculties}
@@ -614,21 +662,19 @@ export const SchoolSurveyOverview: React.FC<SchoolSurveyOverviewProps> = ({
               <div>
                 <h3>
                   Điểm trung bình {criteriaQuestions && criteriaQuestions.length > 0
-                    ? `${criteriaQuestions.length} tiêu chí — toàn trường`
-                    : 'tiêu chí — toàn trường'}
+                    ? `${criteriaQuestions.length} tiêu chí của toàn trường`
+                    : 'các tiêu chí của toàn trường'}
                 </h3>
                 <span className="reports-exec-card-note">
-                  Đường nét đứt = điểm TB toàn trường ({formatDecimal(data.overallAverageScore, 3)})
+                  Đường nét đứt thể hiện điểm trung bình toàn trường ({formatDecimal(data.overallAverageScore, 3)} / 5,0 điểm)
                 </span>
               </div>
               <div className="reports-exec-actions">
-                <NoteModalButton title="Lưu ý khi sử dụng số liệu">
+                <NoteModalButton title="Cách đọc biểu đồ này">
                   <ul className="dashboard-notes" style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
-                    <li>Trục hoành hiển thị các tiêu chí đánh giá từ C1 đến C{criteriaQuestions?.length || 24}.</li>
-                    <li>Trục tung biểu thị điểm trung bình đánh giá theo thang điểm từ 0 đến 5.</li>
-                    <li>Đường nét đứt ngang thể hiện điểm trung bình chung toàn trường ({formatDecimal(data.overallAverageScore, 3)}).</li>
-                    <li>Màu sắc cột: Xanh lá (≥ 3,8), Vàng (3,5 – 3,79), Cam (3,2 – 3,49), Đỏ (&lt; 3,2).</li>
-                    <li>Số lượt đánh giá của từng tiêu chí được tính dựa trên số phiếu dùng để tính điểm (phiếu hợp lệ của các lớp đủ điều kiện).</li>
+                    <li>Mỗi cột là điểm trung bình (thang 5,0 điểm) của một câu hỏi khảo sát từ C1 đến C{criteriaQuestions?.length || 24}, tính trên các phiếu hợp lệ của những lớp học phần đủ điều kiện tính điểm.</li>
+                    <li>Đường nét đứt ngang là điểm trung bình toàn trường ({formatDecimal(data.overallAverageScore, 3)} / 5,0 điểm) giúp nhận nhanh các câu cao hơn hoặc thấp hơn mặt bằng chung.</li>
+                    <li>Màu sắc cột phân mức điểm: Xanh lá (từ 3,80 điểm trở lên), Vàng (3,50 đến 3,79 điểm), Cam (3,20 đến 3,49 điểm), Đỏ (dưới 3,20 điểm).</li>
                   </ul>
                 </NoteModalButton>
               </div>

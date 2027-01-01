@@ -76,7 +76,7 @@ export const reportApi = {
 
   /**
    * Trang giảng viên của người chưa gắn mã: tra theo tên đọc từ tệp import, khoanh
-   * trong một khoa/viện. `facultyId` bằng 0 là lớp chưa thuộc khoa nào.
+   * trong một khoa / viện. `facultyId` bằng 0 là lớp chưa thuộc khoa nào.
    */
   unidentifiedLecturerDetail: (name: string, facultyId: number, semesterId?: number) => {
     const query = new URLSearchParams({ name });

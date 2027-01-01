@@ -887,7 +887,7 @@ export function App() {
   }
 
   /*
-    Khoá theo hồ sơ đang dùng. Đổi hồ sơ là đổi luôn phạm vi dữ liệu được thấy,
+    Khóa theo hồ sơ đang dùng. Đổi hồ sơ là đổi luôn phạm vi dữ liệu được thấy,
     nhưng các trang nạp dữ liệu trong useEffect chỉ phụ thuộc học kỳ / bộ lọc chứ
     không phụ thuộc hồ sơ, nên chuyển từ quản trị sang trưởng bộ môn xong bảng vẫn
     giữ nguyên danh sách cũ cho tới khi người dùng tự F5 — đọc ra là sai quyền.

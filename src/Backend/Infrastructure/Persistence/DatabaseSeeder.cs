@@ -110,44 +110,44 @@ public static class DatabaseSeeder
             // Tên và nhóm phải trùng KHÍT với thanh điều hướng: trang phân quyền
             // là nơi người quản trị tích chọn từng module, đọc thấy tên khác tên
             // trên menu là không biết mình đang mở khoá cho trang nào.
-            (Code: "DASHBOARD_ACCESS",            Name: "Bảng điều khiển",                   Description: "Truy cập module bảng điều khiển",                       Category: "Thống kê khảo sát học phần"),
-            (Code: "SURVEY_DASHBOARD_ACCESS",     Name: "Tổng quan khảo sát",                Description: "Truy cập module tổng quan khảo sát",                    Category: "Thống kê khảo sát học phần"),
-            (Code: "PROGRESS_ACCESS",             Name: "Tiến độ thu phiếu",                Description: "Truy cập module tiến độ thu phiếu",                    Category: "Thống kê khảo sát học phần"),
-            (Code: "SURVEY_STATISTICS_ACCESS",    Name: "Bảng dữ liệu khảo sát",             Description: "Truy cập module bảng dữ liệu khảo sát",                 Category: "Thống kê khảo sát học phần"),
-            (Code: "REPORTS_ACCESS",              Name: "Thống kê & Báo cáo",                Description: "Truy cập module thống kê và báo cáo",                  Category: "Thống kê khảo sát học phần"),
-            (Code: "SURVEY_ANALYSIS_ACCESS",      Name: "Phân tích chuyên sâu",              Description: "Truy cập module phân tích chuyên sâu",                 Category: "Thống kê khảo sát học phần"),
-            (Code: "GRADUATION_UPLOAD_ACCESS",    Name: "Tải lên dữ liệu",                  Description: "Tải lên và xoá đợt dữ liệu tốt nghiệp",                Category: "Thống kê tốt nghiệp"),
+            (Code: "DASHBOARD_ACCESS",            Name: "Bảng điều khiển",                   Description: "Xem bảng điều khiển tổng hợp",                         Category: "Thống kê khảo sát học phần"),
+            (Code: "SURVEY_DASHBOARD_ACCESS",     Name: "Tổng quan khảo sát",                Description: "Xem tổng quan đợt khảo sát học phần",                  Category: "Thống kê khảo sát học phần"),
+            (Code: "PROGRESS_ACCESS",             Name: "Tiến độ thu phiếu",                Description: "Theo dõi tiến độ thu phiếu khảo sát học phần",         Category: "Thống kê khảo sát học phần"),
+            (Code: "SURVEY_STATISTICS_ACCESS",    Name: "Bảng dữ liệu khảo sát",             Description: "Xem bảng dữ liệu và tính điểm khảo sát học phần",      Category: "Thống kê khảo sát học phần"),
+            (Code: "REPORTS_ACCESS",              Name: "Thống kê & Báo cáo",                Description: "Xem báo cáo thống kê khảo sát học phần",               Category: "Thống kê khảo sát học phần"),
+            (Code: "SURVEY_ANALYSIS_ACCESS",      Name: "Phân tích chuyên sâu",              Description: "Xem phân tích Z-Score và báo cáo giảng viên",          Category: "Thống kê khảo sát học phần"),
+            (Code: "GRADUATION_UPLOAD_ACCESS",    Name: "Tải lên dữ liệu",                  Description: "Tải lên và xóa đợt dữ liệu tốt nghiệp",                Category: "Thống kê tốt nghiệp"),
             (Code: "GRADUATION_ANALYTICS_ACCESS", Name: "Thống kê chi tiết",                 Description: "Xem thống kê sinh viên tốt nghiệp",                    Category: "Thống kê tốt nghiệp"),
             // Phân tích điểm học phần: tải lên và ngưỡng tách khỏi quyền xem như module tốt
             // nghiệp. Ai được sửa phương pháp (ngưỡng bộ luật D, E) do quyền thứ hai quyết định.
-            (Code: "COURSE_GRADE_UPLOAD_ACCESS",     Name: "Tải lên dữ liệu điểm",        Description: "Tải lên, nạp lại và gỡ file điểm học phần theo học kỳ", Category: "Phân tích điểm học phần"),
+            (Code: "COURSE_GRADE_UPLOAD_ACCESS",     Name: "Tải lên dữ liệu điểm",        Description: "Tải lên, nạp lại và gỡ tệp điểm học phần theo học kỳ", Category: "Phân tích điểm học phần"),
             (Code: "COURSE_GRADE_THRESHOLDS_ACCESS", Name: "Ngưỡng phân tích",            Description: "Sửa và khôi phục ngưỡng phân tích điểm học phần",       Category: "Phân tích điểm học phần"),
             (Code: "COURSE_GRADE_ANALYSIS_ACCESS",   Name: "Báo cáo phân tích",           Description: "Xem báo cáo phân tích điểm học phần",                   Category: "Phân tích điểm học phần"),
             // Module audit chạy riêng trong container audit-grade, tách quyền như module trong hệ
             // thống: xem báo cáo (lọc theo phạm vi vai trò), nạp học kỳ, sửa tham số. Hai quyền
             // ghi còn đòi vai trò toàn trường được ghi (EfAuditGradeAccessResolver).
-            (Code: "AUDIT_GRADE_MODULE_ACCESS",      Name: "Phân tích điểm (bản audit)",  Description: "Mở module phân tích điểm học phần bản audit và xem báo cáo trong phạm vi của vai trò", Category: "Phân tích điểm (bản audit)"),
-            (Code: "AUDIT_GRADE_UPLOAD_ACCESS",      Name: "Nạp & quản lý học kỳ (bản audit)", Description: "Nạp, nạp lại và gỡ học kỳ trong module bản audit",  Category: "Phân tích điểm (bản audit)"),
-            (Code: "AUDIT_GRADE_THRESHOLDS_ACCESS",  Name: "Tham số ngưỡng (bản audit)",  Description: "Sửa và khôi phục tham số ngưỡng của module bản audit",  Category: "Phân tích điểm (bản audit)"),
-            (Code: "DESIGN_SYSTEM_ACCESS",       Name: "Cài đặt hệ thống",                 Description: "Truy cập và tùy chỉnh bộ màu chung trên trình duyệt",     Category: "Cài đặt hệ thống"),
-            (Code: "ACADEMIC_YEARS_ACCESS",       Name: "Năm học & học kỳ",                  Description: "Truy cập module quản lý năm học và học kỳ",            Category: "Danh mục đào tạo"),
-            (Code: "FACULTIES_ACCESS",            Name: "Khoa / Viện",                       Description: "Truy cập module quản lý khoa và viện",                  Category: "Danh mục đào tạo"),
-            (Code: "DEPARTMENTS_ACCESS",          Name: "Bộ môn",                            Description: "Truy cập module quản lý bộ môn",                        Category: "Danh mục đào tạo"),
-            (Code: "LECTURERS_ACCESS",            Name: "Giảng viên",                        Description: "Truy cập module quản lý giảng viên và chức vụ",         Category: "Danh mục đào tạo"),
-            (Code: "MAJORS_ACCESS",               Name: "Ngành đào tạo",                     Description: "Truy cập module quản lý ngành đào tạo",                 Category: "Danh mục đào tạo"),
-            (Code: "COHORT_MAJORS_ACCESS",        Name: "Khoá ngành đào tạo",                Description: "Truy cập module quản lý khoá học và khoá ngành đào tạo", Category: "Danh mục đào tạo"),
-            (Code: "COURSES_ACCESS",              Name: "Học phần",                          Description: "Truy cập module quản lý học phần",                      Category: "Danh mục đào tạo"),
-            (Code: "COURSE_SECTIONS_ACCESS",      Name: "Lớp học phần",                      Description: "Truy cập module quản lý lớp học phần",                  Category: "Danh mục đào tạo"),
+            (Code: "AUDIT_GRADE_MODULE_ACCESS",      Name: "Phân tích điểm (bản audit)",  Description: "Xem báo cáo phân tích điểm bản audit theo phạm vi vai trò", Category: "Phân tích điểm (bản audit)"),
+            (Code: "AUDIT_GRADE_UPLOAD_ACCESS",      Name: "Nạp & quản lý học kỳ (bản audit)", Description: "Nạp, nạp lại và gỡ học kỳ trong bản audit",         Category: "Phân tích điểm (bản audit)"),
+            (Code: "AUDIT_GRADE_THRESHOLDS_ACCESS",  Name: "Tham số ngưỡng (bản audit)",  Description: "Sửa và khôi phục tham số ngưỡng của bản audit",        Category: "Phân tích điểm (bản audit)"),
+            (Code: "DESIGN_SYSTEM_ACCESS",       Name: "Cài đặt hệ thống",                 Description: "Tùy chỉnh bảng màu hiển thị trên trình duyệt",          Category: "Cài đặt hệ thống"),
+            (Code: "ACADEMIC_YEARS_ACCESS",       Name: "Năm học & học kỳ",                  Description: "Quản lý năm học và học kỳ",                            Category: "Danh mục đào tạo"),
+            (Code: "FACULTIES_ACCESS",            Name: "Khoa / Viện",                       Description: "Quản lý danh mục khoa và viện",                        Category: "Danh mục đào tạo"),
+            (Code: "DEPARTMENTS_ACCESS",          Name: "Bộ môn",                            Description: "Quản lý danh mục bộ môn",                              Category: "Danh mục đào tạo"),
+            (Code: "LECTURERS_ACCESS",            Name: "Giảng viên",                        Description: "Quản lý danh sách giảng viên và chức vụ",              Category: "Danh mục đào tạo"),
+            (Code: "MAJORS_ACCESS",               Name: "Ngành đào tạo",                     Description: "Quản lý danh mục ngành đào tạo",                       Category: "Danh mục đào tạo"),
+            (Code: "COHORT_MAJORS_ACCESS",        Name: "Khoá ngành đào tạo",                Description: "Quản lý khóa học và khóa ngành đào tạo",               Category: "Danh mục đào tạo"),
+            (Code: "COURSES_ACCESS",              Name: "Học phần",                          Description: "Quản lý danh mục học phần",                            Category: "Danh mục đào tạo"),
+            (Code: "COURSE_SECTIONS_ACCESS",      Name: "Lớp học phần",                      Description: "Quản lý danh sách lớp học phần",                       Category: "Danh mục đào tạo"),
             // Nhóm "Khảo sát" trên thanh điều hướng: một trang bộ câu hỏi và một trang đợt dùng
             // chung cho cả ba loại khảo sát (học phần, CTĐT, giảng viên).
-            (Code: "COURSE_QUESTION_SETS_ACCESS", Name: "Danh sách bộ câu hỏi",              Description: "Truy cập module bộ câu hỏi khảo sát",                  Category: "Khảo sát"),
-            (Code: "COURSE_CAMPAIGNS_ACCESS",     Name: "Danh sách bài khảo sát",            Description: "Truy cập module đợt khảo sát của cả ba loại khảo sát", Category: "Khảo sát"),
-            (Code: "USER_ADMIN_ACCESS",           Name: "Người dùng & phân quyền",           Description: "Truy cập module quản trị người dùng và phân quyền",    Category: "Quản trị"),
+            (Code: "COURSE_QUESTION_SETS_ACCESS", Name: "Danh sách bộ câu hỏi",              Description: "Quản lý bộ câu hỏi và thang trả lời khảo sát",         Category: "Khảo sát"),
+            (Code: "COURSE_CAMPAIGNS_ACCESS",     Name: "Danh sách bài khảo sát",            Description: "Quản lý các đợt khảo sát học phần, CTĐT và giảng viên", Category: "Khảo sát"),
+            (Code: "USER_ADMIN_ACCESS",           Name: "Người dùng & phân quyền",           Description: "Quản lý người dùng, hồ sơ và phân quyền",              Category: "Quản trị"),
             // Hai quyền dưới đây không mở thêm mục nào trên menu. Chúng khoá hai thao tác
             // ghi của tính năng phân loại cảm xúc: sửa nhãn model đã đoán, và chạy lại model.
             // Không cấp sẵn cho DEPARTMENT_MANAGER: xem được kết quả không có nghĩa là được sửa.
-            (Code: "OPEN_COMMENT_SENTIMENT_REVIEW", Name: "Hiệu chỉnh cảm xúc ý kiến mở", Description: "Sửa nhãn cảm xúc do model dự đoán trên màn Phân tích ý kiến mở", Category: "Thống kê khảo sát học phần"),
-            (Code: "OPEN_COMMENT_MODEL_ADMIN",    Name: "Quản trị model cảm xúc",           Description: "Xem trạng thái model và chạy lại phân tích cảm xúc",     Category: "Quản trị"),
+            (Code: "OPEN_COMMENT_SENTIMENT_REVIEW", Name: "Hiệu chỉnh cảm xúc ý kiến mở", Description: "Chỉnh sửa nhãn cảm xúc tại mục Phân tích ý kiến mở",   Category: "Thống kê khảo sát học phần"),
+            (Code: "OPEN_COMMENT_MODEL_ADMIN",    Name: "Quản trị model cảm xúc",           Description: "Xem trạng thái mô hình và chạy lại phân tích cảm xúc", Category: "Quản trị"),
         };
 
         // Thống kê CTĐT / giảng viên: các trang như học phần trừ Phân tích chuyên sâu, mỗi
@@ -157,7 +157,7 @@ public static class DatabaseSeeder
                 SurveyStatisticsPermissions.UnitPages.Select(page => (
                     Code: SurveyStatisticsPermissions.UnitCode(group, page),
                     page.Name,
-                    Description: $"Truy cập module {page.Name.ToLowerInvariant()} của {group.Category.ToLowerInvariant()}",
+                    Description: $"Xem {page.Name.ToLowerInvariant()} ({group.Category.ToLowerInvariant()})",
                     group.Category))))
             .ToArray();
 

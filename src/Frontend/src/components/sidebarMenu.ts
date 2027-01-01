@@ -117,7 +117,7 @@ const unitStatisticsGroup = (
 export const menuStructure: SidebarMenuEntry[] = [
   // Một bảng điều khiển chung cho cả ba loại khảo sát, đứng đầu sidebar. Giữ mã `overview`
   // để bookmark cũ và trang đáp mặc định không đổi.
-  { id: 'overview', label: 'Bảng điều khiển', icon: LayoutDashboard },
+  { id: 'overview', label: 'Trang chủ', icon: LayoutDashboard },
   {
     // Nhóm học phần giữ mã tab cũ để bookmark và đường dẫn con của từng trang vẫn chạy.
     id: 'course-statistics',
@@ -164,7 +164,7 @@ export const menuStructure: SidebarMenuEntry[] = [
     icon: ClipboardList,
     items: [
       { id: 'course-question-sets', label: 'Danh sách bộ câu hỏi', icon: ListChecks },
-      { id: 'course-campaigns', label: 'Danh sách bài khảo sát', icon: ClipboardCheck },
+      { id: 'course-campaigns', label: 'Danh sách đợt khảo sát', icon: ClipboardCheck },
     ],
   },
   {
@@ -177,7 +177,7 @@ export const menuStructure: SidebarMenuEntry[] = [
       { id: 'departments', label: 'Bộ môn', icon: Network },
       { id: 'lecturers', label: 'Giảng viên', icon: Presentation },
       { id: 'majors', label: 'Ngành đào tạo', icon: GraduationCap },
-      { id: 'cohort-majors', label: 'Khoá ngành đào tạo', icon: UsersRound },
+      { id: 'cohort-majors', label: 'Khóa ngành đào tạo', icon: UsersRound },
       { id: 'courses', label: 'Học phần', icon: BookOpen },
       { id: 'classes', label: 'Lớp học phần', icon: UsersRound },
     ],
@@ -192,7 +192,7 @@ export const menuStructure: SidebarMenuEntry[] = [
   },
   // Bộ màu chung của bảng thống kê khảo sát và Phân tích điểm học phần.
   // Quyền DESIGN_SYSTEM_ACCESS quyết định ai được mở trang chỉnh màu trên trình duyệt.
-  { id: 'design-system', label: 'Cài đặt hệ thống', icon: Palette },
+  { id: 'design-system', label: 'Giao diện và màu sắc', icon: Palette },
 ];
 
 /** Nhãn mục điều hướng theo mã tab — thanh trên cùng dùng để mở đầu đường dẫn. */

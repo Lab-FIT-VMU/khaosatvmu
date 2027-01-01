@@ -68,7 +68,7 @@ const quickActions: QuickAction[] = [
   {
     tab: 'survey-analysis',
     title: 'Phân tích chuyên sâu',
-    description: 'Chuẩn hoá và chẩn đoán',
+    description: 'Chuẩn hóa và chẩn đoán',
     icon: Sigma,
     tone: 'amber',
   },
@@ -167,7 +167,7 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
         <div className="dashboard-block-heading">
           <div>
             <h2>
-              Bảng điều khiển
+              Trang chủ
               {metrics?.departmentName && <> · Bộ môn {metrics.departmentName}</>}
             </h2>
             <p>Học kỳ đang xem: {activeSemesterLabel}</p>
@@ -259,8 +259,8 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
                 }-${activeSemesterLabel}`,
                 metadata: {
                   title: `BÁO CÁO TỔNG QUAN BỘ MÔN ${(metrics.departmentName || '').toUpperCase()}`,
-                  subtitle: `Học kỳ: ${activeSemesterLabel} — Đợt: ${selectedSurvey?.surveyName ?? '—'}`,
-                  breadcrumb: ['Bảng điều khiển'],
+                  subtitle: `Học kỳ: ${activeSemesterLabel} | Đợt: ${selectedSurvey?.surveyName ?? 'Chưa chọn'}`,
+                  breadcrumb: ['Trang chủ'],
                   info: {
                     'Bộ môn': metrics.departmentName || '—',
                     'Học kỳ': activeSemesterLabel,
@@ -291,18 +291,15 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
                       },
                       {
                         metricName: 'Số lớp học phần cần lưu ý',
-                        deptValue: `${metrics.weakSectionCount} lớp`,
-                        // Chữ phải trùng ô "Dưới X điểm" trên màn hình, không phải
-                        // "Ngưỡng điểm < X" — cùng một số mà hai cách gọi thì người
-                        // đọc tệp phải đoán xem có phải cùng một ngưỡng không.
-                        schoolValue: `Dưới ${formatDecimal(metrics.weakScoreThreshold, 3)} điểm`,
+                        deptValue: `${metrics.weakSectionCount} lớp học phần`,
+                        schoolValue: `Ngưỡng cảnh báo: dưới ${formatDecimal(metrics.weakScoreThreshold, 3)} điểm`,
                       },
                       {
-                        metricName: 'Số lớp chưa xác định giảng viên',
-                        deptValue: `${unidentifiedCount} lớp`,
+                        metricName: 'Số lớp học phần chưa xác định giảng viên',
+                        deptValue: `${unidentifiedCount} lớp học phần`,
                         schoolValue: unidentified && unidentified.lecturerCount > 0
-                          ? `Thuộc ${unidentified.lecturerCount} người`
-                          : 'Yêu cầu cập nhật',
+                          ? `Liên quan ${unidentified.lecturerCount} giảng viên`
+                          : 'Đã đủ giảng viên',
                       },
                     ],
                   },
@@ -316,7 +313,7 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
                       columns: [
                         { key: 'courseCode', header: 'Mã học phần', width: 16, align: 'left' as const },
                         { key: 'courseName', header: 'Tên học phần', width: 30 },
-                        { key: 'sectionName', header: 'Nhóm lớp', width: 12, align: 'left' as const },
+                        { key: 'sectionName', header: 'Lớp học phần', width: 12, align: 'left' as const },
                         { key: 'lecturerName', header: 'Giảng viên đọc từ tệp', width: 24 },
                         { key: 'credits', header: 'Số tín chỉ', width: 12, type: 'number' as const, align: 'right' as const },
                         { key: 'classSize', header: 'Tổng số phiếu phải thu', width: 14, type: 'number' as const, align: 'right' as const },
@@ -362,21 +359,21 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
             </div>
 
             <div className="department-metric">
-              <span className="department-metric__label">Lớp cần lưu ý</span>
+              <span className="department-metric__label">Lớp học phần cần lưu ý</span>
               <strong className="department-metric__value">
-                {metrics ? metrics.weakSectionCount : '—'}
+                {metrics ? `${metrics.weakSectionCount} lớp` : '—'}
               </strong>
               <span className="department-metric__compare">
-                Dưới {metrics ? formatDecimal(metrics.weakScoreThreshold, 3) : '—'} điểm
+                Ngưỡng cảnh báo: dưới {metrics ? formatDecimal(metrics.weakScoreThreshold, 3) : '—'} điểm
               </span>
             </div>
 
             <div className="department-metric">
-              <span className="department-metric__label">Lớp chưa có giảng viên</span>
-              <strong className="department-metric__value">{unidentifiedCount}</strong>
+              <span className="department-metric__label">Lớp học phần chưa có giảng viên</span>
+              <strong className="department-metric__value">{unidentifiedCount} lớp</strong>
               <span className="department-metric__compare">
                 {unidentified && unidentified.lecturerCount > 0
-                  ? `Thuộc ${unidentified.lecturerCount} người`
+                  ? `Liên quan ${unidentified.lecturerCount} giảng viên`
                   : 'Đã đủ giảng viên'}
               </span>
             </div>
@@ -391,7 +388,7 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
         <div className="dashboard-block-heading">
           <div>
             <h2>Việc cần làm</h2>
-            <p>Cập nhật theo dữ liệu hiện tại, không cần bấm làm mới</p>
+            <p>Danh sách tự cập nhật theo dữ liệu hiện tại của bộ môn.</p>
           </div>
         </div>
 
@@ -408,13 +405,12 @@ export const DepartmentDashboardPage: React.FC<DepartmentDashboardPageProps> = (
                 </span>
                 <span className="department-feed__copy">
                   <strong>
-                    {unidentifiedCount} lớp chưa xác định giảng viên
+                    {unidentifiedCount} lớp học phần chưa xác định giảng viên
                     {unidentified && unidentified.lecturerCount > 0
-                      && `, thuộc ${unidentified.lecturerCount} người`}
+                      && ` (liên quan ${unidentified.lecturerCount} giảng viên)`}
                   </strong>
                   <small>
-                    Xin email của từng người rồi thêm vào trang Giảng viên, sau đó quay lại gán
-                    cho lớp. Bấm để mở danh sách.
+                    Bạn cần bổ sung địa chỉ email tại mục Giảng viên rồi gắn lại cho từng lớp học phần. Bấm vào đây để mở danh sách.
                   </small>
                 </span>
                 <ArrowRight className="dashboard-quick-arrow" aria-hidden="true" />

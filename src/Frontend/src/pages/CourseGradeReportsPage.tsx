@@ -140,7 +140,7 @@ export function CourseGradeReportsPage({ view, onNavigate }: Props) {
 
   const latest = overview.latestRun;
   const runNote = latest && latest.runId !== overview.runId
-    ? `Lượt tính mới nhất ${RUN_STATUS[latest.status] ?? latest.status}${latest.status === 'Failed' ? '' : '; báo cáo sẽ cập nhật khi tính xong'}.`
+    ? `Lượt tính mới nhất ${RUN_STATUS[latest.status] ?? latest.status}${latest.status === 'Failed' ? '' : ', báo cáo sẽ tự cập nhật khi tính xong'}.`
     : null;
   const facultyName = overview.faculties.find((f) => f.id === facultyId)?.name ?? 'Khoa đã chọn';
   const departmentName = overview.departments.find((d) => d.id === departmentId)?.name ?? 'Bộ môn đã chọn';
@@ -184,25 +184,25 @@ export function CourseGradeReportsPage({ view, onNavigate }: Props) {
       case 'school':
         return {
           title: overview.viewLevel === 'unit' ? 'Tổng quan đơn vị' : 'Tổng quan toàn trường',
-          description: `${termLabel}. Báo cáo cấp trường **không hiển thị tên giảng viên và mã lớp**. Các tỷ lệ chung chỉ để mô tả tình hình, **không dùng để xếp hạng** khoa hay bộ môn.`,
+          description: `${termLabel}. Báo cáo cấp trường **không hiển thị tên giảng viên và mã lớp**. Các tỷ lệ chung dùng để theo dõi tình hình, **không dùng xếp hạng** khoa hay bộ môn.`,
         };
       case 'faculty': {
         const departmentCount = new Set(facultyCourses.map((c) => c.departmentId)).size;
         const sectionCount = facultyCourses.reduce((sum, c) => sum + (c.data.so_lop ?? 0), 0);
         return {
           title: facultyName,
-          description: `${termLabel} · ${viInt(departmentCount)} bộ môn · ${viInt(facultyCourses.length)} học phần · ${viInt(sectionCount)} lớp. Báo cáo cấp khoa hiển thị tên giảng viên và dùng để chọn học phần cần ưu tiên rà soát, không dùng để xếp hạng bộ môn.`,
+          description: `${termLabel} · ${viInt(departmentCount)} bộ môn · ${viInt(facultyCourses.length)} học phần · ${viInt(sectionCount)} lớp. Báo cáo cấp khoa hiển thị tên giảng viên để chọn học phần cần rà soát, không dùng xếp hạng bộ môn.`,
         };
       }
       case 'department':
         return {
           title: `Bộ môn ${departmentName}`,
-          description: `${termLabel} · ${facultyName}. Mỗi học phần có một trang riêng. Chỉ so sánh **giữa các lớp trong cùng một học phần, cùng một học kỳ**, vì các lớp này dùng chung đề thi.`,
+          description: `${termLabel} · ${facultyName}. Mỗi học phần có trang riêng và chỉ so sánh **giữa các lớp trong cùng học phần, cùng học kỳ** vì dùng chung đề thi.`,
         };
       case 'trends':
         return {
           title: 'Diễn biến qua các học kỳ',
-          description: `${facultyName} · ${viInt(termIndex + 1)} học kỳ tính đến học kỳ đang chọn. Một điểm lưu ý xuất hiện ở một học kỳ có thể chỉ là dao động ngẫu nhiên; chỉ nên chú ý khi **cùng một đặc điểm lặp lại ở cùng một học phần qua từ 2 học kỳ trở lên**.`,
+          description: `${facultyName} · ${viInt(termIndex + 1)} học kỳ tính đến học kỳ đang chọn. Một điểm lưu ý ở một kỳ riêng lẻ có thể do dao động ngẫu nhiên. Cần chú ý khi **cùng một đặc điểm lặp lại ở cùng học phần từ 2 học kỳ trở lên**.`,
         };
       default:
         return {
@@ -234,7 +234,7 @@ export function CourseGradeReportsPage({ view, onNavigate }: Props) {
           <p className="cga-muted">
             {latest
               ? `Lượt tính gần nhất ${RUN_STATUS[latest.status] ?? latest.status}${latest.errorMessage ? `: ${latest.errorMessage}` : ''}.`
-              : 'Hãy nạp điểm ở mục “Tải lên dữ liệu điểm”; kết quả có ngay sau khi tính xong.'}
+              : 'Nạp điểm tại mục "Tải lên dữ liệu điểm" để xem kết quả sau khi tính xong.'}
           </p>
         </div>
       ) : loadingCourses ? (

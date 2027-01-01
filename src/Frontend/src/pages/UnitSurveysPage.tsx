@@ -51,7 +51,7 @@ import '../styles/survey-operations.css';
 
 /*
   Trang đợt khảo sát của hai loại không đi theo lớp học phần: chương trình đào tạo (mỗi
-  khoá ngành một link) và giảng viên (mỗi khoa một link). Phiếu và hình thức phiếu dùng
+  khóa ngành một link) và giảng viên (mỗi khoa một link). Phiếu và hình thức phiếu dùng
   chung với khảo sát học phần; trang này chỉ khác ở đơn vị được phát link.
 */
 
@@ -79,25 +79,25 @@ function toLocalInput(value: string): string {
 const toIso = (localValue: string) => new Date(localValue).toISOString();
 
 function formatRange(startTime: string, endTime: string): string {
-  const formatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  const formatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `${formatter.format(new Date(startTime))} → ${formatter.format(new Date(endTime))}`;
 }
 
 function formatDateRange(startTime: string, endTime: string): string {
-  const formatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' });
+  const formatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
   return `${formatter.format(new Date(startTime))} → ${formatter.format(new Date(endTime))}`;
 }
 
 /** Danh từ đơn vị của từng loại, dùng trong số đếm và thông báo. */
 const unitNounOf: Record<UnitSurveyType, string> = {
-  PROGRAM: 'khoá ngành',
+  PROGRAM: 'khóa ngành',
   LECTURER: 'khoa / viện',
 };
 
 const scopeOptionsOf: Record<UnitSurveyType, { value: SurveyScopeType; label: string }[]> = {
   PROGRAM: [
-    { value: 'faculty', label: 'Khoá ngành thuộc một khoa' },
-    { value: 'cohort', label: 'Mọi khoá ngành của một khoá học' },
+    { value: 'faculty', label: 'Khóa ngành thuộc một khoa' },
+    { value: 'cohort', label: 'Mọi khóa ngành của một khóa học' },
   ],
   LECTURER: [
     { value: 'all', label: 'Mọi khoa / viện' },
@@ -143,7 +143,7 @@ const UnitTable: React.FC<UnitTableProps> = ({ surveyType, survey, units, onCopy
             <input
               type="search"
               value={search}
-              placeholder={isProgram ? 'Tìm khoa, khoá ngành, ngành...' : 'Tìm khoa / viện...'}
+              placeholder={isProgram ? 'Tìm khoa, khóa ngành, ngành...' : 'Tìm khoa / viện...'}
               aria-label={`Tìm kiếm đơn vị trong đợt ${survey.surveyName}`}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -159,12 +159,12 @@ const UnitTable: React.FC<UnitTableProps> = ({ surveyType, survey, units, onCopy
           <thead>
             <tr>
               <th style={{ width: isProgram ? '18%' : '30%' }}>Khoa / Viện</th>
-              {isProgram && <th style={{ width: '22%' }}>Khoá ngành</th>}
+              {isProgram && <th style={{ width: '22%' }}>Khóa ngành</th>}
               <th style={{ width: '22%' }}>Đường dẫn riêng</th>
               <th style={{ width: '12%' }}>Thời gian mở</th>
-              <th style={{ width: '10%' }}>Lượt trả lời</th>
+              <th style={{ width: '10%' }}>Số phiếu đã thu</th>
               <th style={{ width: '8%' }}>Ý kiến khác</th>
-              <th style={{ width: '8%' }}>Ảnh QR</th>
+              <th style={{ width: '8%' }}>Mã QR</th>
             </tr>
           </thead>
           <tbody>
@@ -382,7 +382,7 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
   const handleCreated = async (created: SemesterSurvey) => {
     setIsCreateOpen(false);
     onSurveysChanged?.();
-    toast.success(`Đã tạo bài khảo sát ${surveyTypeLabels[created.surveyType].toLowerCase()}`, {
+    toast.success(`Đã tạo đợt khảo sát ${surveyTypeLabels[created.surveyType].toLowerCase()}`, {
       description: `${created.surveyName} · ${created.sectionSurveyCount} đơn vị`,
     });
     if (created.surveyType !== surveyType) {
@@ -400,7 +400,7 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
       toast.success('Đã sao chép đường dẫn khảo sát');
     } catch {
       toast.error('Không thể sao chép tự động', {
-        description: 'Hãy chọn và sao chép đường dẫn trong ô bên cạnh.',
+        description: 'Chọn và sao chép đường dẫn trong ô bên cạnh.',
       });
     }
   };
@@ -609,7 +609,7 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
               onClick={() => setIsCreateOpen(true)}
             >
               <Plus className="operation-icon" aria-hidden="true" />
-              Tạo bài khảo sát
+              Tạo đợt khảo sát
             </button>
           </div>
         )}
@@ -625,7 +625,7 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
       {!semesterId && (
         <div className="operations-empty">
           <CalendarDays className="operation-icon" aria-hidden="true" />
-          <strong>Chọn một học kỳ để xem hoặc tạo bài khảo sát {typeLabel.toLowerCase()}</strong>
+          <strong>Vui lòng chọn một học kỳ để xem hoặc tạo đợt khảo sát {typeLabel.toLowerCase()}</strong>
         </div>
       )}
 
@@ -639,11 +639,11 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
       {semesterId && !loading && surveys.length === 0 && !loadError && (
         <div className="operations-empty">
           <QrCode className="operation-icon" aria-hidden="true" />
-          <strong>Học kỳ này chưa có bài khảo sát {typeLabel.toLowerCase()} nào</strong>
+          <strong>Học kỳ này chưa có đợt khảo sát {typeLabel.toLowerCase()} nào</strong>
           <span>
             {surveyType === 'PROGRAM'
-              ? 'Bấm "Tạo bài khảo sát" và chọn loại Chương trình đào tạo: mỗi khoá ngành nhận một đường dẫn và mã QR riêng.'
-              : 'Bấm "Tạo bài khảo sát" và chọn loại Giảng viên: mỗi khoa / viện nhận một đường dẫn và mã QR riêng.'}
+              ? 'Bấm "Tạo đợt khảo sát" và chọn Chương trình đào tạo để tạo đường dẫn và mã QR riêng cho từng khóa ngành.'
+              : 'Bấm "Tạo đợt khảo sát" và chọn Giảng viên để tạo đường dẫn và mã QR riêng cho từng khoa / viện.'}
           </span>
         </div>
       )}
@@ -714,7 +714,7 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
                     onClick={() => setDeleting(survey)}
                   >
                     <Trash2 className="operation-icon" aria-hidden="true" />
-                    Xóa đợt
+                    Xóa đợt khảo sát
                   </button>
                 </div>
               )}
@@ -762,8 +762,8 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
             />
           </div>
           <div className="catalog-context-band">
-            Đổi lịch tổng thì lịch từng {unitNounOf[surveyType]} đổi theo. Phiếu đã thu không bị
-            ảnh hưởng.
+            Khi thay đổi lịch chung, lịch của từng {unitNounOf[surveyType]} sẽ cập nhật theo. Phiếu
+            đã thu không bị ảnh hưởng.
           </div>
           <div className="catalog-form-grid catalog-form-grid--2">
             <div className="form-group">
@@ -822,9 +822,9 @@ export const UnitSurveysPage: React.FC<UnitSurveysPageProps> = ({
         <form className="catalog-form" onSubmit={(event) => void handleAdd(event)}>
           {addError && <div className="catalog-validation-error" role="alert">{addError}</div>}
           <div className="catalog-context-band">
-            {addTarget ? `${addTarget.surveyName} — ${addTarget.semesterName}` : ''}
+            {addTarget ? `${addTarget.surveyName} (${addTarget.semesterName})` : ''}
             <br />
-            Đơn vị đã có đường dẫn trong đợt sẽ được bỏ qua, nên chọn chồng phạm vi vẫn an toàn.
+            Các đơn vị đã có đường dẫn trong đợt sẽ được giữ nguyên và bỏ qua khi thêm mới.
             {addTarget && (
               <>
                 <br />

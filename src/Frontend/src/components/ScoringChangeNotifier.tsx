@@ -28,7 +28,7 @@ function writeSeenId(userId: string, id: number): void {
 }
 
 function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .format(new Date(value));
 }
 
@@ -47,7 +47,7 @@ function notify(change: ScoringChange): void {
     toast.warning('Điểm đã được cập nhật', {
       ...options,
       description:
-        `${change.changedByName} vừa cập nhật điểm đợt ${survey} lúc ${at}, theo cấu hình: `
+        `${change.changedByName} vừa tính lại điểm khảo sát cho đợt ${survey} lúc ${at}, theo cấu hình: `
         + `${describeConfig(change)}. Tải lại trang để xem số mới.`,
     });
     return;
@@ -57,7 +57,7 @@ function notify(change: ScoringChange): void {
     ...options,
     description:
       `${change.changedByName} vừa đổi cấu hình lúc ${at}: ${describeConfig(change)}. `
-      + 'Đợt nào chưa được cập nhật điểm lại thì số liệu vẫn theo cấu hình cũ.',
+      + 'Các đợt chưa tính lại điểm khảo sát vẫn hiển thị số liệu theo cấu hình cũ.',
   });
 }
 

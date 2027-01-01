@@ -114,11 +114,11 @@ export function GraduationImportDialog({
   const commit = async () => {
     if (!target || !file || !preview) return;
     if (!academicYearConfirmed) {
-      setError(`Bạn cần xác nhận file thuộc năm học ${target.academicYearStart}–${target.academicYearStart + 1}.`);
+      setError(`Bạn cần xác nhận tệp Excel thuộc năm học ${target.academicYearStart}–${target.academicYearStart + 1}.`);
       return;
     }
     if (target.period && !replaceReason.trim()) {
-      setError('Phải nhập lý do khi import lại một đợt đã có dữ liệu.');
+      setError('Đợt tốt nghiệp này đã có dữ liệu trên hệ thống. Bạn hãy nhập lý do thay thế trước khi tải lên lại.');
       return;
     }
 
@@ -147,7 +147,7 @@ export function GraduationImportDialog({
   const requestConfirmation = () => {
     if (!target || !file || !preview) return;
     if (target.period && !replaceReason.trim()) {
-      setError('Phải nhập lý do khi import lại một đợt đã có dữ liệu.');
+      setError('Đợt tốt nghiệp này đã có dữ liệu trên hệ thống. Bạn hãy nhập lý do thay thế trước khi tải lên lại.');
       return;
     }
 
@@ -183,7 +183,7 @@ export function GraduationImportDialog({
       <div className="graduation-import__metadata">
         <label>Năm xét<select value={reviewYear} onChange={(event) => changeReviewYear(Number(event.target.value))} disabled={busy}>{reviewYears.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
         <label>Tháng xét<select value={reviewMonth} onChange={(event) => changeReviewMonth(Number(event.target.value))} disabled={busy}>{reviewMonths.map((month) => <option key={month} value={month}>{monthLabel(month)}</option>)}</select></label>
-        {isReplace && <label className="graduation-import__reason">Lý do import lại<input value={replaceReason} maxLength={1000} onChange={(event) => setReplaceReason(event.target.value)} placeholder="Ví dụ: sửa danh sách bị thiếu sinh viên" disabled={busy} /></label>}
+        {isReplace && <label className="graduation-import__reason">Lý do nhập lại<input value={replaceReason} maxLength={1000} onChange={(event) => setReplaceReason(event.target.value)} placeholder="Ví dụ: sửa danh sách bị thiếu sinh viên" disabled={busy} /></label>}
         {!confirmationVisible && <button type="button" className="btn btn-primary graduation-import__submit" onClick={requestConfirmation} disabled={!preview || busy}>
           <Upload size={17} />
           {isReplace ? 'Tải lên lại đợt' : 'Tải lên đợt'}
@@ -193,7 +193,7 @@ export function GraduationImportDialog({
       <div className={`graduation-import__picker${file ? ' has-file' : ''}`}>
         <div className="graduation-import__file-icon"><FileSpreadsheet size={24} /></div>
         <div className="graduation-import__file-copy"><strong>{file?.name ?? 'Chọn danh sách sinh viên tốt nghiệp'}</strong><span>Excel .xlsx · tối đa 10 MB · hệ thống chỉ lưu số lượng tổng hợp</span></div>
-        <label htmlFor={inputId} className="btn btn-secondary">{file ? 'Chọn file khác' : 'Chọn file Excel'}</label>
+        <label htmlFor={inputId} className="btn btn-secondary">{file ? 'Chọn tệp khác' : 'Chọn tệp Excel'}</label>
         <input ref={inputRef} id={inputId} type="file" accept=".xlsx" disabled={busy} onChange={(event) => void chooseFile(event.target.files?.[0])} />
       </div>
 
@@ -205,12 +205,12 @@ export function GraduationImportDialog({
           <div><strong>{preview.sourceRowCount.toLocaleString('vi-VN')}</strong><span>dòng nguồn</span></div>
           <div><strong>{preview.importedRowCount.toLocaleString('vi-VN')}</strong><span>dòng được tính</span></div>
           <div><strong>{preview.skippedRowCount.toLocaleString('vi-VN')}</strong><span>dòng bị bỏ</span></div>
-          <div><strong>{preview.sourceSheetName}</strong><span>sheet được đọc</span></div>
+          <div><strong>{preview.sourceSheetName}</strong><span>trang tính đã đọc</span></div>
         </div>
         {preview.warnings.map((warning) => <div className="graduation-warning" role="status" key={`${warning.code}-${warning.classCode}`}>
-          <AlertTriangle size={17} /><div><strong>{warning.message}</strong><span>Sheet {warning.sourceSheetName}, dòng {warning.sourceRowNumbers.join(', ')}. Dòng này không tham gia bất kỳ KPI nào.</span></div>
+          <AlertTriangle size={17} /><div><strong>{warning.message}</strong><span>Trang tính {warning.sourceSheetName}, dòng {warning.sourceRowNumbers.join(', ')}. Dòng này không được tính vào các chỉ số thống kê.</span></div>
         </div>)}
-        <div className="graduation-preview"><table><thead><tr><th>Khoa</th><th>Chuyên ngành</th><th>Khóa</th><th>Xếp loại</th><th>Trạng thái</th><th>Số lượng</th></tr></thead><tbody>{preview.aggregates.slice(0, 150).map((row, index) => <tr key={`${row.facultyKey}-${row.programKey}-${row.cohortCode}-${row.graduationRank}-${row.isWorkStudy}-${index}`}><td>{row.facultyNameRaw}</td><td>{row.programNameRaw}</td><td>{row.cohortCode}</td><td>{rankLabel(row.graduationRank)}</td><td>{row.isWorkStudy ? 'Hệ VLVH' : 'Đúng hạn'}</td><td>{row.studentCount}</td></tr>)}</tbody></table></div>
+        <div className="graduation-preview"><table><thead><tr><th>Khoa / Viện</th><th>Chuyên ngành</th><th>Khóa</th><th>Xếp loại</th><th>Trạng thái</th><th>Số lượng</th></tr></thead><tbody>{preview.aggregates.slice(0, 150).map((row, index) => <tr key={`${row.facultyKey}-${row.programKey}-${row.cohortCode}-${row.graduationRank}-${row.isWorkStudy}-${index}`}><td>{row.facultyNameRaw}</td><td>{row.programNameRaw}</td><td>{row.cohortCode}</td><td>{rankLabel(row.graduationRank)}</td><td>{row.isWorkStudy ? 'Hệ VLVH' : 'Đúng hạn'}</td><td>{row.studentCount}</td></tr>)}</tbody></table></div>
         {preview.aggregates.length > 150 && <p className="graduation-note">Hiển thị 150/{preview.aggregates.length} tổ hợp tổng hợp.</p>}
       </>}
 
@@ -240,7 +240,7 @@ export function GraduationImportDialog({
             disabled={busy}
             autoFocus
           />
-          <span>Tôi xác nhận file này thuộc năm học <strong>{target.academicYearStart}–{target.academicYearStart + 1}</strong>.</span>
+          <span>Tôi xác nhận tệp Excel này thuộc năm học <strong>{target.academicYearStart}–{target.academicYearStart + 1}</strong>.</span>
         </label>
         {error && <div className="graduation-alert" role="alert">{error}</div>}
         <div className="graduation-import-confirmation__actions">

@@ -5,8 +5,8 @@ import { COLORS } from '../components/courseGrades/courseGradeFormat';
   Bộ màu chung của hệ thống — trang "Design System" (mục riêng trên thanh điều hướng) là nơi
   chỉnh. Một bộ màu cho cả hai nơi:
   - các bảng thống kê khảo sát (màu trạng thái, màu số liệu Thống kê & Báo cáo): đi qua biến
-    CSS `--status-<khoá>` đặt trên <html>, CSS của các trang đọc biến kèm màu mặc định;
-  - Phân tích điểm học phần: màu thương hiệu / màu nhấn đi qua biến CSS `--ds-<khoá>` (tệp
+    CSS `--status-<khóa>` đặt trên <html>, CSS của các trang đọc biến kèm màu mặc định;
+  - Phân tích điểm học phần: màu thương hiệu / màu nhấn đi qua biến CSS `--ds-<khóa>` (tệp
     course-grade-reports.css), màu biểu đồ ghi đè thẳng vào object COLORS (courseGradeFormat).
 
   Mỗi người tự chỉnh: lưu trong trình duyệt (localStorage), không lên máy chủ. Nút "Màu" cạnh
@@ -220,7 +220,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Bộ màu đang dùng (khoá → mã màu); component gọi hook này thì vẽ lại khi màu đổi. */
+/** Bộ màu đang dùng (khóa → mã màu); component gọi hook này thì vẽ lại khi màu đổi. */
 export function useDesignTokens(): Record<string, string> {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
 }

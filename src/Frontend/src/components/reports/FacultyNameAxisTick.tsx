@@ -7,7 +7,7 @@ interface FacultyNameAxisTickProps {
   payload?: { value?: string };
 }
 
-/** Nhãn nhiều dòng để tên Khoa/Viện luôn hiển thị đầy đủ trong biểu đồ ngang. */
+/** Nhãn nhiều dòng để tên Khoa / Viện luôn hiển thị đầy đủ trong biểu đồ ngang. */
 export const FacultyNameAxisTick: React.FC<FacultyNameAxisTickProps> = ({
   x = 0,
   y = 0,

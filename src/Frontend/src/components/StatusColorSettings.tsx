@@ -11,7 +11,7 @@ import '../styles/status-color-settings.css';
 interface StatusColorSettingsProps {
   /** Các màu chỉnh được trên trang này, theo đúng thứ tự hiện. */
   items: readonly StatusColorItem[];
-  /** Màu đang dùng, theo khoá của từng mục (xem statusColorKeyOf). */
+  /** Màu đang dùng, theo khóa của từng mục (xem statusColorKeyOf). */
   colors: Record<string, string>;
   isCustom: boolean;
   onChange: (key: string, value: string) => void;

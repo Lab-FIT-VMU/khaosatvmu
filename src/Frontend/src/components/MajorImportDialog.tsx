@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   downloadMajorFailedRows,
   downloadMajorImportTemplate,
@@ -29,21 +30,21 @@ import { ImportConfirmation } from './ImportConfirmation';
 interface MajorImportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Đưa vào sheet tra cứu của tệp mẫu để người điền chép đúng tên khoa/viện. */
+  /** Đưa vào sheet tra cứu của tệp mẫu để người điền chép đúng tên khoa / viện. */
   faculties: Faculty[];
   /** Gửi danh sách lên API và trả về kết quả từng dòng. */
   onImport: (rows: ImportMajorRow[]) => Promise<CatalogImportResponse>;
 }
 
 const fileErrorMessages: Record<MajorImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  CODE_HEADER_MISSING: 'Không tìm thấy cột "Mã ngành" trong hàng tiêu đề.',
-  NAME_HEADER_MISSING: 'Không tìm thấy cột "Tên ngành đào tạo" trong hàng tiêu đề.',
-  FACULTY_HEADER_MISSING: 'Không tìm thấy cột "Tên khoa viện" trong hàng tiêu đề.',
-  NO_DATA_ROWS: 'Tệp Excel chưa có dòng ngành học nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  CODE_HEADER_MISSING: missingExcelHeaderMessage('Mã ngành'),
+  NAME_HEADER_MISSING: missingExcelHeaderMessage('Tên ngành đào tạo'),
+  FACULTY_HEADER_MISSING: missingExcelHeaderMessage('Tên khoa viện'),
+  NO_DATA_ROWS: 'Tệp Excel chưa có dòng ngành đào tạo nào.',
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function MajorImportDialog({
@@ -135,7 +136,7 @@ export function MajorImportDialog({
     try {
       await downloadMajorImportTemplate(faculties);
     } catch {
-      setTemplateError('Không thể tạo tệp mẫu. Hãy thử lại.');
+      setTemplateError(EXCEL_IMPORT_ERRORS.TEMPLATE_DOWNLOAD_FAILED);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -168,7 +169,7 @@ export function MajorImportDialog({
   };
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import ngành đào tạo từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập ngành đào tạo từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
@@ -182,8 +183,8 @@ export function MajorImportDialog({
           <>
             <div className="import-template-row">
               <span>
-                Chưa có tệp đúng định dạng? Tải tệp mẫu rồi điền dữ liệu vào; sheet{' '}
-                <strong>Danh sách khoa/viện</strong> có sẵn tên để chép cho đúng.
+                Tải tệp mẫu để điền đúng định dạng. Trang tính{' '}
+                <strong>Danh sách khoa / viện</strong> có sẵn tên để đối chiếu.
               </span>
               <button
                 type="button"
@@ -196,7 +197,7 @@ export function MajorImportDialog({
                 ) : (
                   <Download aria-hidden="true" />
                 )}
-                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải file mẫu'}
+                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải tệp mẫu'}
               </button>
             </div>
 
@@ -213,7 +214,7 @@ export function MajorImportDialog({
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -253,9 +254,9 @@ export function MajorImportDialog({
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
-                  <strong>{rows.length} ngành đào tạo sẵn sàng import</strong>
+                  <strong>{rows.length} ngành đào tạo sẵn sàng để nhập</strong>
                   <span>Hiển thị toàn bộ danh sách</span>
                 </header>
                 <div className="admin-import-table-scroll">
@@ -284,7 +285,7 @@ export function MajorImportDialog({
                           </td>
                           <td>
                             {row.facultyName || (
-                              <span className="admin-import-invalid">Thiếu tên khoa viện</span>
+                              <span className="admin-import-invalid">Thiếu tên khoa / viện</span>
                             )}
                           </td>
                         </tr>
@@ -306,9 +307,9 @@ export function MajorImportDialog({
                 <CheckCircle2 aria-hidden="true" />
               )}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
                 <span>
-                  {result.createdCount} đã thêm, {result.skippedCount} bị bỏ qua
+                  Đã thêm {result.createdCount} ngành đào tạo và bỏ qua {result.skippedCount} dòng không hợp lệ.
                 </span>
               </div>
             </div>
@@ -321,8 +322,8 @@ export function MajorImportDialog({
                   <thead>
                     <tr>
                       <th>Dòng</th>
-                      <th>Tên ngành học</th>
-                      <th>Tên khoa viện</th>
+                      <th>Tên ngành đào tạo</th>
+                      <th>Khoa / Viện</th>
                       <th>Lý do bỏ qua</th>
                     </tr>
                   </thead>
@@ -347,7 +348,7 @@ export function MajorImportDialog({
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>
                 Đóng

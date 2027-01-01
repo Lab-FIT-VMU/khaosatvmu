@@ -19,7 +19,7 @@ const messageFrom = (error: unknown): string =>
   apiErrorMessage(error, surveyErrorMessage);
 
 function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .format(new Date(value));
 }
 
@@ -32,7 +32,7 @@ function formatDateTime(value: string): string {
  * chỉ quản trị toàn hệ thống mới thấy nút. Backend cũng chặn, đây chỉ là để người
  * không có quyền khỏi bấm rồi ăn lỗi.
  *
- * Đợt đã phát hành kết quả thì nút bị khoá: các đơn vị đang đọc đúng bộ điểm này. Thu hồi
+ * Đợt đã phát hành kết quả thì nút bị khóa: các đơn vị đang đọc đúng bộ điểm này. Thu hồi
  * phát hành thì nút mở lại. Backend cũng từ chối tính lại khi đợt đã phát hành.
  */
 export const UpdateScoresButton: React.FC<{
@@ -49,7 +49,7 @@ export const UpdateScoresButton: React.FC<{
   const publication = useSurveyPublication(canUpdate ? campaignId : null);
   const locked = publication?.isPublished === true;
 
-  if (!canUpdate) return null;
+  if (!canUpdate || locked) return null;
 
   /** Trả true khi tính xong, để hộp thoại biết mà tự đóng. */
   const handleUpdate = async (): Promise<boolean> => {
@@ -57,13 +57,13 @@ export const UpdateScoresButton: React.FC<{
     setUpdating(true);
     try {
       const result = await surveyApi.recalculateScores(campaignId);
-      toast.success(`Đã cập nhật điểm ${result.updatedSectionCount} lớp học phần`, {
+      toast.success(`Đã tính lại điểm khảo sát cho ${result.updatedSectionCount.toLocaleString('vi-VN')} lớp học phần`, {
         description: `Thời điểm tính: ${formatDateTime(result.calculatedAt)}`,
       });
       await onUpdated?.();
       return true;
     } catch (error) {
-      toast.error('Không cập nhật được điểm', { description: messageFrom(error) });
+      toast.error('Không thể tính lại điểm khảo sát', { description: messageFrom(error) });
       return false;
     } finally {
       setUpdating(false);
@@ -78,7 +78,7 @@ export const UpdateScoresButton: React.FC<{
         onClick={() => setIsOpen(true)}
         disabled={!campaignId || updating || locked}
         title={locked
-          ? 'Đợt đã phát hành kết quả nên không cập nhật điểm được. Thu hồi phát hành để cập nhật lại.'
+          ? 'Đợt khảo sát này đã công bố kết quả nên không thể tính lại điểm. Vui lòng hủy công bố trước khi tính lại.'
           : undefined}
       >
         {updating ? (
@@ -86,7 +86,7 @@ export const UpdateScoresButton: React.FC<{
         ) : (
           <Calculator aria-hidden="true" size={16} />
         )}
-        {updating ? 'Đang cập nhật...' : 'Cập nhật điểm'}
+        {updating ? 'Đang tính lại...' : 'Tính lại điểm khảo sát'}
       </button>
 
       {/* Nút nằm trong thanh chọn Học kỳ / Đợt khảo sát, mà thanh đó có luật
@@ -108,7 +108,7 @@ export const UpdateScoresButton: React.FC<{
 };
 
 /**
- * Hộp thoại cấu hình tính điểm của nút Cập nhật điểm. Bấm Cập nhật thì lưu hai ngưỡng
+ * Hộp thoại cấu hình tính điểm của nút Tính lại điểm khảo sát. Bấm Cập nhật thì lưu hai ngưỡng
  * (nếu có đổi) rồi tính điểm luôn theo đúng cấu hình vừa lưu.
  */
 const ScoringThresholdDialog: React.FC<{
@@ -178,15 +178,13 @@ const ScoringThresholdDialog: React.FC<{
         {error && <div className="catalog-validation-error" role="alert">{error}</div>}
 
         <div className="catalog-context-band">
-          Một lớp phải qua cả hai tiêu chí thì điểm của nó mới được gộp vào mọi bảng thống
-          kê và báo cáo. Chỉnh hai tiêu chí nếu cần rồi bấm <strong>Cập nhật</strong>: hệ
-          thống lưu cấu hình và tính lại điểm cho mọi lớp trong đợt.
+          Lớp học phần phải đạt đủ hai tiêu chí dưới đây thì điểm mới được đưa vào thống kê và báo cáo. Chỉnh ngưỡng nếu cần rồi bấm <strong>Tính lại điểm khảo sát</strong> để lưu và tính lại toàn đợt.
         </div>
 
         <div className="catalog-form-grid catalog-form-grid--2">
           <div className="form-group">
             <label htmlFor="threshold-response-rate">
-              Tiêu chí 1 — Tỷ lệ phản hồi tối thiểu (%)
+              Tiêu chí 1: Tỷ lệ phản hồi tối thiểu (%)
             </label>
             <input
               id="threshold-response-rate"
@@ -199,11 +197,11 @@ const ScoringThresholdDialog: React.FC<{
               onChange={(event) => setResponseRate(event.target.value)}
               required
             />
-            <p className="answer-scale-hint">Số phiếu đã thu ÷ Tổng số phiếu phải thu. Mặc định 50%.</p>
+            <p className="answer-scale-hint">Tỷ lệ này bằng Số phiếu đã thu chia cho Tổng số phiếu phải thu (mặc định 50%).</p>
           </div>
           <div className="form-group">
             <label htmlFor="threshold-valid-rate">
-              Tiêu chí 2 — Tỷ lệ phiếu hợp lệ tối thiểu (%)
+              Tiêu chí 2: Tỷ lệ phiếu hợp lệ tối thiểu (%)
             </label>
             <input
               id="threshold-valid-rate"
@@ -217,7 +215,7 @@ const ScoringThresholdDialog: React.FC<{
               required
             />
             <p className="answer-scale-hint">
-              Số phiếu hợp lệ ÷ Số phiếu đã thu. Mặc định 80%.
+              Tỷ lệ này bằng Số phiếu hợp lệ chia cho Số phiếu đã thu (mặc định 80%).
             </p>
           </div>
         </div>
@@ -232,7 +230,7 @@ const ScoringThresholdDialog: React.FC<{
             ) : (
               <Calculator aria-hidden="true" size={16} />
             )}
-            {saving ? 'Đang lưu cấu hình...' : updating ? 'Đang cập nhật...' : 'Cập nhật'}
+            {saving ? 'Đang lưu cấu hình...' : updating ? 'Đang tính lại...' : 'Tính lại điểm khảo sát'}
           </button>
         </div>
       </form>

@@ -69,7 +69,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
   onImportLecturers,
 }) => {
   const [search, setSearch] = useState('');
-  // Ô lọc theo khoa/viện đã bỏ khỏi thanh công cụ; cột Khoa/viện vẫn lọc được
+  // Ô lọc theo khoa / viện đã bỏ khỏi thanh công cụ; cột Khoa / Viện vẫn lọc được
   // bằng menu lọc trên chính tiêu đề cột.
   const [facultyFilter] = useState('');
   // Trưởng bộ môn chỉ thấy bộ môn mình nên lọc theo khoa là vô nghĩa, và các thao tác
@@ -214,7 +214,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
       return;
     }
 
-    // Email là bắt buộc: nó vừa là khoá định danh giảng viên, vừa là thứ dùng để
+    // Email là bắt buộc: nó vừa là khóa định danh giảng viên, vừa là thứ dùng để
     // tạo tài khoản đăng nhập đi kèm.
     if (!email) {
       setValidationError('Vui lòng nhập email. Giảng viên không có email thì không tạo được tài khoản đăng nhập.');
@@ -320,7 +320,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
     },
     {
       key: 'facultyId',
-      header: 'Khoa/viện',
+      header: 'Khoa / Viện',
       width: '18%',
       filterValue: (row) => (row.facultyId === null ? '—' : facultyNameOf(row.facultyId)),
       render: (row) => (row.facultyId === null ? '—' : facultyNameOf(row.facultyId)),
@@ -388,7 +388,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
       <header className="catalog-page-header">
         <div>
           <h2>Danh mục giảng viên</h2>
-          <p>Bảng "Lecturers".</p>
+          <p>Quản lý thông tin giảng viên, chức vụ và địa chỉ email dùng để tạo tài khoản đăng nhập.</p>
         </div>
       </header>
 
@@ -414,12 +414,13 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
                 onClick={() => setIsImportOpen(true)}
               >
                 <FileSpreadsheet aria-hidden="true" size={16} />
-                <span>Import Excel</span>
+                <span>Nhập từ Excel</span>
               </button>
             )}
           </>
         )}
         emptyMessage="Chưa có giảng viên nào trong danh mục."
+        itemLabel="giảng viên"
         keyExtractor={(item) => String(item.lecturerId)}
         pageSize={20}
       />
@@ -455,7 +456,7 @@ export const LecturersPage: React.FC<LecturersPageProps> = ({
           </div>
           <div className="catalog-form-grid catalog-form-grid--2">
             <div className="form-group">
-              <label htmlFor="lecturer-faculty">Khoa/viện</label>
+              <label htmlFor="lecturer-faculty">Khoa / Viện</label>
               <SearchableSelect
                 id="lecturer-faculty"
                 value={form.facultyId}

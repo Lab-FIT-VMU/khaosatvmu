@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { CircleAlert, Download, FileSpreadsheet, LoaderCircle, Upload } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   attentionCheckOf,
   downloadSurveyTemplateFailedRows,
@@ -28,14 +29,14 @@ interface SurveyTemplateImportDialogProps {
 }
 
 const fileErrorMessages: Record<SurveyTemplateImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  SECTION_HEADER_MISSING: 'Không tìm thấy cột "Mục" trong hàng tiêu đề.',
-  QUESTION_HEADER_MISSING: 'Không tìm thấy cột "Câu hỏi" trong hàng tiêu đề.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  SECTION_HEADER_MISSING: missingExcelHeaderMessage('Mục'),
+  QUESTION_HEADER_MISSING: missingExcelHeaderMessage('Câu hỏi'),
   NO_DATA_ROWS: 'Tệp Excel chưa có câu hỏi nào.',
-  TOO_MANY_SECTIONS: `Mỗi bộ câu hỏi chỉ được tối đa ${maximumSectionsPerTemplate} mục.`,
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  TOO_MANY_SECTIONS: `Mỗi bộ câu hỏi chỉ được có tối đa ${maximumSectionsPerTemplate} mục.`,
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function SurveyTemplateImportDialog({
@@ -130,7 +131,7 @@ export function SurveyTemplateImportDialog({
         reason:
           row.reason === 'MISSING'
             ? 'Chưa điền tên mục (nếu đang gộp ô cột Mục thì bỏ gộp và lặp lại tên mục ở từng dòng)'
-            : 'Mục này đã kết thúc ở phía trên; gom các câu cùng mục lại liền nhau',
+            : 'Mục này đã kết thúc ở phía trên. Gom các câu cùng mục nằm liền nhau',
       })),
       ...invalidTrapRows.map((row) => ({
         rowNumber: row.rowNumber,
@@ -158,7 +159,7 @@ export function SurveyTemplateImportDialog({
     }
     if (invalidTrapRows.length > 0) {
       setFormError(
-        'Mức bắt buộc của một số câu bẫy không có trong thang đã chọn: đổi thang, hoặc sửa tệp rồi chọn lại.'
+        'Mức đáp án bắt buộc của một số câu kiểm tra chú ý không nằm trong thang trả lời đã chọn. Vui lòng đổi thang trả lời hoặc chỉnh sửa tệp Excel rồi tải lại.'
       );
       return;
     }
@@ -190,20 +191,18 @@ export function SurveyTemplateImportDialog({
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
           <p>
-            Hàng đầu tiên cần có cột <strong>Mục</strong> và <strong>Câu hỏi</strong>; thêm cột{' '}
-            <strong>Đáp án bắt buộc phải chọn</strong> nếu bộ có câu bẫy. Thang trả lời chọn một
-            lần cho cả bộ ở ô bên dưới, tệp không cần cột thang. Cột Mục phải điền ở{' '}
-            <strong>mọi dòng, kể cả dòng câu bẫy</strong> — lặp lại tên mục chứ{' '}
-            <strong>không gộp ô</strong>, vì ô gộp chỉ đọc ra được dòng trên cùng. Các câu cùng
-            một mục phải nằm liền nhau. Tối đa {maximumSectionsPerTemplate} mục, số câu không
-            giới hạn.
+            Hàng đầu tiên cần có cột <strong>Mục</strong> và <strong>Câu hỏi</strong>, kèm cột{' '}
+            <strong>Đáp án bắt buộc phải chọn</strong> nếu có câu kiểm tra chú ý. Thang trả lời chọn
+            chung ở ô bên dưới nên tệp không cần cột thang. Điền tên mục ở{' '}
+            <strong>mọi dòng (không gộp ô)</strong> và xếp các câu cùng mục nằm liền nhau. Tối đa{' '}
+            {maximumSectionsPerTemplate} mục, không giới hạn số câu.
           </p>
         </div>
 
         <div className="import-template-row">
           <span>
-            Tệp mẫu có sheet <strong>Danh sách thang trả lời</strong> liệt kê các đáp án của từng
-            thang, để biết điền mức nào cho câu bẫy.
+            Tệp mẫu có trang tính <strong>Danh sách thang trả lời</strong> liệt kê các đáp án của từng
+            thang trả lời để biết cần điền mức đáp án nào cho câu kiểm tra chú ý.
           </span>
           <button
             type="button"
@@ -212,14 +211,14 @@ export function SurveyTemplateImportDialog({
             onClick={() => void downloadSurveyTemplateImportTemplate(answerScales, scale)}
           >
             <Download aria-hidden="true" />
-            Tải file mẫu
+            Tải tệp mẫu
           </button>
         </div>
 
         {answerScales.length === 0 && (
           <div className="admin-alert" role="alert">
             <CircleAlert aria-hidden="true" />
-            <span>Chưa có thang trả lời nào. Hãy tạo thang trả lời trước khi import.</span>
+            <span>Hệ thống chưa có thang trả lời nào. Bạn cần tạo thang trả lời trước khi nhập bộ câu hỏi từ Excel.</span>
           </div>
         )}
 
@@ -272,7 +271,7 @@ export function SurveyTemplateImportDialog({
             <strong>{fileName || 'Chọn tệp Excel'}</strong>
             <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
           </span>
-          <span className="btn btn-secondary">Chọn file</span>
+          <span className="btn btn-secondary">Chọn tệp Excel</span>
           <input
             ref={inputRef}
             id={inputId}
@@ -331,7 +330,7 @@ export function SurveyTemplateImportDialog({
                       <td>
                         {row.reason === 'MISSING'
                           ? 'Chưa điền tên mục. Nếu đang gộp ô ở cột Mục thì bỏ gộp và lặp lại tên mục ở từng dòng.'
-                          : 'Mục này đã kết thúc ở phía trên rồi. Gom các câu cùng mục lại liền nhau.'}
+                          : 'Mục này đã kết thúc ở phía trên. Cần xếp các câu cùng mục nằm liền nhau.'}
                       </td>
                     </tr>
                   ))}
@@ -342,13 +341,13 @@ export function SurveyTemplateImportDialog({
         )}
 
         {invalidTrapRows.length > 0 && (
-          <section className="admin-import-preview" aria-label="Dòng có câu bẫy không hợp lệ">
+          <section className="admin-import-preview" aria-label="Danh sách dòng có câu kiểm tra chú ý không hợp lệ">
             <header>
               <strong>{invalidTrapRows.length} dòng có mức bắt buộc không hợp lệ</strong>
               <span>
                 {scale
-                  ? `Mức không có trong thang "${scale.answerScaleName}" — đổi thang hoặc sửa tệp`
-                  : 'Chọn thang trả lời cho bộ để kiểm mức câu bẫy'}
+                  ? `Mức đáp án không thuộc thang "${scale.answerScaleName}". Vui lòng đổi thang trả lời hoặc sửa tệp Excel.`
+                  : 'Vui lòng chọn thang trả lời cho bộ câu hỏi để hệ thống kiểm tra mức câu kiểm tra chú ý'}
               </span>
             </header>
             <div className="admin-import-table-scroll">
@@ -389,7 +388,7 @@ export function SurveyTemplateImportDialog({
                     <th>Dòng</th>
                     <th>Mục</th>
                     <th>Nội dung câu hỏi</th>
-                    <th>Câu bẫy</th>
+                    <th>Câu kiểm tra chú ý</th>
                   </tr>
                 </thead>
                 <tbody>

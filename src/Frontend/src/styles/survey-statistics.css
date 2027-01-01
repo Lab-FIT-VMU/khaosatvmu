@@ -105,14 +105,20 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: 6px 14px;
   margin-bottom: 8px;
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-left: 3px solid #0788b8;
   background: #f2f8fa;
   color: #000000;
   font-size: 13px;
+  line-height: 1.5;
   flex: 0 0 auto;
+}
+
+.statistics-summary > span:not(.statistics-trap-note) + span:not(.statistics-trap-note) {
+  padding-left: 14px;
+  border-left: 1px solid #c5dce5;
 }
 
 /* Nút chú thích luôn nằm sát mép phải của dải tiêu đề. */
@@ -276,10 +282,15 @@
   chiều. Nút có nền trắng và viền riêng nên nếu dòng đầu có chạm tới góc thì nó
   vẫn nổi rõ bên trên, không lẫn vào chữ.
 */
+.statistics-table thead th:has(.column-filter-button) {
+  padding-top: 18px;
+  padding-right: 6px !important;
+}
+
 .statistics-table thead th .column-filter-button {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 2px;
+  right: 2px;
   width: 14px;
   height: 14px;
   margin-left: 0;

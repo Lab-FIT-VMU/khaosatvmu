@@ -485,7 +485,14 @@ public sealed record SemesterSurveyDashboardDto(
     /// Số phiếu ĐÃ THU trên tổng sĩ số. Khác <paramref name="AverageCompletionRate"/>
     /// ở tử số: chỗ kia chỉ đếm phiếu hợp lệ. Đây là vế thứ nhất của ngưỡng tính điểm.
     /// </summary>
-    decimal ResponseRate = 0m);
+    decimal ResponseRate = 0m,
+    /// <summary>
+    /// Mốc điểm cảnh báo của đợt (trung bình toàn đợt trừ 1 độ lệch chuẩn, tức Z-Score = -1).
+    /// Null khi đợt chưa đủ 2 lớp học phần để tính độ lệch chuẩn.
+    /// </summary>
+    decimal? WarningScoreCutoff = null,
+    /// <summary>Ngưỡng chênh lệch điểm giữa lớp cao nhất và thấp nhất trong cùng học phần (mặc định 0,80 điểm).</summary>
+    decimal WideSpreadThreshold = ReportThresholds.WideSpread);
 
 /// <summary>
 /// Dải chỉ số gọn cho bảng điều khiển riêng của trưởng bộ môn. Mỗi con số của bộ môn

@@ -132,18 +132,19 @@ const StatisticsContent: React.FC<{
       {report && (
         <section className="statistics-summary">
           <span>
-            {columns.length} câu chấm điểm · {rows.length} khoa / viện ·{' '}
-            <strong className="statistics-count--eligible">{eligibleCount}</strong> đủ điều kiện ·{' '}
-            <strong className="statistics-count--ineligible">{rows.length - eligibleCount}</strong> không đủ điều kiện
-            {filters.isFiltered && ` · đang lọc còn ${filteredRows.length} khoa / viện`}
+            Đợt khảo sát này gồm <strong>{columns.length} câu hỏi tính điểm</strong> trên tổng số{' '}
+            <strong>{rows.length.toLocaleString('vi-VN')} khoa / viện</strong>, trong đó có{' '}
+            <strong className="statistics-count--eligible">{eligibleCount.toLocaleString('vi-VN')} khoa / viện</strong> đủ điều kiện tính điểm và{' '}
+            <strong className="statistics-count--ineligible">{(rows.length - eligibleCount).toLocaleString('vi-VN')} khoa / viện</strong> không đủ điều kiện tính điểm
+            {filters.isFiltered && ` (đang lọc hiển thị ${filteredRows.length.toLocaleString('vi-VN')} khoa / viện)`}.
           </span>
           {attentionCheckCountOf(report) > 0 && (
             <span className="statistics-trap-note">
-              Bộ có <strong>{attentionCheckCountOf(report)} câu bẫy</strong>, không đánh số và
-              không lên bảng
+              Bộ câu hỏi này có <strong>{attentionCheckCountOf(report)} câu kiểm tra chú ý</strong> (không đánh số thứ tự và
+              không hiển thị thành cột trong bảng)
             </span>
           )}
-          <span>Số liệu tính trực tiếp từ phiếu đã thu</span>
+          <span>Số liệu trên bảng được hệ thống tính trực tiếp từ các phiếu hợp lệ đã thu.</span>
         </section>
       )}
 
@@ -160,7 +161,7 @@ const StatisticsContent: React.FC<{
                 <Search aria-hidden="true" size={16} />
                 <input
                   type="search"
-                  placeholder="Tìm khoa/viện"
+                  placeholder="Tìm khoa / viện"
                   value={searchText}
                   onChange={(event) => setSearchText(event.target.value)}
                 />
@@ -171,8 +172,8 @@ const StatisticsContent: React.FC<{
               <div className="statistics-filter-options" role="radiogroup" aria-label="Nhóm khoa / viện">
                 {([
                   ['all', 'Toàn bộ'],
-                  ['eligible', 'Các khoa / viện đủ điều kiện'],
-                  ['ineligible', 'Các khoa / viện không đủ điều kiện'],
+                  ['eligible', 'Các khoa / viện đủ điều kiện tính điểm'],
+                  ['ineligible', 'Các khoa / viện không đủ điều kiện tính điểm'],
                 ] as const).map(([value, label]) => (
                   <label key={value} className="statistics-filter-option">
                     <input
@@ -207,10 +208,10 @@ const StatisticsContent: React.FC<{
                       <th className="col-metric" scope="col">
                         {filters.filterHeader('responseCount', 'Số phiếu đã thu')}
                       </th>
-                      <th className="col-metric" scope="col" title="Số phiếu qua được bộ lọc nhiễu">
+                      <th className="col-metric" scope="col" title="Số phiếu hợp lệ theo quy tắc lọc đang áp dụng">
                         {filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
                       </th>
-                      <th className="col-metric" scope="col" title="Phiếu bị bộ lọc nhiễu loại">
+                      <th className="col-metric" scope="col" title="Phiếu không hợp lệ theo quy tắc lọc đang áp dụng">
                         {filters.filterHeader('invalidResponseCount', 'Số phiếu không hợp lệ')}
                       </th>
                       <th
@@ -237,7 +238,7 @@ const StatisticsContent: React.FC<{
                         {filters.filterHeader('openCommentCount', 'Số ý kiến mở')}
                       </th>
                       <th className="col-right col-right-1" scope="col">
-                        {filters.filterHeader('eligibility', 'Mô tả')}
+                        {filters.filterHeader('eligibility', 'Điều kiện tính điểm')}
                       </th>
                     </tr>
                   </thead>
@@ -330,9 +331,9 @@ function buildExport(
   eligibilityFilter: EligibilityFilter,
 ) {
   const groupLabel = eligibilityFilter === 'eligible'
-    ? 'Các khoa / viện đủ điều kiện'
+    ? 'Các khoa / viện đủ điều kiện tính điểm'
     : eligibilityFilter === 'ineligible'
-      ? 'Các khoa / viện không đủ điều kiện'
+      ? 'Các khoa / viện không đủ điều kiện tính điểm'
       : 'Toàn bộ';
 
   return {
@@ -346,14 +347,14 @@ function buildExport(
         'Học kỳ': `${report.semesterName} · ${report.academicYearName}`,
         'Bộ câu hỏi': report.templateName,
         'Tiêu chí tính điểm': `Tỷ lệ phiếu hợp lệ ≥ ${report.minimumValidRate}%`,
-        'Nhóm khoa / viện': groupLabel,
+        'Lọc theo điều kiện tính điểm': groupLabel,
         'Số khoa / viện trong tệp': rows.length,
       },
       summaryNotes: [
         'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-        'Số phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại, không tham gia tính điểm.',
-        'C1, C2… là điểm trung bình từng câu hỏi (thang 5.0) từ phiếu hợp lệ; nội dung câu ở sheet "Danh sach cau hoi". Câu bẫy không đánh số và không có trong bảng.',
-        'Mô tả: "Đủ điều kiện" là khoa / viện qua tiêu chí tính điểm; khoa / viện "Không đủ điều kiện" không được tính điểm.',
+        'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
+        'C1, C2… là điểm trung bình từng câu hỏi (thang 5.0) từ phiếu hợp lệ. Nội dung câu xem tại trang tính "Danh sach cau hoi". Câu kiểm tra chú ý không đánh số và không hiển thị thành cột trong bảng.',
+        `Điều kiện tính điểm: "Đủ điều kiện" là khoa / viện đạt tỷ lệ phiếu hợp lệ từ ${report.minimumValidRate}% trở lên. Khoa / viện "Không đủ điều kiện" không được tính điểm.`,
       ],
     },
     sheets: [
@@ -403,7 +404,7 @@ function buildExport(
           { key: 'openCommentCount', header: 'Số ý kiến mở', width: 10, type: 'number' as const, align: 'right' as const },
           {
             key: 'eligibility',
-            header: 'Mô tả',
+            header: 'Điều kiện tính điểm',
             width: 18,
             format: (_: unknown, row: UnitReportRow) => (row.isScored ? 'Đủ điều kiện' : 'Không đủ điều kiện'),
           },

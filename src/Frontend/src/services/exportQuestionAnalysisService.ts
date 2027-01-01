@@ -57,8 +57,11 @@ function headerSecondLine(metadata?: QuestionAnalysisExportMetadata): string | u
 
 function formatCurrentDateTime(): string {
   return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date());
 }
 
@@ -554,7 +557,7 @@ export async function exportQuestionAnalysisToPdf(options: QuestionAnalysisExpor
           doc.setFontSize(8);
           doc.setTextColor(140, 140, 140);
           doc.text(
-            `Thời gian xuất: ${formatCurrentDateTime()} — Trang ${i}/${totalPages}`,
+            `Thời gian xuất: ${formatCurrentDateTime()} | Trang ${i}/${totalPages}`,
             pageWidth - margin,
             pageHeight - 8,
             { align: 'right' },
@@ -1246,10 +1249,10 @@ export async function exportQuestionAnalysis(
         await downloadQuestionChartPng(options);
         break;
     }
-    toast.success(`Đã xuất thành công file ${formatLabels[format]}`, { id: toastId });
+    toast.success(`Đã xuất thành công tệp ${formatLabels[format]}`, { id: toastId });
   } catch (error) {
     console.error('Export question analysis error:', error);
-    toast.error(`Xuất file ${formatLabels[format]} thất bại: ${(error as Error)?.message || 'Lỗi không xác định'}`, {
+    toast.error(`Xuất tệp ${formatLabels[format]} thất bại: ${(error as Error)?.message || 'Lỗi không xác định'}`, {
       id: toastId,
     });
     throw error;

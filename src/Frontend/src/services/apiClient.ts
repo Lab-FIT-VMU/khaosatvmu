@@ -17,7 +17,7 @@ export class ApiError extends Error {
     // Bộ chặn ghi tập trung ở backend trả cùng một mã cho mọi trang; cho nó câu chữ sẵn để
     // trang nào hiện error.message cũng đọc được.
     super(errorCode === 'PROFILE_READ_ONLY'
-      ? 'Hồ sơ đang dùng chỉ có quyền xem, không thực hiện được thao tác này.'
+      ? 'Hồ sơ làm việc hiện tại chỉ có quyền xem nên không lưu được thay đổi.'
       : errorCode);
     this.status = status;
     this.errorCode = errorCode;
@@ -82,19 +82,19 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
 export function commonApiErrorMessage(errorCode: string | null | undefined): string {
   switch (errorCode) {
-    case 'API_NETWORK_ERROR': return 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.';
-    case 'API_SERVER_ERROR': return 'Máy chủ gặp lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.';
-    case 'API_UNAUTHORIZED': return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-    case 'API_FORBIDDEN': return 'Bạn không có quyền thực hiện thao tác này.';
-    case 'API_NOT_FOUND': return 'Dữ liệu không còn tồn tại. Vui lòng tải lại trang.';
-    case 'API_INVALID_REQUEST': return 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.';
-    case 'API_PAYLOAD_TOO_LARGE': return 'Dữ liệu gửi lên vượt quá dung lượng cho phép. Vui lòng giảm kích thước và thử lại.';
-    case 'API_RATE_LIMITED': return 'Bạn gửi yêu cầu quá nhanh. Vui lòng chờ một lúc rồi thử lại.';
-    case 'API_INVALID_RESPONSE': return 'Máy chủ trả về dữ liệu không đúng định dạng. Vui lòng thử lại sau.';
-    case 'API_RESPONSE_READ_ERROR': return 'Không thể đọc hết phản hồi từ máy chủ. Vui lòng tải lại dữ liệu trước khi thử lại thao tác.';
-    case 'DATA_CONFLICT': return 'Dữ liệu bị trùng hoặc đã được thay đổi. Vui lòng tải lại và kiểm tra.';
-    case 'DATA_REFERENCE_CONFLICT': return 'Dữ liệu liên quan đã thay đổi hoặc đang được sử dụng. Vui lòng tải lại và kiểm tra.';
-    default: return 'Không thể thực hiện thao tác. Vui lòng thử lại.';
+    case 'API_NETWORK_ERROR': return 'Hệ thống không kết nối được tới máy chủ. Hãy kiểm tra đường truyền mạng rồi thử lại.';
+    case 'API_SERVER_ERROR': return 'Máy chủ đang gặp sự cố nên chưa xử lý được yêu cầu. Hãy thử lại sau ít phút hoặc báo Phòng Khảo thí và Đảm bảo chất lượng.';
+    case 'API_UNAUTHORIZED': return 'Phiên đăng nhập của bạn đã hết hạn. Hãy đăng nhập lại để tiếp tục.';
+    case 'API_FORBIDDEN': return 'Hồ sơ làm việc hiện tại không có quyền thực hiện thao tác này.';
+    case 'API_NOT_FOUND': return 'Bản ghi bạn đang mở không còn tồn tại trên hệ thống. Hãy tải lại trang để cập nhật danh sách mới nhất.';
+    case 'API_INVALID_REQUEST': return 'Thông tin gửi lên chưa đúng định dạng yêu cầu. Hãy kiểm tra lại các trường vừa nhập.';
+    case 'API_PAYLOAD_TOO_LARGE': return 'Dữ liệu hoặc tệp tải lên vượt quá dung lượng cho phép. Hãy giảm dung lượng tệp rồi gửi lại.';
+    case 'API_RATE_LIMITED': return 'Tài khoản của bạn gửi quá nhiều yêu cầu trong thời gian ngắn. Hãy chờ khoảng một phút rồi thử lại.';
+    case 'API_INVALID_RESPONSE': return 'Máy chủ trả về dữ liệu không đúng định dạng nên hệ thống chưa hiển thị được. Hãy tải lại trang.';
+    case 'API_RESPONSE_READ_ERROR': return 'Đường truyền bị gián đoạn trước khi hệ thống nhận đủ dữ liệu từ máy chủ. Hãy tải lại trang trước khi thao tác tiếp.';
+    case 'DATA_CONFLICT': return 'Dữ liệu vừa nhập bị trùng hoặc đã có người khác cập nhật trước đó. Hãy tải lại trang để kiểm tra.';
+    case 'DATA_REFERENCE_CONFLICT': return 'Bản ghi này đang gắn với dữ liệu khác trong hệ thống nên chưa thể thay đổi. Hãy tải lại trang để kiểm tra các mục liên quan.';
+    default: return 'Hệ thống chưa xử lý được yêu cầu vừa gửi. Hãy tải lại trang rồi thử lại.';
   }
 }
 

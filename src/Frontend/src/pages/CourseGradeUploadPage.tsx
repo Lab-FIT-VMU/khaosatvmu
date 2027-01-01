@@ -192,7 +192,7 @@ export function CourseGradeUploadPage() {
           <Upload size={20} aria-hidden="true" />
           <div>
             <h2>Tải lên dữ liệu điểm</h2>
-            <p>Chọn học kỳ rồi nạp file “Điểm học tập của SV theo kỳ”. Kỳ phải có danh sách lớp học phần trước.</p>
+            <p>Chọn học kỳ và nạp tệp "Điểm học tập của SV theo kỳ". Học kỳ cần có danh sách lớp học phần trước.</p>
           </div>
         </div>
         <div className="course-grade-heading__summary" aria-label="Tóm tắt">

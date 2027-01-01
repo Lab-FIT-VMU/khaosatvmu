@@ -59,7 +59,7 @@ public sealed class EfGraduationAnalyticsV3Service(
             {
                 throw new GraduationAnalyticsException(
                     GraduationAnalyticsV3ErrorCodes.ConcurrentReplace,
-                    "Dữ liệu đợt đã được người khác cập nhật. Hãy tải lại preview trước khi import lại.");
+                    "Người khác vừa cập nhật dữ liệu của đợt này. Tải lại bản xem trước rồi nhập lại dữ liệu.");
             }
             if (activeRevision.AggregateHash == aggregateHash)
             {
@@ -73,14 +73,14 @@ public sealed class EfGraduationAnalyticsV3Service(
             {
                 throw new GraduationAnalyticsException(
                     GraduationAnalyticsV3ErrorCodes.ReplaceReasonRequired,
-                    "Phải nhập lý do khi import lại một đợt đã có dữ liệu.");
+                    "Đợt này đã có dữ liệu. Vui lòng nhập lý do nhập lại.");
             }
         }
         else if (command.ExpectedActiveRevisionId.HasValue)
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsV3ErrorCodes.ConcurrentReplace,
-                "Đợt chưa tồn tại hoặc đã thay đổi. Hãy tải lại trước khi import.");
+                "Đợt chưa tồn tại hoặc đã thay đổi. Vui lòng tải lại trước khi nhập dữ liệu.");
         }
 
         var orderValue = command.ReviewYear * 12 + command.ReviewMonth;
@@ -493,7 +493,7 @@ public sealed class EfGraduationAnalyticsV3Service(
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Kết quả parser không thỏa các tổng kiểm soát import.");
+                "Tổng số liệu đọc từ tệp không khớp với số liệu kiểm tra khi nhập.");
         }
     }
 

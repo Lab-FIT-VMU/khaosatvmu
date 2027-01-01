@@ -17,7 +17,7 @@ import {
 
   Màu thuộc bộ màu chung ở trang Design System (utils/designTokens.ts): chỉnh ở đó thì
   mọi trang đổi theo. Mỗi người tự
-  chỉnh, lưu trên trình duyệt. Màu tới trang qua biến CSS `--status-<khoá>` đặt trên <html>.
+  chỉnh, lưu trên trình duyệt. Màu tới trang qua biến CSS `--status-<khóa>` đặt trên <html>.
 */
 
 export type StatusTone = DesignTone;
@@ -33,7 +33,7 @@ export const statusColorPresets: readonly StatusColorPreset[] = designPresets;
 
 /**
  * Một màu chỉnh được trên trang, kèm nhãn đúng như chữ trong bảng.
- * `key` là khoá trong bộ màu chung (biến CSS `--status-<key>`); bỏ trống thì dùng `tone`
+ * `key` là khóa trong bộ màu chung (biến CSS `--status-<key>`); bỏ trống thì dùng `tone`
  * (ba màu trạng thái "success" / "warning" / "danger"). `group` gom các màu cùng một chỉ số
  * thành một nhóm trong bảng chọn.
  */

@@ -358,6 +358,10 @@
   border: 1px solid var(--grid-line-strong);
 }
 
+.campaign-table {
+  table-layout: fixed;
+}
+
 .campaign-table,
 .wizard-table {
   width: 100%;
@@ -408,7 +412,7 @@
 }
 
 .campaign-primary-cell {
-  min-width: 240px;
+  min-width: 0;
 }
 
 .campaign-primary-value {
@@ -431,7 +435,7 @@
 }
 
 .campaign-link-cell {
-  min-width: 210px;
+  min-width: 0;
 }
 
 .campaign-link-row,
@@ -443,12 +447,14 @@
 
 .campaign-link-input {
   min-width: 0;
+  width: 100%;
+  flex: 1 1 auto;
   background: var(--operations-muted);
   color: var(--operations-primary-dark);
 }
 
 .campaign-schedule-cell {
-  min-width: 180px;
+  min-width: 0;
 }
 
 .campaign-status-row {
@@ -1597,7 +1603,8 @@
 }
 
 .semester-survey-card .campaign-link-input {
-  min-width: 260px;
+  min-width: 0;
+  width: 100%;
 }
 
 .semester-survey-card .campaign-row-actions .btn {

@@ -102,7 +102,7 @@ public sealed partial class EfGraduationAnalyticsV3Service(
             .FirstOrDefault()
             ?? throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                $"Chưa có khoá học ứng với năm học {command.AcademicYearStart}–{command.AcademicYearStart + 1}. Hãy vào Danh mục đào tạo → Khoá ngành đào tạo, tạo khoá học tương ứng rồi tải lại tệp.");
+                $"Chưa có khóa học ứng với năm học {command.AcademicYearStart}–{command.AcademicYearStart + 1}. Vào Danh mục đào tạo → Khóa ngành đào tạo để tạo khóa học tương ứng rồi tải lại tệp.");
 
         // Mỗi khoá ngành một dòng; bốn xếp loại cộng lại bằng tổng tốt nghiệp.
         var cohortMajorIdByKey = await (
@@ -122,7 +122,7 @@ public sealed partial class EfGraduationAnalyticsV3Service(
             {
                 throw new GraduationAnalyticsException(
                     GraduationAnalyticsErrorCodes.InvalidImport,
-                    $"Không tìm thấy khoá ngành đào tạo cho '{aggregate.ProgramNameRaw}' khoá {aggregate.CohortCode}. Hãy vào Danh mục đào tạo → Khoá ngành đào tạo để bổ sung rồi tải lại tệp.");
+                    $"Không tìm thấy khóa ngành đào tạo cho '{aggregate.ProgramNameRaw}' khóa {aggregate.CohortCode}. Vào Danh mục đào tạo → Khóa ngành đào tạo để bổ sung rồi tải lại tệp.");
             }
 
             if (!rows.TryGetValue(cohortMajorId, out var row))
@@ -163,7 +163,7 @@ public sealed partial class EfGraduationAnalyticsV3Service(
             {
                 throw new GraduationAnalyticsException(
                     GraduationAnalyticsV3ErrorCodes.ConcurrentReplace,
-                    "Dữ liệu đợt đã được người khác cập nhật. Hãy tải lại preview trước khi import lại.");
+                    "Người khác vừa cập nhật dữ liệu của đợt này. Tải lại bản xem trước rồi nhập lại dữ liệu.");
             }
             if (activeRevision.AggregateHash == aggregateHash)
             {
@@ -177,14 +177,14 @@ public sealed partial class EfGraduationAnalyticsV3Service(
             {
                 throw new GraduationAnalyticsException(
                     GraduationAnalyticsV3ErrorCodes.ReplaceReasonRequired,
-                    "Phải nhập lý do khi import lại một đợt đã có dữ liệu.");
+                    "Đợt này đã có dữ liệu. Vui lòng nhập lý do nhập lại.");
             }
         }
         else if (command.ExpectedActiveRevisionId.HasValue)
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsV3ErrorCodes.ConcurrentReplace,
-                "Đợt chưa tồn tại hoặc đã thay đổi. Hãy tải lại trước khi import.");
+                "Đợt chưa tồn tại hoặc đã thay đổi. Vui lòng tải lại trước khi nhập dữ liệu.");
         }
 
         var orderValue = command.ReviewYear * 12 + command.ReviewMonth;
@@ -738,7 +738,7 @@ public sealed partial class EfGraduationAnalyticsV3Service(
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Kết quả parser không thỏa các tổng kiểm soát import.");
+                "Tổng số liệu đọc từ tệp không khớp với số liệu kiểm tra khi nhập.");
         }
     }
 

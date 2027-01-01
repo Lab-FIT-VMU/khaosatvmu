@@ -197,8 +197,8 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
       setReviewConfirming(null);
       setReviewNotice(
         sentiment === ''
-          ? 'Đã bỏ hiệu chỉnh, nhãn quay về kết quả của model.'
-          : 'Đã lưu nhãn hiệu chỉnh.',
+          ? 'Đã khôi phục nhãn tự động.'
+          : 'Đã lưu nhãn bạn vừa sửa.',
       );
       // Tải lại bảng để KPI và biểu đồ phân bố khớp với nhãn vừa sửa.
       await loadComments({ silent: true });
@@ -288,7 +288,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
         // Bề rộng vừa đủ 3 ký tự kiểu "N02" (26,9px) cộng đệm ngang của ô; mọi nhóm
         // lớp trong CSDL đều đúng 3 ký tự nên không có giá trị nào bị cắt.
         key: 'sectionName',
-        header: 'Lớp',
+        header: 'Lớp học phần',
         width: '52px',
         sortValue: (item) => item.sectionName,
         filterValue: (item) => item.sectionName,
@@ -378,7 +378,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
         key: 'sentiment',
         header: 'Phân loại cảm xúc',
         headerHint:
-          'Phần trăm cho biết hệ thống chắc chắn đến mức nào khi nhận định một ý kiến là tích cực, tiêu cực, trung tính hoặc vừa khen vừa chê. Ví dụ: 91% nghĩa là hệ thống khá chắc với nhận định đang hiển thị. Kết quả này chỉ để tham khảo, có thể chưa chính xác và người có quyền có thể sửa lại sau khi đọc nội dung góp ý.',
+          'Phần trăm thể hiện mức độ chắc chắn của mô hình khi gắn nhãn (ví dụ 91%). Kết quả phân loại tự động chỉ để tham khảo; cán bộ có quyền sửa lại sau khi đọc nội dung gốc.',
         width: '130px',
         // Lọc kiểu Excel theo NHÃN (đúng yêu cầu nghiệp vụ) nhưng sắp xếp theo ĐỘ TIN CẬY:
         // việc cần làm nhiều nhất trên bảng này là tìm ra những câu model đoán chưa chắc để
@@ -437,11 +437,11 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
         'Số ý kiến đã hiệu chỉnh thủ công': report?.manuallyReviewedCount ?? 0,
       },
       summaryNotes: [
-        'Dữ liệu bao gồm các ý kiến mở do sinh viên phản hồi trong bài khảo sát học phần.',
+        'Dữ liệu bao gồm các ý kiến mở do sinh viên phản hồi trong đợt khảo sát học phần.',
         'Hệ thống bảo đảm hoàn toàn tính ẩn danh: không lưu thông tin người gửi.',
-        'Cột Phân loại cảm xúc do mô hình tự động gán, cần đối chiếu nội dung gốc trước khi kết luận.',
+        'Cột Phân loại cảm xúc hiển thị nhãn tự động hoặc nhãn đã chỉnh sửa. Cần đọc ý kiến gốc trước khi rút ra nhận định.',
         'Nhãn "Chưa chắc chắn" nghĩa là hệ thống chưa đủ căn cứ kết luận, không phải ý kiến trung tính.',
-        'Độ tin cậy là xác suất của mô hình cho nhãn dự đoán; ý kiến đã hiệu chỉnh thủ công ghi "Đã hiệu chỉnh" vì nhãn do người đặt.',
+        'Với nhãn tự động, độ tin cậy là xác suất mô hình tính cho nhãn đó. Nếu người có quyền đã sửa nhãn, cột này hiển thị "Nhãn đã sửa".',
       ],
       // Cột khai theo đúng bảng đang hiển thị: cùng tiêu đề, cùng cách in giá trị.
       columns: [
@@ -470,17 +470,17 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
           // thay vì để trống khiến người đọc tưởng thiếu dữ liệu.
           format: (val: unknown, row: OpenCommentItem) =>
             row.isManuallyReviewed
-              ? 'Đã hiệu chỉnh'
+              ? 'Nhãn đã sửa'
               : val === null || val === undefined
                 ? ''
                 : Number((Number(val) * 100).toFixed(0)),
         },
         {
           key: 'isManuallyReviewed',
-          header: 'Trạng thái hiệu chỉnh',
+          header: 'Nguồn nhãn cảm xúc',
           width: 20,
           align: 'left' as const,
-          format: (val: unknown) => (val ? 'Đã hiệu chỉnh thủ công' : 'Kết quả của model'),
+          format: (val: unknown) => (val ? 'Nhãn đã sửa' : 'Nhãn tự động'),
         },
         { key: 'additionalComments', header: 'Nội dung ý kiến đóng góp', width: 45 },
       ],
@@ -495,6 +495,9 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
         <div className="reports-exec-heading">
           <div>
             <h2>Phân tích ý kiến mở do sinh viên đóng góp</h2>
+            <p className="reports-exec-card-note" style={{ margin: '4px 0 0' }}>
+              Tổng hợp toàn bộ góp ý tự do (ẩn danh) sinh viên viết thêm trong phiếu khảo sát. Bấm vào từng dòng trong bảng bên dưới để đọc trọn phiếu và chỉnh lại nhãn phân loại nếu cần.
+            </p>
           </div>
         </div>
       </header>
@@ -521,12 +524,12 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                 </strong>
                 <span className="reports-overview-kpi-unit">ý kiến</span>
               </div>
-              <span className="reports-overview-kpi-sub">Sinh viên tự nhập, không giới hạn chủ đề</span>
+              <span className="reports-overview-kpi-sub">Tổng số ý kiến tự do do sinh viên nhập thêm trong đợt khảo sát.</span>
             </div>
 
             <div
               className="reports-overview-kpi-card"
-              title="Tỷ lệ phiếu có ý kiến trên tổng số lượt nộp"
+              title="Tỷ lệ phiếu có ý kiến mở trên tổng số phiếu đã thu"
             >
               <span className="reports-overview-kpi-label">Tỷ lệ phiếu có ý kiến</span>
               <div className="reports-overview-kpi-value">
@@ -535,10 +538,10 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                     ? '...'
                     : report && report.totalComments > 0 && report.commentRate === 0
                       ? '< 0,1%'
-                      : `${report?.commentRate ?? 0}%`}
+                      : `${formatDecimal(report?.commentRate ?? 0, 1)}%`}
                 </strong>
               </div>
-              <span className="reports-overview-kpi-sub">Trên tổng số phiếu đã thu</span>
+              <span className="reports-overview-kpi-sub">Tỷ lệ tính bằng số phiếu có ý kiến mở chia cho tổng số phiếu đã thu.</span>
             </div>
 
             <div
@@ -550,23 +553,23 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                 <strong className="reports-overview-kpi-num">
                   {loading ? '...' : (report?.sectionCountWithComments ?? 0).toLocaleString('vi-VN')}
                 </strong>
-                <span className="reports-overview-kpi-unit">lớp</span>
+                <span className="reports-overview-kpi-unit">lớp học phần</span>
               </div>
-              <span className="reports-overview-kpi-sub">Có ít nhất một ý kiến mở</span>
+              <span className="reports-overview-kpi-sub">Số lớp học phần có ít nhất một sinh viên gửi ý kiến đóng góp.</span>
             </div>
 
             <div
               className="reports-overview-kpi-card"
               title="Số giảng viên nhận được ý kiến phản hồi mở"
             >
-              <span className="reports-overview-kpi-label">Giảng viên nhận ý kiến</span>
+              <span className="reports-overview-kpi-label">Giảng viên có ý kiến mở</span>
               <div className="reports-overview-kpi-value">
                 <strong className="reports-overview-kpi-num">
                   {loading ? '...' : (report?.lecturerCountWithComments ?? 0).toLocaleString('vi-VN')}
                 </strong>
                 <span className="reports-overview-kpi-unit">giảng viên</span>
               </div>
-              <span className="reports-overview-kpi-sub">Được sinh viên nhắc tới trong ý kiến</span>
+              <span className="reports-overview-kpi-sub">Số giảng viên phụ trách các lớp có sinh viên gửi ý kiến đóng góp.</span>
             </div>
           </div>
         </div>
@@ -594,9 +597,10 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
             data={report?.comments ?? []}
             searchValue={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Tìm kiếm nội dung ý kiến, môn học, lớp, giảng viên, khoa, bộ môn..."
+            searchPlaceholder="Tìm kiếm nội dung ý kiến, học phần, lớp học phần, giảng viên, khoa, bộ môn..."
             exportConfig={exportConfig}
-            emptyMessage="Không tìm thấy ý kiến mở nào phù hợp."
+            emptyMessage="Không có ý kiến mở nào khớp với bộ lọc hiện tại."
+          itemLabel="ý kiến"
             keyExtractor={(item) => String(item.responseId)}
             showIndex={true}
             pageSize={pageSize}
@@ -677,7 +681,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                     className={`response-validity${activeModalComment.isValid ? '' : ' is-rejected'}`}
                     style={{ fontSize: '11px', padding: '1px 6px', marginLeft: '4px' }}
                   >
-                    {activeModalComment.isValid ? 'Hợp lệ' : 'Bị lọc'}
+                    {activeModalComment.isValid ? 'Hợp lệ' : 'Không hợp lệ'}
                   </span>
                 </div>
               </div>
@@ -752,17 +756,17 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                 </div>
 
                 <p className="sentiment-review-hint">
-                  Kết quả do mô hình tự động tạo, cần đối chiếu nội dung gốc trước khi kết luận.
-                  Nhãn “Chưa chắc chắn” nghĩa là hệ thống chưa đủ căn cứ, khác hẳn “Trung tính”.
+                  Cần đọc nội dung ý kiến gốc của sinh viên trước khi rút ra nhận định.
+                  Nhãn "Chưa chắc chắn" nghĩa là chưa đủ căn cứ phân loại, khác với nhãn "Trung tính".
                 </p>
 
                 {activeModalComment.isManuallyReviewed && (
                   <p className="sentiment-review-saved">
                     <Check size={14} aria-hidden="true" />
                     <span>
-                      Đã được hiệu chỉnh thủ công.
+                      Cán bộ phụ trách đã kiểm tra và chỉnh sửa nhãn phân loại này.
                       {activeModalComment.confidence !== null && (
-                        <> Độ tin cậy hiển thị phía trên là của dự đoán mô hình, không thuộc nhãn người đặt.</>
+                        <> Độ tin cậy chỉ áp dụng cho nhãn tự động.</>
                       )}
                     </span>
                   </p>
@@ -782,11 +786,11 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                       <div className="sentiment-review-confirm" role="alertdialog">
                         <span>
                           {reviewConfirming === ''
-                            ? 'Xác nhận bỏ hiệu chỉnh và quay về nhãn của mô hình?'
-                            : `Xác nhận đặt nhãn “${
+                            ? 'Khôi phục nhãn tự động cho ý kiến này?'
+                            : `Xác nhận đặt nhãn "${
                                 SENTIMENT_OPTIONS.find((option) => option.value === reviewConfirming)
                                   ?.label ?? ''
-                              }” cho ý kiến này? Nhãn do người đặt sẽ được ưu tiên khi thống kê.`}
+                              }" cho ý kiến này? Nhãn do cán bộ đặt sẽ được ưu tiên khi thống kê.`}
                         </span>
                         <div className="sentiment-review-buttons">
                           <button
@@ -808,7 +812,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                             disabled={reviewSaving}
                             onClick={() => setReviewConfirming(null)}
                           >
-                            Huỷ
+                            Hủy
                           </button>
                         </div>
                       </div>
@@ -848,7 +852,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                             onClick={() => setReviewConfirming(reviewDraft)}
                           >
                             <Save size={14} aria-hidden="true" />
-                            <span>Lưu nhãn hiệu chỉnh</span>
+                            <span>Lưu nhãn đã sửa</span>
                           </button>
                           {activeModalComment.isManuallyReviewed && (
                             <button
@@ -858,7 +862,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                               onClick={() => setReviewConfirming('')}
                             >
                               <Undo2 size={14} aria-hidden="true" />
-                              <span>Bỏ hiệu chỉnh</span>
+                              <span>Khôi phục nhãn tự động</span>
                             </button>
                           )}
                         </div>
@@ -868,7 +872,7 @@ export const OpenCommentAnalysis: React.FC<OpenCommentAnalysisProps> = ({
                 ) : (
                   !canReview && (
                     <p className="sentiment-review-hint">
-                      Chỉ tài khoản được cấp quyền hiệu chỉnh cảm xúc mới sửa được nhãn này.
+                      Tài khoản chưa có quyền chỉnh sửa nhãn phân loại ý kiến.
                     </p>
                   )
                 )}

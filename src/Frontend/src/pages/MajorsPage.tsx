@@ -123,7 +123,7 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
   const handleImport = async (rows: ImportMajorRow[]): Promise<CatalogImportResponse> => {
     const result = await onImportMajors(rows);
     if (result.createdCount > 0) {
-      toast.success(`Đã import ${result.createdCount} ngành đào tạo`, {
+      toast.success(`Đã nhập ${result.createdCount} ngành đào tạo`, {
         description: result.skippedCount > 0 ? `${result.skippedCount} dòng bị bỏ qua` : undefined,
       });
     } else {
@@ -161,7 +161,7 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
     },
     {
       key: 'facultyId',
-      header: 'Khoa viện',
+      header: 'Khoa / Viện',
       width: '30%',
       filterValue: (item) => facultyNameOf(item.facultyId),
       render: (item) => facultyNameOf(item.facultyId),
@@ -172,7 +172,7 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
   if (!readOnly) {
     columns.push({
         key: 'actions',
-        header: 'Hành động',
+        header: 'Thao tác',
         width: '12%',
         render: (item) => (
           <div className="catalog-actions">
@@ -206,7 +206,7 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
       <header className="catalog-page-header">
         <div>
           <h2>Danh mục ngành đào tạo</h2>
-          <p>Bảng "Majors".</p>
+          <p>Quản lý danh sách ngành đào tạo và khoa / viện phụ trách.</p>
         </div>
       </header>
 
@@ -232,10 +232,11 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
             onClick={() => setIsImportOpen(true)}
           >
             <FileSpreadsheet aria-hidden="true" size={16} />
-            <span>Import Excel</span>
+            <span>Nhập từ Excel</span>
           </button>
         )}
         emptyMessage="Chưa có ngành đào tạo nào trong danh mục."
+        itemLabel="ngành đào tạo"
         keyExtractor={(item) => String(item.majorId)}
         pageSize={20}
       />
@@ -273,13 +274,13 @@ export const MajorsPage: React.FC<MajorsPageProps> = ({
             />
           </div>
           <div className="form-group">
-            <label htmlFor="major-faculty">Khoa viện</label>
+            <label htmlFor="major-faculty">Khoa / Viện</label>
             <SearchableSelect
               id="major-faculty"
               value={form.facultyId}
               onChange={(value) => updateForm({ facultyId: value })}
               required
-              placeholder="Chọn khoa viện"
+              placeholder="Chọn khoa / viện"
               options={faculties.map((faculty) => ({
                 value: String(faculty.facultyId),
                 label: faculty.facultyName,

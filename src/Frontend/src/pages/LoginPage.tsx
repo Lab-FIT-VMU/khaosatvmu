@@ -6,9 +6,9 @@ import {
   GraduationCap,
   LogIn,
   Mail,
+  Presentation,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react';
 import { authMessage } from '../auth/authMessages';
 import { useAuth } from '../auth/authContext';
@@ -58,21 +58,16 @@ export function LoginPage() {
           <img className="auth-brand-mark" src="/vmu-logo.png" alt="" aria-hidden="true" />
           <div>
             <p>TRƯỜNG ĐẠI HỌC HÀNG HẢI VIỆT NAM</p>
-            <span>Hệ thống Đánh giá chất lượng đào tạo</span>
+            <span>Hệ thống Khảo sát chất lượng đào tạo</span>
           </div>
-        </div>
-        <div className="auth-secure-label">
-          <ShieldCheck aria-hidden="true" />
-          Cổng truy cập an toàn
         </div>
       </header>
 
       <section className="auth-login-content" aria-labelledby="login-title">
         <div className="auth-context-panel">
-          <span className="auth-section-label">HỆ THỐNG NỘI BỘ</span>
-          <h1>Quản lý khảo sát và chất lượng đào tạo</h1>
+          <h1>Quản lý khảo sát chất lượng đào tạo</h1>
           <p>
-            Không gian làm việc dành cho cán bộ, giảng viên và đơn vị quản lý được cấp quyền.
+            Hệ thống dành cho cán bộ, giảng viên và lãnh đạo các khoa / viện, bộ môn và phòng ban đã được cấp quyền.
           </p>
           <div className="auth-context-list" aria-label="Phạm vi hệ thống">
             <div>
@@ -81,19 +76,22 @@ export function LoginPage() {
             </div>
             <div>
               <Building2 aria-hidden="true" />
-              <span>Đánh giá chương trình đào tạo</span>
+              <span>Khảo sát chương trình đào tạo</span>
+            </div>
+            <div>
+              <Presentation aria-hidden="true" />
+              <span>Khảo sát giảng viên</span>
             </div>
           </div>
         </div>
 
         <div className="auth-panel" aria-busy={busy}>
           <div className="auth-panel-heading">
-            <span className="auth-section-label">XÁC THỰC TÀI KHOẢN</span>
             <h2 id="login-title">Đăng nhập hệ thống</h2>
           </div>
 
           <p className="auth-panel-copy">
-            Tiếp tục bằng tài khoản Google đã được quản trị viên cấp quyền.
+            Bạn hãy đăng nhập bằng tài khoản Google đã được cấp quyền. Nếu tài khoản chưa có hồ sơ làm việc, hãy liên hệ Phòng Khảo thí và Đảm bảo chất lượng.
           </p>
 
           {error && (
@@ -138,7 +136,7 @@ export function LoginPage() {
                 disabled={busy}
               >
                 <FlaskConical aria-hidden="true" />
-                {busy ? 'Đang đăng nhập...' : 'Tài khoản thử nghiệm'}
+                {busy ? 'Đang đăng nhập...' : 'Đăng nhập thử nghiệm (nội bộ)'}
               </button>
             )}
 
@@ -156,14 +154,15 @@ export function LoginPage() {
           </div>
 
           <div className="auth-domain-note">
-            Chỉ tài khoản Google có trong danh sách được cấp quyền mới có thể truy cập.
+            Hỗ trợ cấp quyền truy cập:{' '}
+            <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
           </div>
         </div>
       </section>
 
       <footer className="auth-site-footer">
-        <span>VMU Survey Operations</span>
-        <span>Phiên truy cập được bảo vệ</span>
+        <span>Phòng Khảo thí và Đảm bảo chất lượng, Trường Đại học Hàng hải Việt Nam</span>
+        <span>Hỗ trợ kỹ thuật: {supportEmail}</span>
       </footer>
 
       <Modal
@@ -180,12 +179,11 @@ export function LoginPage() {
             <span className="auth-section-label">QUYỀN TRUY CẬP</span>
             <h4>Chưa thể vào hệ thống</h4>
             <p>
-              Tài khoản Google của bạn đã được xác thực, nhưng chưa có hồ sơ làm việc đang hoạt
-              động trên hệ thống.
+              Tài khoản Google đã được xác thực nhưng chưa có hồ sơ làm việc hoạt động trên hệ thống.
             </p>
             <p>
-              Vui lòng gửi email tới Phòng Khảo thí và Đảm bảo chất lượng, kèm theo họ tên, đơn
-              vị công tác và địa chỉ Google vừa đăng nhập để được kiểm tra và cấp quyền.
+              Vui lòng gửi email tới Phòng Khảo thí và Đảm bảo chất lượng kèm họ tên, đơn vị công
+              tác và địa chỉ email vừa đăng nhập để được cấp quyền.
             </p>
           </div>
 

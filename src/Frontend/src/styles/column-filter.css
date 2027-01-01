@@ -3,6 +3,10 @@
    A→Z / Z→A, ô tìm kiếm, danh sách tích chọn và hai nút OK / Cancel.
    --------------------------------------------------------------------------- */
 
+th:has(.column-filter-button) {
+  padding-right: 22px !important;
+}
+
 .column-filter-button {
   display: inline-flex;
   align-items: center;

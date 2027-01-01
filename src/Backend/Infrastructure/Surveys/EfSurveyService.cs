@@ -3648,10 +3648,11 @@ public sealed partial class EfSurveyService(
             .ToList();
 
         var dashboardScores = allSections.Select(x => x.AverageScore).ToList();
+        var warningScoreCutoff = WarningScoreCutoff(dashboardScores);
         var courseRows = await BuildCourseDiagnosisAsync(
             header.SurveyTemplateId,
             sections,
-            WarningScoreCutoff(dashboardScores),
+            warningScoreCutoff,
             dashboardScores.Count == 0 ? 0m : Math.Round(dashboardScores.Average(), 3),
             SampleStandardDeviation(dashboardScores),
             allSections,
@@ -3678,7 +3679,9 @@ public sealed partial class EfSurveyService(
             totalClassSize,
             totalClassSize == 0
                 ? 0m
-                : Math.Round((decimal)totalResponseCount / totalClassSize * 100, 3)));
+                : Math.Round((decimal)totalResponseCount / totalClassSize * 100, 3),
+            warningScoreCutoff,
+            ReportThresholds.WideSpread));
     }
 
     public async Task<SurveyOperationResult<SurveyScopeAnalysisDto>> GetSurveyScopeAnalysisAsync(

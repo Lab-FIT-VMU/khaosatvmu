@@ -23,7 +23,7 @@ export function setActiveSemesterSurveyId(value: string | number | null | undefi
  */
 export function campaignPlaceholder(loading: boolean, campaignCount: number): string {
   if (loading) return 'Đang tải đợt khảo sát...';
-  return campaignCount === 0 ? 'Chưa có đợt nào' : 'Chọn đợt khảo sát';
+  return campaignCount === 0 ? 'Chưa có đợt khảo sát nào' : 'Chọn đợt khảo sát';
 }
 
 export function selectAvailableSemesterSurveyId<T extends { semesterSurveyId: number }>(

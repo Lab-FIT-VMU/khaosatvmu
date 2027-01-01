@@ -150,7 +150,7 @@ export const QuestionAnalysisChart: React.FC<QuestionAnalysisChartProps> = ({
   responseCount,
   title = 'Phân tích kết quả theo câu hỏi',
   showDistributionTable = true,
-  emptyMessage = 'Chưa có dữ liệu phân tích câu hỏi cho bài khảo sát này.',
+  emptyMessage = 'Hiện chưa có dữ liệu phân tích câu hỏi cho đợt khảo sát này.',
   exportMetadata,
 }) => {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
@@ -586,7 +586,7 @@ export const QuestionAnalysisChart: React.FC<QuestionAnalysisChartProps> = ({
                         <small>{option.displayText}</small>
                       </th>
                     ))}
-                    <th className="section-analysis-avg-col">Điểm TB</th>
+                    <th className="section-analysis-avg-col">Điểm trung bình</th>
                     <th className="analysis-table-rating-col">Đánh giá</th>
                   </tr>
                 </thead>
@@ -618,7 +618,7 @@ export const QuestionAnalysisChart: React.FC<QuestionAnalysisChartProps> = ({
                             nằm trong tooltip vì bảng này rất dài. */}
                         <td
                           className="campaign-primary-cell analysis-question-cell"
-                          title={`${question.questionText} — ${question.totalAnswers} lượt trả lời`}
+                          title={`${question.questionText} (${question.totalAnswers.toLocaleString('vi-VN')} phiếu)`}
                         >
                           {question.questionText}
                         </td>

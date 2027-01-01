@@ -74,15 +74,15 @@ export const MARKER_LABELS: Record<string, CodeLabel> = {
 export const STABLE_LABELS: Record<string, CodeLabel> = {
   "O1": {
     "name": "Điểm quá trình đồng đều giữa các lớp",
-    "description": "Khoảng tin cậy cho thấy mức chênh lệch điểm quá trình giữa các lớp nằm dưới ngưỡng lưu ý (ngược với “Điểm quá trình chênh lệch giữa các lớp”)."
+    "description": "Khoảng tin cậy cho thấy mức chênh lệch điểm quá trình giữa các lớp nằm dưới ngưỡng lưu ý (ngược với \"Điểm quá trình chênh lệch giữa các lớp\")."
   },
   "O2": {
     "name": "Điểm thi đồng đều giữa các lớp",
-    "description": "Khoảng tin cậy cho thấy mức chênh lệch điểm thi giữa các lớp nằm dưới ngưỡng lưu ý (ngược với “Điểm thi chênh lệch giữa các lớp”)."
+    "description": "Khoảng tin cậy cho thấy mức chênh lệch điểm thi giữa các lớp nằm dưới ngưỡng lưu ý (ngược với \"Điểm thi chênh lệch giữa các lớp\")."
   },
   "O3": {
     "name": "Điểm quá trình khớp tốt với điểm thi",
-    "description": "Hệ số tương quan giữa điểm quá trình và điểm thi của cả học phần từ {d3_r_hp} trở lên, cận dưới khoảng tin cậy không thấp hơn ngưỡng lưu ý (ngược với “Điểm quá trình ít phản ánh điểm thi”)."
+    "description": "Hệ số tương quan giữa điểm quá trình và điểm thi của cả học phần từ {d3_r_hp} trở lên, cận dưới khoảng tin cậy không thấp hơn ngưỡng lưu ý (ngược với \"Điểm quá trình ít phản ánh điểm thi\")."
   },
   "O4": {
     "name": "Tỷ lệ mất tư cách đồng đều giữa các lớp",
@@ -90,7 +90,7 @@ export const STABLE_LABELS: Record<string, CodeLabel> = {
   },
   "O5": {
     "name": "Tỷ lệ trượt do điểm thi ở mức thông thường",
-    "description": "Khoảng tin cậy cho thấy tỷ lệ trượt do điểm thi của học phần nằm dưới ngưỡng lưu ý, và tỷ lệ này không cao hơn rõ so với các kỳ trước của chính học phần."
+    "description": "Khoảng tin cậy cho thấy tỷ lệ trượt do điểm thi của học phần nằm dưới ngưỡng lưu ý và không cao hơn rõ so với các kỳ trước của chính học phần."
   },
   "O6": {
     "name": "Điểm thi ổn định so với lần mở gần nhất",

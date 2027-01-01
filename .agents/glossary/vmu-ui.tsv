@@ -1,0 +1,24 @@
+# Bảng thuật ngữ giao diện VMU (ưu tiên cao hơn từ điển mặc định của vietnamese-drill)
+en	vi	alt	avoid	cat	match	src	note
+file	tệp		tập tin;file	file	w	VMU	Thống nhất dùng "tệp" trên giao diện
+delete	xóa		xoá;huỷ	action	w	VMU	Dấu thanh mới, không dùng "hủy" cho xóa
+cancel	hủy		huỷ	action	w	VMU	Dấu thanh mới
+course	học phần		môn học	edu	w	VMU	Chuẩn thuật ngữ đào tạo VMU
+course section	lớp học phần		lớp môn học;lớp HP;nhóm lớp	edu	w	VMU	Chuẩn thuật ngữ đào tạo VMU
+cohort	khóa học		khoá học	edu	w	VMU	Dấu thanh mới
+cohort major	khóa ngành	khóa ngành đào tạo	khoá ngành	edu	w	VMU	Dấu thanh mới, ưu tiên gọi khóa ngành
+department	bộ môn		phòng ban	edu	w	VMU	Trong cơ cấu khoa/bộ môn
+faculty	khoa / viện		khoa viện	edu	w	VMU	Đơn vị đào tạo cấp khoa/viện
+survey campaign	đợt khảo sát		bài khảo sát;chiến dịch;cuộc khảo sát;phiếu đánh giá	survey	w	VMU	Tên chuẩn cho cuộc triển khai khảo sát
+question template	bộ câu hỏi		mẫu phiếu;bộ tiêu chí	survey	w	VMU	Tên chuẩn cho mẫu cấu trúc câu hỏi
+response	phiếu		lượt trả lời;phiếu trả lời;phiếu phản hồi;bài làm	survey	w	VMU	Thống nhất gọi phiếu trong thống kê
+respondent	sinh viên	giảng viên	người học;người trả lời	survey	w	VMU	Nêu rõ sinh viên hoặc giảng viên
+link	đường dẫn		liên kết;link	ui	w	VMU	Dùng cho đường dẫn khảo sát
+publish	công bố kết quả		phát hành kết quả	survey	w	VMU	Thống nhất với nút Công bố kết quả
+submit	nộp phiếu	gửi phiếu	gửi đi	survey	w	VMU	Dùng cho phiếu khảo sát
+failed	không được		thất bại;không thành công	error	w	VMU	Lỗi UI ưu tiên "Không ... được"
+module	chức năng		mô-đun;module	ui	w	VMU	Giao diện người dùng dùng "chức năng"
+tab	mục		tab	ui	w	VMU	Hạn chế dùng từ "tab" trong câu văn hiển thị
+import	nhập từ Excel	nhập dữ liệu	import	action	w	VMU	Dùng tiếng Việt trên nút nhập Excel
+export	xuất		export	action	w	VMU	Dùng tiếng Việt trên nút xuất dữ liệu
+you	bạn		quý khách;Thầy/Cô;Anh/Chị	pronoun	w	VMU	Tránh xưng hô lộn xộn trên UI quản trị

@@ -257,7 +257,7 @@ type TabId =
   | 'courses'
   | 'lecturer';
 
-/** Cấp bị bấm vào để mở trang chi tiết: một khoa/viện, một bộ môn hay một học phần. */
+/** Cấp bị bấm vào để mở trang chi tiết: một khoa / viện, một bộ môn hay một học phần. */
 interface AnalysisScopeTarget {
   type: SurveyAnalysisScopeType;
   id: number;
@@ -313,37 +313,37 @@ function buildAnalysisHash(route: AnalysisRouteState): string {
 
 /**
  * Tab nào hiện do quyền tab quyết định (trang Phân quyền Module, xem TAB_PERMISSION).
- * Mặc định vẫn như trước: Phân tích theo khoa/viện chỉ cho vai trò thấy toàn trường,
+ * Mặc định vẫn như trước: Phân tích theo khoa / viện chỉ cho vai trò thấy toàn trường,
  * hai tab bộ môn / học phần từ trưởng bộ môn trở lên, hai tab cuối cho mọi vai trò.
  *
- * Ẩn nút không phải là khoá — backend từ chối hai endpoint của tab bộ môn / học phần
+ * Ẩn nút không phải là khóa — backend từ chối hai endpoint của tab bộ môn / học phần
  * khi người gọi là giảng viên, dù quản trị có bật tab đó.
  */
 const tabs: { id: TabId; label: string; hint: string }[] = [
   {
     id: 'normalization',
-    label: 'Phân tích theo khoa/viện',
-    hint: 'Điểm trung bình từng khoa/viện. Cột Z-Score so điểm trung bình khoa với trung bình toàn trường theo sai số chuẩn σ/√n, chia bậc 1σ · 2σ · 3σ.',
+    label: 'Phân tích theo khoa / viện',
+    hint: 'Bảng này so sánh điểm trung bình (thang 5,0 điểm) của từng khoa / viện với mặt bằng toàn trường. Chỉ số Z-Score dương nghĩa là cao hơn toàn trường, số âm là thấp hơn và từ -1 trở xuống là thấp hơn rõ rệt cần rà soát. Bấm vào tên khoa / viện để xem chi tiết.',
   },
   {
     id: 'departments',
     label: 'Phân tích theo bộ môn',
-    hint: 'Phục vụ trưởng khoa: mỗi dòng là một bộ môn trong đợt khảo sát.',
+    hint: 'Bảng này tổng hợp tiến độ thu phiếu và điểm trung bình (thang 5,0 điểm) của từng bộ môn, kèm so sánh Z-Score với toàn trường và với khoa / viện chủ quản. Bấm vào tên bộ môn để xem danh sách học phần.',
   },
   {
     id: 'courses',
     label: 'Phân tích theo học phần',
-    hint: 'So các lớp trong cùng một học phần để biết vấn đề nằm ở học phần hay ở giảng viên.',
+    hint: 'Bảng này so sánh điểm giữa các lớp học phần trong cùng một học phần để nhận biết vấn đề đến từ nội dung học phần (mọi lớp đều ≤ mốc cảnh báo) hay từ sự khác biệt giữa các lớp giảng dạy (chênh lệch từ 0,80 điểm trở lên). Bấm vào tên học phần để xem chi tiết.',
   },
   {
     id: 'normalizationSections',
     label: 'Phân tích theo lớp học phần',
-    hint: 'So điểm thô giữa các lớp khác khoa là so sai. Z-score đưa mọi lớp về cùng một thước.',
+    hint: 'Bảng này liệt kê từng lớp học phần đủ điều kiện tính điểm và so sánh bằng chỉ số Z-Score với toàn trường và với khoa / viện chủ quản (dương là cao hơn mặt bằng chung, từ -1 trở xuống là thấp hơn rõ rệt). Bấm vào mã học phần để xem phiếu của lớp.',
   },
   {
     id: 'lecturer',
     label: 'Báo cáo giảng viên',
-    hint: 'Tổng hợp kết quả đánh giá theo từng giảng viên trong đợt khảo sát. Bấm vào giảng viên để xem chi tiết các lớp giảng dạy.',
+    hint: 'Bảng này tổng hợp điểm trung bình (thang 5,0 điểm) cùng điểm lớp học phần thấp nhất và cao nhất của từng giảng viên. Bấm vào tên giảng viên để xem chi tiết từng lớp học phần giảng dạy trong học kỳ.',
   },
 ];
 
@@ -439,8 +439,8 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
           <FormulaDefs
             items={[
               { tex: String.raw`x_i`, meaning: 'Điểm trung bình của lớp thứ i.' },
-              { tex: String.raw`\bar{x}`, meaning: 'Điểm trung bình của khoa/viện.' },
-              { tex: String.raw`n`, meaning: 'Số lớp.' },
+              { tex: String.raw`\bar{x}`, meaning: 'Điểm trung bình của khoa / viện.' },
+              { tex: String.raw`n`, meaning: 'Số lớp học phần.' },
               { tex: String.raw`\sigma`, meaning: 'Độ lệch chuẩn của điểm trung bình các lớp.' },
             ]}
           />
@@ -448,7 +448,7 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
       ),
       plain: [
         'Độ lệch chuẩn σ = √( Σ(xᵢ − x̄)² ÷ (n − 1) ).'
-          + ' Trong đó xᵢ là điểm trung bình của lớp thứ i, x̄ là điểm trung bình của khoa/viện,'
+          + ' Trong đó xᵢ là điểm trung bình của lớp thứ i, x̄ là điểm trung bình của khoa / viện,'
           + ' n là số lớp, σ là độ lệch chuẩn của điểm trung bình các lớp.',
       ],
     },
@@ -459,24 +459,24 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
           <Formula tex={String.raw`Z = \dfrac{\bar{x}_{\text{khoa}} - \bar{x}_{\text{toàn trường}}}{\dfrac{\sigma_{\text{toàn trường}}}{\sqrt{n}}}`} />
           <FormulaDefs
             items={[
-              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa/viện.' },
+              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa / viện.' },
               { tex: String.raw`\bar{x}_{\text{toàn trường}}`, meaning: 'Điểm trung bình của toàn trường.' },
               { tex: String.raw`\sigma_{\text{toàn trường}}`, meaning: 'Độ lệch chuẩn của toàn trường.' },
-              { tex: String.raw`n`, meaning: 'Số lớp.' },
+              { tex: String.raw`n`, meaning: 'Số lớp học phần.' },
               { tex: String.raw`\dfrac{\sigma_{\text{toàn trường}}}{\sqrt{n}}`, meaning: 'Sai số chuẩn.' },
               {
                 tex: String.raw`Z`,
-                meaning: 'Mức chênh lệch giữa điểm trung bình của khoa/viện và toàn trường, tính theo đơn vị sai số chuẩn.',
+                meaning: 'Mức chênh lệch giữa điểm trung bình của khoa / viện và toàn trường, tính theo đơn vị sai số chuẩn.',
               },
             ]}
           />
         </>
       ),
       plain: [
-        'Z-Score = (Điểm trung bình khoa − Trung bình toàn trường)'
-          + ' ÷ (Độ lệch chuẩn toàn trường ÷ √Số lớp).'
-          + ' Trong đó x̄ khoa là điểm trung bình của khoa/viện, x̄ toàn trường là điểm trung bình của toàn trường,'
-          + ' σ toàn trường là độ lệch chuẩn của toàn trường, n là số lớp,'
+        'Z-Score = (Điểm trung bình khoa / viện − Trung bình toàn trường)'
+          + ' ÷ (Độ lệch chuẩn toàn trường ÷ √Số lớp học phần).'
+          + ' Trong đó x̄ khoa / viện là điểm trung bình của khoa / viện, x̄ toàn trường là điểm trung bình của toàn trường,'
+          + ' σ toàn trường là độ lệch chuẩn của toàn trường, n là số lớp học phần,'
           + ' σ toàn trường ÷ √n là sai số chuẩn.',
       ],
     },
@@ -484,11 +484,11 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
       title: '3. Phân loại theo độ lệch chuẩn',
       display: (
         <FormulaTable
-          headers={['|Z|', 'Phân loại']}
+          headers={['Mức độ lệch |Z|', 'Ý nghĩa thực tế']}
           rows={[
-            [<TeX key="z1" tex={String.raw`\left|Z\right| \le 1`} />, 'Trong khoảng 1σ'],
-            [<TeX key="z2" tex={String.raw`1 < \left|Z\right| \le 2`} />, 'Trong khoảng 2σ'],
-            [<TeX key="z3" tex={String.raw`2 < \left|Z\right| \le 3`} />, 'Trong khoảng 3σ'],
+            [<TeX key="z1" tex={String.raw`\left|Z\right| \le 1`} />, 'Bình thường (trong khoảng 1σ, gần mặt bằng toàn trường)'],
+            [<TeX key="z2" tex={String.raw`1 < \left|Z\right| \le 2`} />, 'Chênh lệch rõ so với mặt bằng toàn trường (từ 1σ đến 2σ)'],
+            [<TeX key="z3" tex={String.raw`2 < \left|Z\right| \le 3`} />, 'Chênh lệch rất lớn so với mặt bằng toàn trường (từ 2σ đến 3σ)'],
           ]}
         />
       ),
@@ -516,19 +516,19 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
       plain: ['Z-Score so với toàn trường = (Điểm lớp − Trung bình toàn trường) ÷ Độ lệch chuẩn toàn trường.'],
     },
     {
-      title: '2. Z-Score so với khoa',
+      title: '2. Z-Score so với khoa / viện',
       display: (
         <>
           <Formula tex={String.raw`Z = \dfrac{\text{Điểm lớp} - \bar{x}_{\text{khoa}}}{\sigma_{\text{khoa}}}`} />
           <FormulaDefs
             items={[
-              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa/viện chủ quản lớp.' },
+              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa / viện chủ quản lớp.' },
               { tex: String.raw`\sigma_{\text{khoa}}`, meaning: 'Độ lệch chuẩn điểm các lớp trong khoa.' },
             ]}
           />
         </>
       ),
-      plain: ['Z-Score so với khoa = (Điểm lớp − Điểm trung bình khoa) ÷ Độ lệch chuẩn khoa.'],
+      plain: ['Z-Score so với khoa / viện = (Điểm lớp học phần − Điểm trung bình khoa / viện) ÷ Độ lệch chuẩn khoa / viện.'],
     },
   ],
   departments: [
@@ -541,12 +541,12 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
             items={[
               { tex: String.raw`x_i`, meaning: 'Điểm trung bình của lớp thứ i trong bộ môn.' },
               { tex: String.raw`\bar{x}`, meaning: 'Điểm trung bình của bộ môn.' },
-              { tex: String.raw`n`, meaning: 'Số lớp của bộ môn.' },
+              { tex: String.raw`n`, meaning: 'Số lớp học phần của bộ môn.' },
             ]}
           />
         </>
       ),
-      plain: ['Độ lệch chuẩn = độ lệch chuẩn điểm các lớp của bộ môn (công thức như tab theo khoa/viện).'],
+      plain: ['Độ lệch chuẩn = độ lệch chuẩn điểm các lớp của bộ môn (công thức như tab theo khoa / viện).'],
     },
     {
       title: '2. Z-Score so với toàn trường',
@@ -557,7 +557,7 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
             items={[
               { tex: String.raw`\bar{x}_{\text{bộ môn}}`, meaning: 'Điểm trung bình của bộ môn.' },
               { tex: String.raw`\bar{x}_{\text{toàn trường}}`, meaning: 'Điểm trung bình của toàn trường.' },
-              { tex: String.raw`n`, meaning: 'Số lớp của bộ môn.' },
+              { tex: String.raw`n`, meaning: 'Số lớp học phần của bộ môn.' },
             ]}
           />
         </>
@@ -565,20 +565,20 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
       plain: ['Z-Score so với toàn trường = (Điểm trung bình bộ môn − Trung bình toàn trường) ÷ (Độ lệch chuẩn toàn trường ÷ √Số lớp).'],
     },
     {
-      title: '3. Z-Score so với khoa',
+      title: '3. Z-Score so với khoa / viện',
       display: (
         <>
           <Formula tex={String.raw`Z = \dfrac{\bar{x}_{\text{bộ môn}} - \bar{x}_{\text{khoa}}}{\dfrac{\sigma_{\text{khoa}}}{\sqrt{n}}}`} />
           <FormulaDefs
             items={[
-              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa/viện chủ quản.' },
+              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa / viện chủ quản.' },
               { tex: String.raw`\sigma_{\text{khoa}}`, meaning: 'Độ lệch chuẩn điểm các lớp trong khoa.' },
             ]}
           />
         </>
       ),
       plain: [
-        'Z-Score so với khoa = (Điểm trung bình bộ môn − Điểm trung bình khoa) ÷ (Độ lệch chuẩn khoa ÷ √Số lớp).'
+        'Z-Score so với khoa / viện = (Điểm trung bình bộ môn − Điểm trung bình khoa / viện) ÷ (Độ lệch chuẩn khoa / viện ÷ √Số lớp học phần).'
           + ' Để trống khi khoa có dưới 2 lớp.',
       ],
     },
@@ -599,7 +599,7 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
           <FormulaDefs
             items={[
               { tex: String.raw`\bar{x}_{\text{học phần}}`, meaning: 'Điểm trung bình của học phần.' },
-              { tex: String.raw`n`, meaning: 'Số lớp của học phần.' },
+              { tex: String.raw`n`, meaning: 'Số lớp học phần của học phần.' },
             ]}
           />
         </>
@@ -607,19 +607,19 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
       plain: ['Z-Score so với toàn trường = (Điểm trung bình học phần − Trung bình toàn trường) ÷ (Độ lệch chuẩn toàn trường ÷ √Số lớp).'],
     },
     {
-      title: '3. Z-Score so với khoa',
+      title: '3. Z-Score so với khoa / viện',
       display: (
         <>
           <Formula tex={String.raw`Z = \dfrac{\bar{x}_{\text{học phần}} - \bar{x}_{\text{khoa}}}{\dfrac{\sigma_{\text{khoa}}}{\sqrt{n}}}`} />
           <FormulaDefs
             items={[
-              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa/viện chủ quản học phần.' },
+              { tex: String.raw`\bar{x}_{\text{khoa}}`, meaning: 'Điểm trung bình của khoa / viện chủ quản học phần.' },
             ]}
           />
         </>
       ),
       plain: [
-        'Z-Score so với khoa = (Điểm trung bình học phần − Điểm trung bình khoa) ÷ (Độ lệch chuẩn khoa ÷ √Số lớp).'
+        'Z-Score so với khoa / viện = (Điểm trung bình học phần − Điểm trung bình khoa / viện) ÷ (Độ lệch chuẩn khoa / viện ÷ √Số lớp học phần).'
           + ' Để trống khi khoa có dưới 2 lớp.',
       ],
     },
@@ -651,7 +651,7 @@ const tabFormulaNotes: Partial<Record<TabId, FormulaNote[]>> = {
       display: (
         <Formula tex={String.raw`\text{Chênh so học phần} = \text{Điểm lớp} - \bar{x}_{\text{học phần}}`} />
       ),
-      plain: ['Chênh so học phần = Điểm lớp − Điểm trung bình học phần. Để trống khi học phần chỉ có đúng lớp này, không có ai để so.'],
+      plain: ['Chênh so học phần = Điểm lớp − Điểm trung bình học phần. Để trống khi học phần chỉ có một lớp nên không có lớp đối chiếu.'],
     },
     {
       title: '3. Lớp cảnh báo',
@@ -782,7 +782,7 @@ export const SurveyAnalysisPage: React.FC = () => {
   }, [applyRoute]);
 
   /**
-   * Ba tab tổng hợp mở ra trang chi tiết của một khoa/viện, bộ môn hay học phần.
+   * Ba tab tổng hợp mở ra trang chi tiết của một khoa / viện, bộ môn hay học phần.
    * Trang đó giờ chỉ có MỘT bản, nằm trong module Thống kê & Báo cáo — trước đây
    * mỗi module dựng một bản riêng nên bộ cột lệch nhau. Đi từ đây sang đó là đổi
    * module thật, nên phải đặt hash của module đích chứ không điều hướng nội bộ.
@@ -824,14 +824,14 @@ export const SurveyAnalysisPage: React.FC = () => {
 
   const campaignCacheRef = useRef<Map<number, {
     normalization?: SemesterSurveyNormalization;
-    /** Chuẩn hoá tính theo riêng một mục câu hỏi, khoá là SectionId. */
+    /** Chuẩn hoá tính theo riêng một mục câu hỏi, khóa là SectionId. */
     sectionNormalizations?: Record<number, SemesterSurveyNormalization>;
-    /** Khoá là SectionId, 0 là toàn bộ bài khảo sát — mỗi mục một bản số liệu riêng. */
+    /** Khóa là SectionId, 0 là toàn bộ bài khảo sát — mỗi mục một bản số liệu riêng. */
     departments?: Record<number, SemesterSurveyDepartmentSummary>;
     courses?: Record<number, SemesterSurveyCourseDiagnosis>;
     lecturers?: LecturerOption[];
   }>>(new Map());
-  /** Khoá cache theo mục đang chọn; 0 dành cho toàn bộ bài khảo sát. */
+  /** Khóa cache theo mục đang chọn; 0 dành cho toàn bộ bài khảo sát. */
   const sectionCacheKey = questionSectionId ?? 0;
   const analysisGenRef = useRef(0);
 
@@ -856,9 +856,9 @@ export const SurveyAnalysisPage: React.FC = () => {
       campaignCacheRef.current.set(campaignId, cacheEntry);
     }
 
-    // Hai tab Khoa/viện và Lớp học phần đọc CÙNG một bản chuẩn hoá, chỉ hiện hai
+    // Hai tab Khoa / Viện và Lớp học phần đọc CÙNG một bản chuẩn hoá, chỉ hiện hai
     // phần khác nhau của nó, nên cùng đi theo mục đang chọn. Trước đây chỉ tab Lớp
-    // học phần nạp bản theo mục, nên chọn mục ở tab Khoa/viện là bảng trống trơn.
+    // học phần nạp bản theo mục, nên chọn mục ở tab Khoa / Viện là bảng trống trơn.
     const usesNormalization = tab === 'normalization' || tab === 'normalizationSections';
 
     // Nếu tab đã có trong cache của campaign này, load ngay lập tức
@@ -1012,28 +1012,25 @@ export const SurveyAnalysisPage: React.FC = () => {
   // Nút chú thích của tab được truyền xuống để mỗi tab đặt nó vào cuối dòng tóm
   // tắt số liệu của mình — hai thứ nằm chung một hàng thay vì ăn hai dòng.
   const noteButton = (
-    <NoteModalButton title={`Chú thích · ${activeTab?.label ?? ''}`}>
+    <NoteModalButton title={`Hướng dẫn đọc · ${activeTab?.label ?? ''}`}>
       <div className="z-legend">
         <p className="z-legend__note">{activeTab?.hint}</p>
+        <p className="z-legend__note">
+          <strong>Cách đọc nhanh chỉ số Z-Score:</strong> Số dương nghĩa là điểm cao hơn mặt bằng so sánh, số âm là thấp hơn. Giá trị trong khoảng <strong>-1 đến +1</strong> là bình thường; từ <strong>-1 trở xuống</strong> là thấp hơn rõ rệt cần rà soát.
+        </p>
+        <p className="z-legend__note">
+          <strong>Cách đọc Độ lệch chuẩn (đơn vị: điểm):</strong> Số càng nhỏ nghĩa là điểm giữa các lớp học phần càng đều nhau; số càng lớn nghĩa là điểm giữa các lớp chênh lệch nhiều.
+        </p>
+        <p className="z-legend__note">
+          <strong>Điều kiện đưa vào bảng:</strong> Hệ thống chỉ tính các lớp học phần đạt đủ hai ngưỡng là tỷ lệ phản hồi từ{' '}
+          <strong>{thresholds.minimumResponseRate}%</strong> trở lên và tỷ lệ phiếu hợp lệ từ{' '}
+          <strong>{thresholds.minimumValidRate}%</strong> trở lên (theo lần bấm <strong>Tính lại điểm khảo sát</strong> gần nhất).
+        </p>
+        <p className="z-legend__note">
+          <strong>Tỷ lệ phản hồi (%)</strong> = Số phiếu đã thu ÷ Tổng số phiếu phải thu.{' '}
+          <strong>Tỷ lệ phiếu hợp lệ (%)</strong> = Số phiếu hợp lệ ÷ Số phiếu đã thu.
+        </p>
         <FormulaNotes notes={tabFormulaNotes[tab] ?? []} />
-        {/* Ngưỡng quyết định lớp nào có mặt trong mọi con số của trang này, nên
-            phải in ra chứ không để người xem đoán. Đổi ở trang Bảng dữ liệu. */}
-        <p className="z-legend__note">
-          Số liệu chỉ gộp lớp qua cả hai tiêu chí: tỷ lệ phản hồi ≥{' '}
-          <strong>{thresholds.minimumResponseRate}%</strong> và tỷ lệ phiếu hợp lệ ≥{' '}
-          <strong>{thresholds.minimumValidRate}%</strong>. Hai ngưỡng này đổi được ở
-          nút Cập nhật điểm.
-        </p>
-        <p className="z-legend__note">
-          <strong>Tỷ lệ phản hồi</strong> = Số phiếu đã thu ÷ Tổng số phiếu phải thu.
-        </p>
-        <p className="z-legend__note">
-          <strong>Tỷ lệ phiếu hợp lệ</strong> = Số phiếu hợp lệ ÷ Số phiếu đã thu.
-        </p>
-        <p className="z-legend__note">
-          Số liệu trang này lấy theo lần bấm Cập nhật điểm gần nhất: đổi ngưỡng xong cần
-          bấm Cập nhật điểm.
-        </p>
       </div>
     </NoteModalButton>
   );
@@ -1106,7 +1103,7 @@ export const SurveyAnalysisPage: React.FC = () => {
         + ` và tỷ lệ phiếu hợp lệ ≥ ${thresholds.minimumValidRate}%.`,
       'Tỷ lệ phản hồi = Số phiếu đã thu ÷ Tổng số phiếu phải thu.',
       'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-      'Số liệu lấy theo lần bấm Cập nhật điểm gần nhất.',
+      'Số liệu lấy theo lần bấm Tính lại điểm khảo sát gần nhất.',
       ...(shown < total
         ? [`Tệp chỉ chứa ${shown}/${total} dòng đang hiển thị theo bộ lọc cột trên màn hình.`]
         : []),
@@ -1135,10 +1132,10 @@ export const SurveyAnalysisPage: React.FC = () => {
         label: selected
           ? `${selected.sectionName} (${selected.questionCount} câu)`
           : source.questionSections.length > 0
-            ? `Toàn bộ bài khảo sát (${totalQuestions} câu)`
-            : 'Toàn bộ bài khảo sát',
+            ? `Toàn bộ bộ câu hỏi (${totalQuestions} câu)`
+            : 'Toàn bộ bộ câu hỏi',
         notes: selected
-          ? [`Điểm và Z-Score chỉ tính từ các câu của mục "${selected.sectionName}", không tính câu bẫy.`]
+          ? [`Điểm và Z-Score chỉ tính từ các câu của mục "${selected.sectionName}", không tính câu kiểm tra chú ý.`]
           : [],
       };
     };
@@ -1155,8 +1152,8 @@ export const SurveyAnalysisPage: React.FC = () => {
           {
             'Tính điểm và Z-Score theo': scope.label,
             'Trung bình toàn trường': formatDecimal(data.schoolAverageScore, 3),
-            'Số lớp có phiếu': data.schoolSectionCount,
-            'Số khoa/viện': data.groups.length,
+            'Số lớp học phần đủ điều kiện tính điểm': data.schoolSectionCount,
+            'Số khoa / viện': data.groups.length,
           },
           notesFor('normalization', rows.length, data.groups.length, scope.notes),
         ),
@@ -1166,14 +1163,14 @@ export const SurveyAnalysisPage: React.FC = () => {
             title: `PHÂN TÍCH THEO KHOA/VIỆN (${rows.length} KHOA/VIỆN)`,
             columns: [
               textColumn('facultyName', 'Khoa / Viện', 32),
-              countColumn('sectionCount', 'Số lớp', 8),
+              countColumn('sectionCount', 'Số lớp học phần', 10),
               countColumn('lecturerCount', 'Số giảng viên', 8),
               countColumn('totalClassSize', 'Tổng số phiếu phải thu'),
               countColumn('responseCount', 'Số phiếu đã thu', 12),
               countColumn('validResponseCount', 'Số phiếu hợp lệ', 12),
               rateColumn('responseRate', 'Tỷ lệ phản hồi'),
               rateColumn('validResponseRate', 'Tỷ lệ phiếu hợp lệ'),
-              scoreColumn('averageScore', 'Điểm trung bình khoa', 3),
+              scoreColumn('averageScore', 'Điểm TB khoa / viện (/ 5,0)', 3),
               scoreColumn('standardDeviation', 'Độ lệch chuẩn', 3),
               zColumn('meanZScore', 'Z-Score so với toàn trường'),
             ],
@@ -1197,8 +1194,8 @@ export const SurveyAnalysisPage: React.FC = () => {
             'Trung bình toàn trường': formatDecimal(data.schoolAverageScore, 3),
             'Độ lệch chuẩn':
               formatDecimalOrDash(data.schoolStandardDeviation, 3),
-            'Số lớp có phiếu': data.schoolSectionCount,
-            'Số khoa/viện': data.groups.length,
+            'Số lớp học phần đủ điều kiện tính điểm': data.schoolSectionCount,
+            'Số khoa / viện': data.groups.length,
           },
           notesFor('normalizationSections', rows.length, data.sections.length, scope.notes),
         ),
@@ -1220,7 +1217,7 @@ export const SurveyAnalysisPage: React.FC = () => {
               rateColumn('validResponseRate', 'Tỷ lệ phiếu hợp lệ'),
               scoreColumn('averageScore', 'Điểm', 3, 8),
               zColumn('zSchool', 'Z-Score so với toàn trường'),
-              zColumn('zFaculty', 'Z-Score so với khoa'),
+              zColumn('zFaculty', 'Z-Score so với khoa / viện'),
             ],
             data: rows,
           },
@@ -1243,7 +1240,7 @@ export const SurveyAnalysisPage: React.FC = () => {
             'Số bộ môn': isScoped
               ? `${data.rows.length} bộ môn của bạn · toàn trường ${data.schoolDepartmentCount} bộ môn`
               : data.rows.length,
-            'Số lớp có phiếu': data.schoolSectionCount,
+            'Số lớp học phần đủ điều kiện tính điểm': data.schoolSectionCount,
             'Tổng phiếu toàn trường': data.schoolResponseCount,
             'Lớp Z-Score ≤ −1': data.schoolWarningCount > 0
               ? `${data.schoolWarningCount} lớp thấp hơn trung bình toàn trường từ 1 độ lệch chuẩn trở lên`
@@ -1258,7 +1255,7 @@ export const SurveyAnalysisPage: React.FC = () => {
             columns: [
               textColumn('facultyName', 'Khoa / Viện', 26),
               textColumn('departmentName', 'Bộ môn', 26),
-              countColumn('sectionCount', 'Số lớp', 8),
+              countColumn('sectionCount', 'Số lớp học phần', 10),
               countColumn('lecturerCount', 'Số giảng viên', 8),
               countColumn('totalClassSize', 'Tổng số phiếu phải thu'),
               countColumn('responseCount', 'Số phiếu đã thu', 12),
@@ -1268,7 +1265,7 @@ export const SurveyAnalysisPage: React.FC = () => {
               scoreColumn('averageScore', 'Điểm trung bình'),
               scoreColumn('standardDeviation', 'Độ lệch chuẩn', 3),
               zColumn('meanZScore', 'Z-Score so với toàn trường'),
-              zColumn('facultyMeanZScore', 'Z-Score so với khoa'),
+              zColumn('facultyMeanZScore', 'Z-Score so với khoa / viện'),
             ],
             data: rows,
           },
@@ -1294,8 +1291,8 @@ export const SurveyAnalysisPage: React.FC = () => {
           'PHÂN TÍCH THEO HỌC PHẦN',
           {
             'Tính điểm và Z-Score theo': scope.label,
-            'Số học phần thu được phiếu': data.rows.length,
-            'Học phần có từ 2 lớp trở lên': data.rows.filter((row) => row.sectionCount > 1).length,
+            'Số học phần đủ điều kiện tính điểm': data.rows.length,
+            'Số học phần có từ 2 lớp học phần trở lên': data.rows.filter((row) => row.sectionCount > 1).length,
           },
           notesFor('courses', rows.length, data.rows.length, scope.notes),
         ),
@@ -1308,7 +1305,7 @@ export const SurveyAnalysisPage: React.FC = () => {
               textColumn('departmentName', 'Bộ môn', 22),
               textColumn('courseName', 'Học phần', 30),
               textColumn('courseCode', 'Mã học phần', 14),
-              countColumn('sectionCount', 'Số lớp', 8),
+              countColumn('sectionCount', 'Số lớp học phần', 10),
               countColumn('lecturerCount', 'Số giảng viên', 8),
               countColumn('totalClassSize', 'Tổng số phiếu phải thu'),
               countColumn('responseCount', 'Số phiếu đã thu', 12),
@@ -1320,7 +1317,7 @@ export const SurveyAnalysisPage: React.FC = () => {
               scoreColumn('maxScore', 'Lớp cao nhất'),
               scoreColumn('spread', 'Chênh lệch giữa các lớp', 3, 14),
               zColumn('meanZScore', 'Z-Score so với toàn trường'),
-              zColumn('facultyMeanZScore', 'Z-Score so với khoa'),
+              zColumn('facultyMeanZScore', 'Z-Score so với khoa / viện'),
             ],
             data: rows,
           },
@@ -1357,7 +1354,7 @@ export const SurveyAnalysisPage: React.FC = () => {
             sheetName: 'Cac lop giang day',
             title: `DANH SÁCH CÁC LỚP GIẢNG DẠY TRONG KỲ (${rows.length} LỚP)`,
             columns: [
-              textColumn('courseCode', 'Mã HP', 12),
+              textColumn('courseCode', 'Mã học phần', 14),
               textColumn('courseName', 'Học phần', 30),
               textColumn('sectionName', 'Lớp', 12),
               countColumn('classSize', 'Tổng số phiếu phải thu', 8),
@@ -1369,7 +1366,7 @@ export const SurveyAnalysisPage: React.FC = () => {
               scoreColumn('courseAverageScore', 'Điểm trung bình học phần', 3, 14),
               zColumn('differenceFromCourse', 'Chênh so học phần'),
               zColumn('zSchool', 'Z-Score so với toàn trường'),
-              zColumn('zFaculty', 'Z-Score so với khoa'),
+              zColumn('zFaculty', 'Z-Score so với khoa / viện'),
               zColumn('zDepartment', 'Z-Score so với bộ môn'),
             ],
             data: rows,
@@ -1405,7 +1402,7 @@ export const SurveyAnalysisPage: React.FC = () => {
         metadata: metadataOf(
           'BÁO CÁO GIẢNG VIÊN',
           {
-            'Số giảng viên thu được phiếu': lecturers.length,
+            'Số giảng viên có lớp đủ điều kiện tính điểm': lecturers.length,
             'Số lớp giảng dạy': totalSections,
             'Tổng số phiếu phải thu': classSize.toLocaleString('vi-VN'),
             'Số phiếu đã thu': `${responses.toLocaleString('vi-VN')} (${formatPercent(responseRate ?? 0, 3)})`,
@@ -1427,7 +1424,7 @@ export const SurveyAnalysisPage: React.FC = () => {
               textColumn('facultyName', 'Khoa / Viện', 22),
               textColumn('departmentName', 'Bộ môn', 22),
               textColumn('fullName', 'Giảng viên', 26),
-              countColumn('sectionCount', 'Số lớp', 8),
+              countColumn('sectionCount', 'Số lớp học phần', 10),
               countColumn('totalClassSize', 'Tổng số phiếu phải thu'),
               countColumn('responseCount', 'Số phiếu đã thu', 10),
               countColumn('validResponseCount', 'Số phiếu hợp lệ', 12),
@@ -1536,7 +1533,7 @@ export const SurveyAnalysisPage: React.FC = () => {
         </div>
       </div>
 
-      <ScoringConfigNote />
+      <ScoringConfigNote semesterSurveyId={semesterSurveyId} />
 
       <nav className="analysis-tabs" aria-label="Các góc nhìn phân tích">
         {visibleTabs.map((item) => (
@@ -1579,8 +1576,8 @@ export const SurveyAnalysisPage: React.FC = () => {
 
       {visibleTabs.length === 0 ? (
         <div className="operations-empty" role="status">
-          <strong>Vai trò này chưa được mở tab nào trong Phân tích chuyên sâu.</strong>
-          <span>Liên hệ Quản trị viên để được cấp quyền.</span>
+          <strong>Vai trò hiện tại chưa được cấp quyền xem mục nào trong Phân tích chuyên sâu.</strong>
+          <span>Hãy liên hệ quản trị hệ thống để được cấp quyền.</span>
         </div>
       ) : loading ? (
         <div className="operations-empty" role="status">
@@ -1653,18 +1650,20 @@ const NormalizationSummary: React.FC<{
 }> = ({ data, showStandardDeviation = false, note }) => (
   <section className="statistics-summary">
     <span>
-      Trung bình toàn trường: <strong>{formatDecimal(data.schoolAverageScore, 3)}</strong>
+      Điểm trung bình toàn trường đạt <strong>{formatDecimal(data.schoolAverageScore, 3)} / 5,0 điểm</strong>.
     </span>
     {showStandardDeviation && (
       <span>
-        Độ lệch chuẩn:{' '}
+        Độ lệch chuẩn điểm giữa các lớp học phần là{' '}
         <strong>
           {formatDecimalOrDash(data.schoolStandardDeviation, 3)}
+          {data.schoolStandardDeviation !== null ? ' điểm' : ''}
         </strong>
+        .
       </span>
     )}
     <span>
-      {data.schoolSectionCount} lớp có phiếu: {data.groups.length} khoa/viện
+      Kết quả được tính từ <strong>{data.schoolSectionCount.toLocaleString('vi-VN')} lớp học phần</strong> đủ điều kiện tính điểm, thuộc <strong>{data.groups.length.toLocaleString('vi-VN')} khoa / viện</strong>.
     </span>
     {note}
   </section>
@@ -1683,7 +1682,7 @@ const emptyWithNote = (note: React.ReactNode, message: string) => (
   </>
 );
 
-// -------------------------------------------- Tab 1: mặt bằng từng khoa/viện
+// -------------------------------------------- Tab 1: mặt bằng từng khoa / viện
 
 const NormalizationGroupTab: React.FC<{
   data: SemesterSurveyNormalization | null;
@@ -1734,7 +1733,7 @@ const NormalizationGroupTab: React.FC<{
     return emptyWithNote(
       note,
       selectedQuestionSectionId === null
-        ? 'Đợt này chưa có lớp nào thu được phiếu hợp lệ.'
+        ? 'Đợt khảo sát này chưa có lớp học phần nào đủ điều kiện tính điểm.'
         : 'Chưa có lớp nào có điểm cho mục này.',
     );
   }
@@ -1752,7 +1751,7 @@ const NormalizationGroupTab: React.FC<{
                 {groupFilters.filterHeader('facultyName', 'Khoa / Viện')}
               </th>
               <th scope="col" style={{ width: '6%' }}>
-                {groupFilters.filterHeader('sectionCount', 'Số lớp')}
+                {groupFilters.filterHeader('sectionCount', 'Số lớp học phần')}
               </th>
               <th scope="col" style={{ width: '6%' }}>
                 {groupFilters.filterHeader('lecturerCount', 'Số giảng viên')}
@@ -1766,22 +1765,22 @@ const NormalizationGroupTab: React.FC<{
               <th scope="col" style={{ width: '8%' }}>
                 {groupFilters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
               </th>
-              <th scope="col" style={{ width: '9%' }} title="Số phiếu đã thu chia tổng số phiếu phải thu">
+              <th scope="col" style={{ width: '9%' }} title="Số phiếu đã thu chia cho tổng số phiếu phải thu (%)">
                 {groupFilters.filterHeader('responseRate', 'Tỷ lệ phản hồi (%)')}
               </th>
-              <th scope="col" style={{ width: '9%' }} title="Số phiếu hợp lệ chia số phiếu đã thu">
+              <th scope="col" style={{ width: '9%' }} title="Số phiếu hợp lệ chia cho số phiếu đã thu (%)">
                 {groupFilters.filterHeader('validResponseRate', 'Tỷ lệ phiếu hợp lệ (%)')}
               </th>
-              <th scope="col" style={{ width: '9%' }}>
-                {groupFilters.filterHeader('averageScore', 'Điểm trung bình khoa')}
+              <th scope="col" style={{ width: '9%' }} title="Điểm trung bình của khoa / viện trên thang 5,0 điểm">
+                {groupFilters.filterHeader('averageScore', 'Điểm TB khoa / viện (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '9%' }}>
-                {groupFilters.filterHeader('standardDeviation', 'Độ lệch chuẩn')}
+              <th scope="col" style={{ width: '9%' }} title="Đo mức độ đồng đều điểm giữa các lớp học phần (đơn vị: điểm). Số càng nhỏ nghĩa là điểm các lớp càng đều nhau">
+                {groupFilters.filterHeader('standardDeviation', 'Độ lệch chuẩn (điểm)')}
               </th>
               <th
                 scope="col"
                 style={{ width: '9%' }}
-                title="Điểm trung bình khoa lệch trung bình toàn trường bao nhiêu lần sai số chuẩn σ/√n"
+                title="So sánh điểm trung bình của khoa / viện với mặt bằng toàn trường. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt"
               >
                 {groupFilters.filterHeader('meanZScore', 'Z-Score so với toàn trường')}
               </th>
@@ -1842,7 +1841,7 @@ const NormalizationGroupTab: React.FC<{
           page={groupPagination.page}
           pageSize={analysisPageSize}
           totalItems={groupFilters.visibleRows.length}
-          itemLabel="khoa/viện"
+          itemLabel="khoa / viện"
           onPageChange={groupPagination.setPage}
         />
       </div>
@@ -1867,7 +1866,7 @@ const QuestionSectionPicker: React.FC<{
   // Số câu trong ngoặc là số câu được chấm điểm: không đếm câu bẫy.
   const totalQuestionCount = sections.reduce((sum, section) => sum + section.questionCount, 0);
   const options: { id: number | null; label: string }[] = [
-    { id: null, label: `Toàn bộ bài khảo sát (${totalQuestionCount} câu)` },
+    { id: null, label: `Toàn bộ bộ câu hỏi (${totalQuestionCount} câu)` },
     ...sections.map((section) => ({
       id: section.sectionId,
       label: `${section.sectionName} (${section.questionCount} câu)`,
@@ -1877,8 +1876,13 @@ const QuestionSectionPicker: React.FC<{
   return (
     // Radio chứ không phải checkbox: mỗi lần chỉ tính theo ĐÚNG một phạm vi, ô vuông
     // làm người dùng tưởng chọn được nhiều mục cùng lúc.
-    <div className="analysis-section-picker" role="radiogroup" aria-label="Tính điểm và Z-Score theo">
-      <span className="analysis-section-picker__label">Tính điểm và Z-Score theo:</span>
+    <div className="analysis-section-picker" role="radiogroup" aria-label="Chọn nhóm câu hỏi tính điểm">
+      <span
+        className="analysis-section-picker__label"
+        title="Chọn Toàn bộ bộ câu hỏi hoặc chỉ một mục cụ thể để xem điểm và mức chênh lệch riêng cho mục đó"
+      >
+        Tính điểm theo:
+      </span>
       {options.map((option) => (
         <label key={option.id ?? 'all'} className="analysis-section-picker__option">
           <input
@@ -1952,7 +1956,7 @@ const NormalizationSectionTab: React.FC<{
     return emptyWithNote(
       note,
       selectedQuestionSectionId === null
-        ? 'Đợt này chưa có lớp nào thu được phiếu hợp lệ.'
+        ? 'Đợt khảo sát này chưa có lớp học phần nào đủ điều kiện tính điểm.'
         : 'Chưa có lớp nào có điểm cho mục này.',
     );
   }
@@ -1961,7 +1965,7 @@ const NormalizationSectionTab: React.FC<{
     <>
       <NormalizationSummary data={data} showStandardDeviation note={note} />
 
-      <div className="statistics-table-scroll" tabIndex={0} aria-label="Chi tiết chuẩn hoá từng lớp">
+      <div className="statistics-table-scroll" tabIndex={0} aria-label="Chi tiết chuẩn hóa từng lớp">
         <table className="statistics-table statistics-table--fixed">
           <thead>
             <tr>
@@ -1992,20 +1996,20 @@ const NormalizationSectionTab: React.FC<{
               <th scope="col" style={{ width: '5%' }}>
                 {sectionFilters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
               </th>
-              <th scope="col" style={{ width: '6%' }} title="Số phiếu đã thu chia tổng số phiếu phải thu lớp">
+              <th scope="col" style={{ width: '6%' }} title="Số phiếu đã thu chia cho tổng số phiếu phải thu của lớp học phần (%)">
                 {sectionFilters.filterHeader('responseRate', 'Tỷ lệ phản hồi (%)')}
               </th>
-              <th scope="col" style={{ width: '6%' }} title="Số phiếu hợp lệ chia số phiếu đã thu">
+              <th scope="col" style={{ width: '6%' }} title="Số phiếu hợp lệ chia cho số phiếu đã thu (%)">
                 {sectionFilters.filterHeader('validResponseRate', 'Tỷ lệ phiếu hợp lệ (%)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {sectionFilters.filterHeader('averageScore', 'Điểm')}
+              <th scope="col" style={{ width: '5%' }} title="Điểm trung bình của lớp học phần trên thang 5,0 điểm">
+                {sectionFilters.filterHeader('averageScore', 'Điểm TB (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '6%' }}>
+              <th scope="col" style={{ width: '6%' }} title="So sánh điểm lớp học phần với mặt bằng toàn trường. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt">
                 {sectionFilters.filterHeader('zSchool', 'Z-Score so với toàn trường')}
               </th>
-              <th scope="col" style={{ width: '6%' }}>
-                {sectionFilters.filterHeader('zFaculty', 'Z-Score so với khoa')}
+              <th scope="col" style={{ width: '6%' }} title="So sánh điểm lớp học phần với mặt bằng khoa / viện chủ quản. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt">
+                {sectionFilters.filterHeader('zFaculty', 'Z-Score so với khoa / viện')}
               </th>
             </tr>
           </thead>
@@ -2060,7 +2064,7 @@ const NormalizationSectionTab: React.FC<{
           page={sectionPagination.page}
           pageSize={analysisPageSize}
           totalItems={sectionFilters.visibleRows.length}
-          itemLabel="lớp"
+          itemLabel="lớp học phần"
           onPageChange={sectionPagination.setPage}
         />
       </div>
@@ -2124,7 +2128,7 @@ const DepartmentTab: React.FC<{
   }, [filters.visibleRows, onVisibleRowsChange]);
 
   if (!data || data.rows.length === 0) {
-    return emptyWithNote(note, 'Đợt này chưa có bộ môn nào thu được phiếu hợp lệ.');
+    return emptyWithNote(note, 'Đợt khảo sát này chưa có bộ môn nào có lớp học phần đủ điều kiện tính điểm.');
   }
 
   const totalSections = data.schoolSectionCount;
@@ -2135,13 +2139,19 @@ const DepartmentTab: React.FC<{
     <>
       <section className="statistics-summary">
         <span>
-          {isScoped
-            ? `${data.rows.length} bộ môn của bạn · toàn trường ${data.schoolDepartmentCount} bộ môn`
-            : `${data.rows.length} bộ môn`}
-          {': '}{totalSections} lớp có phiếu
+          Bảng thống kê gồm{' '}
+          {isScoped ? (
+            <>
+              <strong>{data.rows.length.toLocaleString('vi-VN')} bộ môn</strong> trong phạm vi quản lý
+              (trên tổng số <strong>{data.schoolDepartmentCount.toLocaleString('vi-VN')} bộ môn</strong> toàn trường)
+            </>
+          ) : (
+            <strong>{data.rows.length.toLocaleString('vi-VN')} bộ môn</strong>
+          )}
+          , với <strong>{totalSections.toLocaleString('vi-VN')} lớp học phần</strong> đủ điều kiện tính điểm.
         </span>
         <span>
-          Tổng phiếu toàn trường: <strong>{totalResponses}</strong>
+          Tổng số phiếu hợp lệ dùng để tính điểm toàn trường là <strong>{totalResponses.toLocaleString('vi-VN')} phiếu</strong>.
         </span>
         {note}
       </section>
@@ -2157,7 +2167,7 @@ const DepartmentTab: React.FC<{
                 {filters.filterHeader('departmentName', 'Bộ môn')}
               </th>
               <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('sectionCount', 'Số lớp')}
+                {filters.filterHeader('sectionCount', 'Số lớp học phần')}
               </th>
               <th scope="col" style={{ width: '5%' }}>
                 {filters.filterHeader('lecturerCount', 'Số giảng viên')}
@@ -2171,31 +2181,31 @@ const DepartmentTab: React.FC<{
               <th scope="col" style={{ width: '6%' }}>
                 {filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
               </th>
-              <th scope="col" style={{ width: '6%' }} title="Số phiếu đã thu chia tổng số phiếu phải thu">
+              <th scope="col" style={{ width: '6%' }} title="Số phiếu đã thu chia cho tổng số phiếu phải thu (%)">
                 {filters.filterHeader('responseRate', 'Tỷ lệ phản hồi (%)')}
               </th>
-              <th scope="col" style={{ width: '6%' }} title="Số phiếu hợp lệ chia số phiếu đã thu">
+              <th scope="col" style={{ width: '6%' }} title="Số phiếu hợp lệ chia cho số phiếu đã thu (%)">
                 {filters.filterHeader('validResponseRate', 'Tỷ lệ phiếu hợp lệ (%)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('averageScore', 'Điểm trung bình')}
+              <th scope="col" style={{ width: '5%' }} title="Điểm trung bình của bộ môn trên thang 5,0 điểm">
+                {filters.filterHeader('averageScore', 'Điểm TB (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('standardDeviation', 'Độ lệch chuẩn')}
+              <th scope="col" style={{ width: '5%' }} title="Đo mức độ đồng đều điểm giữa các lớp học phần của bộ môn (đơn vị: điểm)">
+                {filters.filterHeader('standardDeviation', 'Độ lệch chuẩn (điểm)')}
               </th>
               <th
                 scope="col"
                 style={{ width: '7%' }}
-                title="Điểm trung bình bộ môn lệch trung bình toàn trường bao nhiêu lần sai số chuẩn σ/√n"
+                title="So sánh điểm trung bình của bộ môn với mặt bằng toàn trường. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt"
               >
                 {filters.filterHeader('meanZScore', 'Z-Score so với toàn trường')}
               </th>
               <th
                 scope="col"
                 style={{ width: '7%' }}
-                title="Điểm trung bình bộ môn lệch trung bình khoa bao nhiêu lần sai số chuẩn σ/√n"
+                title="So sánh điểm trung bình của bộ môn với mặt bằng khoa / viện chủ quản. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt"
               >
-                {filters.filterHeader('facultyMeanZScore', 'Z-Score so với khoa')}
+                {filters.filterHeader('facultyMeanZScore', 'Z-Score so với khoa / viện')}
               </th>
             </tr>
           </thead>
@@ -2337,9 +2347,10 @@ const CourseDiagnosisTab: React.FC<{
   }, [filters.visibleRows, onVisibleRowsChange]);
 
   if (!data || data.rows.length === 0) {
-    return emptyWithNote(note, 'Đợt này chưa có học phần nào thu được phiếu hợp lệ.');
+    return emptyWithNote(note, 'Đợt khảo sát này chưa có học phần nào có lớp đủ điều kiện tính điểm.');
   }
 
+  const totalCourseSections = data.rows.reduce((sum, row) => sum + row.sectionCount, 0);
   const multiSection = data.rows.filter((row) => row.sectionCount > 1).length;
 
   return (
@@ -2348,9 +2359,12 @@ const CourseDiagnosisTab: React.FC<{
           đều) đã bỏ cùng với cột Kết luận. */}
       <section className="statistics-summary">
         <span>
-          <strong>{data.rows.length}</strong> học phần thu được phiếu, trong đó{' '}
-          <strong>{multiSection}</strong> học phần có từ 2 lớp trở lên nên mới so được các
-          lớp với nhau
+          Bảng thống kê gồm <strong>{data.rows.length.toLocaleString('vi-VN')} học phần</strong> có lớp
+          đủ điều kiện tính điểm (tổng cộng <strong>{totalCourseSections.toLocaleString('vi-VN')} lớp học phần</strong>).
+        </span>
+        <span>
+          Trong đó <strong>{multiSection.toLocaleString('vi-VN')} học phần</strong> mở từ 2 lớp trở lên,
+          so sánh được mức chênh lệch điểm giữa các lớp.
         </span>
         {note}
       </section>
@@ -2372,7 +2386,7 @@ const CourseDiagnosisTab: React.FC<{
                 {filters.filterHeader('courseCode', 'Mã học phần')}
               </th>
               <th scope="col" style={{ width: '3%' }}>
-                {filters.filterHeader('sectionCount', 'Số lớp')}
+                {filters.filterHeader('sectionCount', 'Số lớp học phần')}
               </th>
               <th scope="col" style={{ width: '4%' }}>
                 {filters.filterHeader('lecturerCount', 'Số giảng viên')}
@@ -2386,37 +2400,37 @@ const CourseDiagnosisTab: React.FC<{
               <th scope="col" style={{ width: '4%' }}>
                 {filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
               </th>
-              <th scope="col" style={{ width: '6%' }} title="Số phiếu đã thu chia tổng số phiếu phải thu">
+              <th scope="col" style={{ width: '6%' }} title="Số phiếu đã thu chia cho tổng số phiếu phải thu (%)">
                 {filters.filterHeader('responseRate', 'Tỷ lệ phản hồi (%)')}
               </th>
-              <th scope="col" style={{ width: '6%' }} title="Số phiếu hợp lệ chia số phiếu đã thu">
+              <th scope="col" style={{ width: '6%' }} title="Số phiếu hợp lệ chia cho số phiếu đã thu (%)">
                 {filters.filterHeader('validResponseRate', 'Tỷ lệ phiếu hợp lệ (%)')}
               </th>
-              <th scope="col" style={{ width: '6%' }}>
-                {filters.filterHeader('averageScore', 'Điểm trung bình')}
+              <th scope="col" style={{ width: '6%' }} title="Điểm trung bình của học phần trên thang 5,0 điểm">
+                {filters.filterHeader('averageScore', 'Điểm TB (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('minScore', 'Lớp thấp nhất')}
+              <th scope="col" style={{ width: '5%' }} title="Điểm trung bình của lớp học phần thấp nhất trong học phần (thang 5,0 điểm)">
+                {filters.filterHeader('minScore', 'Lớp thấp nhất (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('maxScore', 'Lớp cao nhất')}
+              <th scope="col" style={{ width: '5%' }} title="Điểm trung bình của lớp học phần cao nhất trong học phần (thang 5,0 điểm)">
+                {filters.filterHeader('maxScore', 'Lớp cao nhất (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '5%' }} title="Điểm lớp cao nhất trừ điểm lớp thấp nhất">
-                {filters.filterHeader('spread', 'Chênh lệch giữa các lớp')}
+              <th scope="col" style={{ width: '5%' }} title="Hiệu số giữa điểm lớp học phần cao nhất và thấp nhất (đơn vị: điểm). Chênh lệch từ 0,80 điểm trở lên nghĩa là kết quả đánh giá giữa các lớp học phần không đồng đều">
+                {filters.filterHeader('spread', 'Chênh lệch giữa các lớp (điểm)')}
               </th>
               <th
                 scope="col"
                 style={{ width: '6%' }}
-                title="Điểm trung bình học phần lệch trung bình toàn trường bao nhiêu lần sai số chuẩn σ/√n"
+                title="So sánh điểm trung bình của học phần với mặt bằng toàn trường. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt"
               >
                 {filters.filterHeader('meanZScore', 'Z-Score so với toàn trường')}
               </th>
               <th
                 scope="col"
                 style={{ width: '6%' }}
-                title="Điểm trung bình học phần lệch trung bình khoa bao nhiêu lần sai số chuẩn σ/√n"
+                title="So sánh điểm trung bình của học phần với mặt bằng khoa / viện chủ quản. Số dương là cao hơn, số âm là thấp hơn; từ -1 trở xuống là thấp hơn rõ rệt"
               >
-                {filters.filterHeader('facultyMeanZScore', 'Z-Score so với khoa')}
+                {filters.filterHeader('facultyMeanZScore', 'Z-Score so với khoa / viện')}
               </th>
             </tr>
           </thead>
@@ -2615,7 +2629,7 @@ const LecturerTab: React.FC<{
   }, [lecturers]);
 
   if (lecturers.length === 0) {
-    return emptyWithNote(note, 'Đợt này chưa có giảng viên nào thu được phiếu hợp lệ.');
+    return emptyWithNote(note, 'Đợt khảo sát này chưa có giảng viên nào có lớp học phần đủ điều kiện tính điểm.');
   }
 
   if (selectedLecturerId) {
@@ -2650,15 +2664,17 @@ const LecturerTab: React.FC<{
   return (
     <>
       <section className="statistics-summary">
-        {/* Dòng này chỉ giữ vài số đầu bảng: tổng số phiếu phải thu, phiếu đã thu và phiếu hợp lệ đã có ở
-            dòng tổng cuối bảng, để cả ra đây thì nút Chú thích và nút xuất bị đẩy
-            xuống dòng thứ hai. */}
         <span>
-          <strong>{lecturers.length}</strong> giảng viên: <strong>{totalSections}</strong> lớp giảng dạy
+          Bảng thống kê gồm <strong>{lecturers.length.toLocaleString('vi-VN')} giảng viên</strong> phụ trách{' '}
+          <strong>{totalSections.toLocaleString('vi-VN')} lớp học phần</strong> đủ điều kiện tính điểm.
         </span>
         <span>
-          Điểm trung bình chung:{' '}
-          <strong>{formatDecimalOrDash(overallAvgScore, 3)}</strong>
+          Điểm trung bình chung của các lớp này đạt{' '}
+          <strong>
+            {formatDecimalOrDash(overallAvgScore, 3)}
+            {overallAvgScore !== null ? ' / 5,0 điểm' : ''}
+          </strong>
+          .
         </span>
         {note}
       </section>
@@ -2677,7 +2693,7 @@ const LecturerTab: React.FC<{
                 {filters.filterHeader('fullName', 'Giảng viên')}
               </th>
               <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('sectionCount', 'Số lớp')}
+                {filters.filterHeader('sectionCount', 'Số lớp học phần')}
               </th>
               <th scope="col" style={{ width: '6%' }}>
                 {filters.filterHeader('totalClassSize', 'Tổng số phiếu phải thu')}
@@ -2688,20 +2704,20 @@ const LecturerTab: React.FC<{
               <th scope="col" style={{ width: '7%' }}>
                 {filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
               </th>
-              <th scope="col" style={{ width: '7%' }} title="Số phiếu đã thu chia tổng số phiếu phải thu">
+              <th scope="col" style={{ width: '7%' }} title="Số phiếu đã thu chia cho tổng số phiếu phải thu (%)">
                 {filters.filterHeader('responseRate', 'Tỷ lệ phản hồi (%)')}
               </th>
-              <th scope="col" style={{ width: '7%' }} title="Số phiếu hợp lệ chia số phiếu đã thu">
+              <th scope="col" style={{ width: '7%' }} title="Số phiếu hợp lệ chia cho số phiếu đã thu (%)">
                 {filters.filterHeader('validResponseRate', 'Tỷ lệ phiếu hợp lệ (%)')}
               </th>
-              <th scope="col" style={{ width: '7%' }}>
-                {filters.filterHeader('averageScore', 'Điểm trung bình')}
+              <th scope="col" style={{ width: '7%' }} title="Điểm trung bình chung của giảng viên trên thang 5,0 điểm">
+                {filters.filterHeader('averageScore', 'Điểm TB (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('minScore', 'Lớp thấp nhất')}
+              <th scope="col" style={{ width: '5%' }} title="Điểm trung bình của lớp học phần thấp nhất do giảng viên phụ trách (thang 5,0 điểm)">
+                {filters.filterHeader('minScore', 'Lớp thấp nhất (/ 5,0)')}
               </th>
-              <th scope="col" style={{ width: '5%' }}>
-                {filters.filterHeader('maxScore', 'Lớp cao nhất')}
+              <th scope="col" style={{ width: '5%' }} title="Điểm trung bình của lớp học phần cao nhất do giảng viên phụ trách (thang 5,0 điểm)">
+                {filters.filterHeader('maxScore', 'Lớp cao nhất (/ 5,0)')}
               </th>
             </tr>
           </thead>
@@ -2838,8 +2854,8 @@ const LecturerReportView: React.FC<{
           </p>
         </div>
         <div className="section-responses-stats">
-          <span>{report.sectionCount} lớp · tổng số phiếu phải thu {totalClassSize.toLocaleString('vi-VN')}</span>
-          <span>Điểm trung bình {formatDecimal(report.averageScore, 3)}</span>
+          <span>{report.sectionCount} lớp học phần · Phải thu {totalClassSize.toLocaleString('vi-VN')} phiếu</span>
+          <span>Điểm trung bình {formatDecimal(report.averageScore, 3)} / 5,0 điểm</span>
           <span>
             {report.totalResponseCount.toLocaleString('vi-VN')} phiếu đã thu ({formatPercent(overallRate, 3)})
           </span>
@@ -2847,35 +2863,45 @@ const LecturerReportView: React.FC<{
       </section>
 
       <div className="analysis-section analysis-section--grow">
-        <h4 className="analysis-section-title">Danh sách các lớp giảng dạy trong kỳ ({report.sections.length} lớp)</h4>
+        <h4 className="analysis-section-title">Danh sách các lớp học phần giảng dạy trong học kỳ ({report.sections.length} lớp học phần)</h4>
         <div
           className="statistics-table-scroll"
           tabIndex={0}
-          aria-label="Các lớp giảng dạy trong kỳ"
+          aria-label="Các lớp học phần giảng dạy trong học kỳ"
         >
           <table className="statistics-table">
             <thead>
               <tr>
-                <th scope="col">{filters.filterHeader('courseCode', 'Mã HP')}</th>
+                <th scope="col">{filters.filterHeader('courseCode', 'Mã học phần')}</th>
                 <th scope="col">{filters.filterHeader('courseName', 'Học phần')}</th>
-                <th scope="col">{filters.filterHeader('sectionName', 'Lớp')}</th>
+                <th scope="col">{filters.filterHeader('sectionName', 'Lớp học phần')}</th>
                 <th scope="col">{filters.filterHeader('classSize', 'Tổng số phiếu phải thu')}</th>
                 <th scope="col">{filters.filterHeader('responseCount', 'Số phiếu đã thu')}</th>
                 <th scope="col">{filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}</th>
-                <th scope="col" title="Số phiếu đã thu chia tổng số phiếu phải thu">
+                <th scope="col" title="Số phiếu đã thu chia cho tổng số phiếu phải thu (%)">
                   {filters.filterHeader('responseRate', 'Tỷ lệ phản hồi (%)')}
                 </th>
-                <th scope="col" title="Số phiếu hợp lệ chia số phiếu đã thu">
+                <th scope="col" title="Số phiếu hợp lệ chia cho số phiếu đã thu (%)">
                   {filters.filterHeader('validResponseRate', 'Tỷ lệ phiếu hợp lệ (%)')}
                 </th>
-                <th scope="col">{filters.filterHeader('averageScore', 'Điểm')}</th>
-                <th scope="col" title="Trung bình mọi lớp cùng học phần, kể cả lớp người khác dạy">
-                  {filters.filterHeader('courseAverageScore', 'Điểm trung bình học phần')}
+                <th scope="col" title="Điểm trung bình của lớp học phần trên thang 5,0 điểm">
+                  {filters.filterHeader('averageScore', 'Điểm TB (/ 5,0)')}
                 </th>
-                <th scope="col">{filters.filterHeader('differenceFromCourse', 'Chênh so học phần')}</th>
-                <th scope="col">{filters.filterHeader('zSchool', 'Z-Score so với toàn trường')}</th>
-                <th scope="col">{filters.filterHeader('zFaculty', 'Z-Score so với khoa')}</th>
-                <th scope="col">{filters.filterHeader('zDepartment', 'Z-Score so với bộ môn')}</th>
+                <th scope="col" title="Điểm trung bình của tất cả các lớp học phần cùng học phần này, bao gồm cả lớp giảng viên khác phụ trách (thang 5,0 điểm)">
+                  {filters.filterHeader('courseAverageScore', 'Điểm TB học phần (/ 5,0)')}
+                </th>
+                <th scope="col" title="Điểm lớp học phần này trừ đi điểm trung bình chung của cả học phần (đơn vị: điểm). Số dương là cao hơn mặt bằng học phần">
+                  {filters.filterHeader('differenceFromCourse', 'Chênh so với học phần (điểm)')}
+                </th>
+                <th scope="col" title="So sánh điểm lớp học phần với mặt bằng toàn trường. Số dương là cao hơn, số âm là thấp hơn">
+                  {filters.filterHeader('zSchool', 'Z-Score so với toàn trường')}
+                </th>
+                <th scope="col" title="So sánh điểm lớp học phần với mặt bằng khoa / viện chủ quản. Số dương là cao hơn, số âm là thấp hơn">
+                  {filters.filterHeader('zFaculty', 'Z-Score so với khoa / viện')}
+                </th>
+                <th scope="col" title="So sánh điểm lớp học phần với mặt bằng bộ môn chủ quản. Số dương là cao hơn, số âm là thấp hơn">
+                  {filters.filterHeader('zDepartment', 'Z-Score so với bộ môn')}
+                </th>
               </tr>
             </thead>
             <tbody>

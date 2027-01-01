@@ -54,9 +54,10 @@
 .catalog-toolbar {
   min-height: 52px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 8px 10px;
   border-bottom: 1px solid #dfe4e8;
   background: #ffffff;
@@ -65,9 +66,14 @@
 .catalog-toolbar__search,
 .catalog-toolbar__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.catalog-toolbar .btn {
+  white-space: nowrap;
 }
 
 .catalog-search {
@@ -153,11 +159,11 @@
 }
 
 .catalog-page--classes .catalog-table {
-  min-width: 1280px;
+  min-width: 980px;
 }
 
 .catalog-page--wide .catalog-table {
-  min-width: 1420px;
+  min-width: 980px;
 }
 
 /*
@@ -195,12 +201,16 @@
   text-align: center;
 }
 
+.catalog-table th:has(.column-filter-button) {
+  padding-right: 20px;
+}
+
 /* Ô neo bằng chính nó (đang sticky), offset 0 nghĩa là bám mép trong của padding
    — cách viền đúng 4px, không dính sát góc. */
 .catalog-table th .column-filter-button {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 2px;
+  right: 2px;
   width: 14px;
   height: 14px;
   margin-left: 0;

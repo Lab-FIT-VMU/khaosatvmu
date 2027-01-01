@@ -50,7 +50,7 @@ interface DashboardCampaign {
   endDate: string;
   status: CampaignStatus;
   typeLabel: string;
-  /** Dòng phụ dưới tên đợt, ví dụ "12 lớp" hay "8 khoá ngành". */
+  /** Dòng phụ dưới tên đợt, ví dụ "12 lớp" hay "8 khóa ngành". */
   unitLabel: string;
   actualResponses: number;
   /** Sĩ số cần thu; null với loại không xét sĩ số. */
@@ -65,7 +65,7 @@ const unitSurveyKinds: {
   unitNoun: string;
   campaignTab: string;
 }[] = [
-  { surveyType: 'PROGRAM', typeLabel: 'Chương trình đào tạo', unitNoun: 'khoá ngành', campaignTab: 'program-campaigns' },
+  { surveyType: 'PROGRAM', typeLabel: 'Chương trình đào tạo', unitNoun: 'khóa ngành', campaignTab: 'program-campaigns' },
   { surveyType: 'LECTURER', typeLabel: 'Giảng viên', unitNoun: 'khoa / viện', campaignTab: 'lecturer-campaigns' },
 ];
 
@@ -203,7 +203,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         status: statusOf(survey.startTime, survey.endTime, now),
         typeLabel: 'Học phần',
         unitLabel: `${sections.length} lớp`,
-        actualResponses: sections.reduce((sum, section) => sum + section.validResponseCount, 0),
+        actualResponses: sections.reduce(
+          (sum, section) => sum + (section.responseCount ?? section.validResponseCount),
+          0,
+        ),
         targetResponses: sections.reduce((sum, section) => sum + section.classSize, 0),
         campaignTab: 'course-campaigns',
       };
@@ -239,8 +242,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       <section className="dashboard-block dashboard-campaigns" aria-labelledby="dashboard-campaigns-title">
         <header className="dashboard-block-heading dashboard-campaigns-heading">
           <div>
-            <h2 id="dashboard-campaigns-title">Đợt khảo sát đang tiếp nhận phản hồi</h2>
-            <p>Theo dõi tiến độ phát phiếu và điều hướng trực tiếp tới từng đợt khảo sát</p>
+            <h2 id="dashboard-campaigns-title">Danh sách các đợt khảo sát gần đây</h2>
+            <p>Theo dõi tiến độ thu phiếu và xem nhanh kết quả từng đợt khảo sát.</p>
           </div>
           <div className="dashboard-heading-actions">
             <span className="dashboard-result-count">
@@ -327,7 +330,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                               </div>
                               <span className="dashboard-progress-value">
                                 {campaign.actualResponses.toLocaleString('vi-VN')}
-                                <small> / {target.toLocaleString('vi-VN')}</small>
+                                <small> / {target.toLocaleString('vi-VN')} phiếu ({progress}%)</small>
                               </span>
                             </div>
                           ) : (
@@ -353,14 +356,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                           <button
                             type="button"
                             className="executive-action-link"
-                            aria-label={`Vào đợt khảo sát ${campaign.title}`}
-                            title="Vào đợt khảo sát"
+                            aria-label={`Xem kết quả đợt khảo sát ${campaign.title}`}
+                            title="Xem kết quả đợt khảo sát"
                             onClick={(e) => {
                               e.stopPropagation();
                               onNavigateTab(campaign.campaignTab);
                             }}
                           >
-                            Vào khảo sát
+                            Xem kết quả
                             <ChevronRight style={{ width: 14, height: 14 }} aria-hidden="true" />
                           </button>
                         </td>

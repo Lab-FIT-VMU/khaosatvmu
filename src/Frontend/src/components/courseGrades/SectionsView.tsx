@@ -126,7 +126,7 @@ export function SectionsView({ overview, semesterId, courses, departmentId, cour
             </>
           )}
         </div>
-        {course?.data.hai_he && <p className="cga-note">Học phần có cả lớp đại trà và lớp chất lượng cao; các mã được gộp để so sánh.</p>}
+        {course?.data.hai_he && <p className="cga-note">Học phần có cả lớp đại trà và lớp chất lượng cao, các mã được gộp để so sánh.</p>}
         {course && typeof course.data.ky_truoc === 'string' && (
           <p className="cga-note">Điểm thi được so sánh với {termLabel.get(course.data.ky_truoc) ?? course.data.ky_truoc} (lần mở gần nhất trước đó).</p>
         )}
@@ -190,7 +190,7 @@ export function SectionsView({ overview, semesterId, courses, departmentId, cour
 
       {course && !loading && sorted.length > 0 && (
         <SectionCard
-          title={`Các lớp của học phần “${course.data.ten}”`}
+          title={`Các lớp của học phần "${course.data.ten}"`}
           description={`${viInt(sorted.length)} lớp, trong đó ${viInt(sorted.length - sorted.filter((s) => s.includedInStats).length)} lớp không đưa vào thống kê. Bấm vào tên lớp để mở hồ sơ lớp.`}
           explain={EXPLAIN.departmentClasses}
           explainKind="table"
@@ -240,7 +240,7 @@ export function SectionsView({ overview, semesterId, courses, departmentId, cour
                     <td>
                       {!s.includedInStats
                         ? <span className="cga-tag">Không đưa vào thống kê</span>
-                        : s.data.tct ? <span className="cga-tag">Ít sinh viên – đọc thận trọng</span> : null}
+                        : s.data.tct ? <span className="cga-tag">Ít sinh viên (đọc thận trọng)</span> : null}
                     </td>
                   </tr>
                 ))}

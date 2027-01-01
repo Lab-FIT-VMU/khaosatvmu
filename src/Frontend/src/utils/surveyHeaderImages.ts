@@ -46,7 +46,7 @@ export interface SurveyHeaderImage {
   suggestedColor: string | null;
 }
 
-/** Tên tệp bỏ phần mở rộng, chữ thường — khoá để tra màu. */
+/** Tên tệp bỏ phần mở rộng, chữ thường — khóa để tra màu. */
 const nameOf = (file: string): string => file.replace(/\.[^.]+$/, '').toLowerCase();
 
 export const surveyHeaderImages: SurveyHeaderImage[] = headerImageFiles.map((file) => {

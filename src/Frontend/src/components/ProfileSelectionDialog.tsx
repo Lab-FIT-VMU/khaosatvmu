@@ -112,7 +112,7 @@ export function ProfileSelectionDialog({
               <UserRoundCheck />
             </span>
             <div>
-              <span className="profile-session-dialog__eyebrow">PHIÊN LÀM VIỆC</span>
+              <span className="profile-session-dialog__eyebrow">HỒ SƠ LÀM VIỆC</span>
               <h1 id={titleId}>{title}</h1>
               <p id={`${titleId}-description`}>{description}</p>
             </div>
@@ -145,12 +145,12 @@ export function ProfileSelectionDialog({
             <div className="profile-session-state" role="status">
               <LoaderCircle className="auth-spin" aria-hidden="true" />
               <div>
-                <strong>Đang tải hồ sơ</strong>
-                <span>Vui lòng chờ trong giây lát.</span>
+                <strong>Đang tải danh sách hồ sơ làm việc</strong>
+                <span>Hệ thống đang kiểm tra quyền truy cập của tài khoản.</span>
               </div>
             </div>
           ) : profiles.length > 0 ? (
-            <div className="profile-session-list" aria-label="Danh sách phiên làm việc">
+            <div className="profile-session-list" aria-label="Danh sách hồ sơ làm việc">
               {profiles.map((profile) => {
                 const isCurrent = profile.id === currentProfileId;
                 const isSelecting = profile.id === selectedId;
@@ -174,12 +174,14 @@ export function ProfileSelectionDialog({
                           <span className="profile-session-option__tag">Mặc định</span>
                         )}
                       </span>
-                      <span className="profile-session-option__role">
-                        {roleDisplayName(profile.roleCode)}
-                      </span>
+                      {roleDisplayName(profile.roleCode) !== profile.name && (
+                        <span className="profile-session-option__role">
+                          {roleDisplayName(profile.roleCode)}
+                        </span>
+                      )}
                       <span className="profile-session-option__scope">
                         <Building2 aria-hidden="true" />
-                        {profile.organizationUnitName ?? 'Phạm vi toàn hệ thống'}
+                        {profile.organizationUnitName ?? 'Toàn trường'}
                       </span>
                     </span>
                     <span className="profile-session-option__action" aria-hidden="true">
@@ -193,8 +195,8 @@ export function ProfileSelectionDialog({
             <div className="profile-session-state">
               <CircleAlert aria-hidden="true" />
               <div>
-                <strong>Chưa có hồ sơ khả dụng</strong>
-                <span>Liên hệ quản trị viên để được cấp hồ sơ làm việc.</span>
+                <strong>Tài khoản chưa có hồ sơ làm việc nào</strong>
+                <span>Hãy liên hệ Phòng Khảo thí và Đảm bảo chất lượng để được cấp hồ sơ làm việc.</span>
               </div>
             </div>
           )}
@@ -202,7 +204,7 @@ export function ProfileSelectionDialog({
 
         <footer className="profile-session-dialog__footer">
           <ShieldCheck aria-hidden="true" />
-          Quyền truy cập được giới hạn theo phiên làm việc đã chọn
+          Quyền truy cập và phạm vi dữ liệu áp dụng theo hồ sơ làm việc đang chọn.
         </footer>
       </div>
     </div>

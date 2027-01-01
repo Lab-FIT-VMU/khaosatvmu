@@ -66,7 +66,7 @@ export function UserAccountMenu({
         ref={triggerRef}
         type="button"
         className="user-account__trigger"
-        aria-label="Mở menu tài khoản"
+        aria-label="Mở danh mục tài khoản"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         disabled={busy}
@@ -92,7 +92,7 @@ export function UserAccountMenu({
           <div className="user-account__summary">
             <span className="user-account__summary-icon" aria-hidden="true"><ShieldCheck /></span>
             <span>
-              <small>PHIÊN ĐANG SỬ DỤNG</small>
+              <small>HỒ SƠ LÀM VIỆC ĐANG DÙNG</small>
               <strong>{activeProfile.name}</strong>
               <span>{user.email}</span>
             </span>
@@ -106,8 +106,8 @@ export function UserAccountMenu({
             >
               <RefreshCw aria-hidden="true" />
               <span>
-                <strong>Thay đổi phiên làm việc</strong>
-                <small>Chọn profile và phạm vi quyền khác</small>
+                <strong>Chuyển hồ sơ làm việc</strong>
+                <small>Đổi sang vai trò và phạm vi công tác khác</small>
               </span>
             </button>
             <button
@@ -119,7 +119,7 @@ export function UserAccountMenu({
               <LogOut aria-hidden="true" />
               <span>
                 <strong>Đăng xuất</strong>
-                <small>Kết thúc phiên truy cập hiện tại</small>
+                <small>Thoát tài khoản khỏi trình duyệt này</small>
               </span>
             </button>
           </div>

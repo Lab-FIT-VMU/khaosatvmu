@@ -21,7 +21,7 @@ import '../../styles/catalogs.css';
 
 /*
   Bảng dữ liệu khảo sát chương trình đào tạo, dựng theo đúng trang Bảng dữ liệu của học
-  phần: một bảng chung, khoá ngành đủ điều kiện lên trước, cột đầu và ba cột cuối ghim lại
+  phần: một bảng chung, khóa ngành đủ điều kiện lên trước, cột đầu và ba cột cuối ghim lại
   khi cuộn ngang, một cột C cho mỗi câu có điểm. CTĐT không có sĩ số nên không có cột tỷ
   lệ phản hồi.
 */
@@ -61,7 +61,7 @@ const StatisticsContent: React.FC<{
   const rows = useMemo(() => report?.units ?? [], [report]);
   const eligibleCount = rows.filter((row) => row.isScored).length;
 
-  // Khoá ngành đủ điều kiện lên trước; tìm kiếm và nhóm lọc trước khi vào bộ lọc cột để số
+  // Khóa ngành đủ điều kiện lên trước; tìm kiếm và nhóm lọc trước khi vào bộ lọc cột để số
   // kết quả và phân trang tính trên đúng phần đang hiện.
   const orderedRows = useMemo(() => {
     const keyword = foldVietnamese(searchText).toLowerCase();
@@ -136,25 +136,26 @@ const StatisticsContent: React.FC<{
       {report && (
         <section className="statistics-summary">
           <span>
-            {columns.length} câu chấm điểm · {rows.length} khoá ngành ·{' '}
-            <strong className="statistics-count--eligible">{eligibleCount}</strong> đủ điều kiện ·{' '}
-            <strong className="statistics-count--ineligible">{rows.length - eligibleCount}</strong> không đủ điều kiện
-            {filters.isFiltered && ` · đang lọc còn ${filteredRows.length} khoá ngành`}
+            Đợt khảo sát này gồm <strong>{columns.length} câu hỏi tính điểm</strong> trên tổng số{' '}
+            <strong>{rows.length.toLocaleString('vi-VN')} khóa ngành</strong>, trong đó có{' '}
+            <strong className="statistics-count--eligible">{eligibleCount.toLocaleString('vi-VN')} khóa ngành</strong> đủ điều kiện tính điểm và{' '}
+            <strong className="statistics-count--ineligible">{(rows.length - eligibleCount).toLocaleString('vi-VN')} khóa ngành</strong> không đủ điều kiện tính điểm
+            {filters.isFiltered && ` (đang lọc hiển thị ${filteredRows.length.toLocaleString('vi-VN')} khóa ngành)`}.
           </span>
           {attentionCheckCountOf(report) > 0 && (
             <span className="statistics-trap-note">
-              Bộ có <strong>{attentionCheckCountOf(report)} câu bẫy</strong>, không đánh số và
-              không lên bảng
+              Bộ câu hỏi này có <strong>{attentionCheckCountOf(report)} câu kiểm tra chú ý</strong> (không đánh số thứ tự và
+              không hiển thị thành cột trong bảng)
             </span>
           )}
-          <span>Số liệu tính trực tiếp từ phiếu đã thu</span>
+          <span>Số liệu trên bảng được hệ thống tính trực tiếp từ các phiếu hợp lệ đã thu.</span>
         </section>
       )}
 
       <UnitReportBody surveyType="PROGRAM" state={state} loadingLabel="Đang tải bảng dữ liệu...">
         {() => rows.length === 0 ? (
           <div className="operations-empty">
-            <strong>Chưa có khoá ngành nào trong đợt khảo sát này.</strong>
+            <strong>Chưa có khóa ngành nào trong đợt khảo sát này.</strong>
           </div>
         ) : (
           <>
@@ -164,7 +165,7 @@ const StatisticsContent: React.FC<{
                 <Search aria-hidden="true" size={16} />
                 <input
                   type="search"
-                  placeholder="Tìm khoá ngành, ngành, khoá hoặc khoa/viện"
+                  placeholder="Tìm khóa ngành, ngành, khóa hoặc khoa / viện"
                   value={searchText}
                   onChange={(event) => setSearchText(event.target.value)}
                 />
@@ -172,11 +173,11 @@ const StatisticsContent: React.FC<{
               <span className="catalog-result-count" aria-live="polite">
                 {filteredRows.length} kết quả
               </span>
-              <div className="statistics-filter-options" role="radiogroup" aria-label="Nhóm khoá ngành">
+              <div className="statistics-filter-options" role="radiogroup" aria-label="Nhóm khóa ngành">
                 {([
                   ['all', 'Toàn bộ'],
-                  ['eligible', 'Các khoá ngành đủ điều kiện'],
-                  ['ineligible', 'Các khoá ngành không đủ điều kiện'],
+                  ['eligible', 'Các khóa ngành đủ điều kiện tính điểm'],
+                  ['ineligible', 'Các khóa ngành không đủ điều kiện tính điểm'],
                 ] as const).map(([value, label]) => (
                   <label key={value} className="statistics-filter-option">
                     <input
@@ -198,7 +199,7 @@ const StatisticsContent: React.FC<{
 
             {orderedRows.length === 0 ? (
               <div className="operations-empty">
-                <strong>Không có khoá ngành nào khớp với tìm kiếm hoặc nhóm đang chọn.</strong>
+                <strong>Không có khóa ngành nào khớp với tìm kiếm hoặc nhóm đang chọn.</strong>
               </div>
             ) : (
               <div className="statistics-table-scroll" tabIndex={0} aria-label="Bảng dữ liệu, cuộn ngang">
@@ -209,10 +210,10 @@ const StatisticsContent: React.FC<{
                         {filters.filterHeader('unitName', 'Ngành')}
                       </th>
                       <th className="col-meta" scope="col">
-                        {filters.filterHeader('unitCode', 'Khoá ngành')}
+                        {filters.filterHeader('unitCode', 'Khóa ngành')}
                       </th>
                       <th className="col-meta" scope="col">
-                        {filters.filterHeader('cohortName', 'Khoá')}
+                        {filters.filterHeader('cohortName', 'Khóa')}
                       </th>
                       <th className="col-meta" scope="col">
                         {filters.filterHeader('facultyName', 'Khoa / Viện')}
@@ -220,10 +221,10 @@ const StatisticsContent: React.FC<{
                       <th className="col-metric" scope="col">
                         {filters.filterHeader('responseCount', 'Số phiếu đã thu')}
                       </th>
-                      <th className="col-metric" scope="col" title="Số phiếu qua được bộ lọc nhiễu">
+                      <th className="col-metric" scope="col" title="Số phiếu hợp lệ theo quy tắc lọc đang áp dụng">
                         {filters.filterHeader('validResponseCount', 'Số phiếu hợp lệ')}
                       </th>
-                      <th className="col-metric" scope="col" title="Phiếu bị bộ lọc nhiễu loại">
+                      <th className="col-metric" scope="col" title="Phiếu không hợp lệ theo quy tắc lọc đang áp dụng">
                         {filters.filterHeader('invalidResponseCount', 'Số phiếu không hợp lệ')}
                       </th>
                       <th
@@ -250,7 +251,7 @@ const StatisticsContent: React.FC<{
                         {filters.filterHeader('openCommentCount', 'Số ý kiến mở')}
                       </th>
                       <th className="col-right col-right-1" scope="col">
-                        {filters.filterHeader('eligibility', 'Mô tả')}
+                        {filters.filterHeader('eligibility', 'Điều kiện tính điểm')}
                       </th>
                     </tr>
                   </thead>
@@ -258,7 +259,7 @@ const StatisticsContent: React.FC<{
                     {visibleRows.map((row) => {
                       const validRate = validRateOf(row.validResponseCount, row.responseCount);
                       const missingReason = row.responseCount === 0
-                        ? 'Khoá ngành chưa có phiếu nào.'
+                        ? 'Khóa ngành chưa có phiếu nào.'
                         : `Không qua tiêu chí: cần tỷ lệ phiếu hợp lệ ≥ ${report!.minimumValidRate}%.`;
                       return (
                         <tr key={row.courseSectionSurveyId}>
@@ -328,7 +329,7 @@ const StatisticsContent: React.FC<{
                 page={page}
                 pageSize={statisticsPageSize}
                 totalItems={filteredRows.length}
-                itemLabel="khoá ngành"
+                itemLabel="khóa ngành"
                 onPageChange={setPage}
               />
             )}
@@ -348,9 +349,9 @@ function buildExport(
   eligibilityFilter: EligibilityFilter,
 ) {
   const groupLabel = eligibilityFilter === 'eligible'
-    ? 'Các khoá ngành đủ điều kiện'
+    ? 'Các khóa ngành đủ điều kiện tính điểm'
     : eligibilityFilter === 'ineligible'
-      ? 'Các khoá ngành không đủ điều kiện'
+      ? 'Các khóa ngành không đủ điều kiện tính điểm'
       : 'Toàn bộ';
 
   return {
@@ -364,24 +365,24 @@ function buildExport(
         'Học kỳ': `${report.semesterName} · ${report.academicYearName}`,
         'Bộ câu hỏi': report.templateName,
         'Tiêu chí tính điểm': `Tỷ lệ phiếu hợp lệ ≥ ${report.minimumValidRate}%`,
-        'Nhóm khoá ngành': groupLabel,
-        'Số khoá ngành trong tệp': rows.length,
+        'Lọc theo điều kiện tính điểm': groupLabel,
+        'Số khóa ngành trong tệp': rows.length,
       },
       summaryNotes: [
         'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-        'Số phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại, không tham gia tính điểm.',
-        'C1, C2… là điểm trung bình từng câu hỏi (thang 5.0) từ phiếu hợp lệ; nội dung câu ở sheet "Danh sach cau hoi". Câu bẫy không đánh số và không có trong bảng.',
-        'Mô tả: "Đủ điều kiện" là khoá ngành qua tiêu chí tính điểm; khoá ngành "Không đủ điều kiện" không được tính điểm.',
+        'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
+        'C1, C2… là điểm trung bình từng câu hỏi (thang 5.0) từ phiếu hợp lệ. Nội dung câu xem tại trang tính "Danh sach cau hoi". Câu kiểm tra chú ý không đánh số và không hiển thị thành cột trong bảng.',
+        `Điều kiện tính điểm: "Đủ điều kiện" là khóa ngành đạt tỷ lệ phiếu hợp lệ từ ${report.minimumValidRate}% trở lên. Khóa ngành "Không đủ điều kiện" không được tính điểm.`,
       ],
     },
     sheets: [
       {
         sheetName: 'Bang du lieu',
-        title: `BẢNG DỮ LIỆU KHẢO SÁT (${rows.length} KHOÁ NGÀNH)`,
+        title: `BẢNG DỮ LIỆU KHẢO SÁT (${rows.length} KHÓA NGÀNH)`,
         columns: [
           { key: 'unitName', header: 'Ngành', width: 28 },
-          { key: 'unitCode', header: 'Khoá ngành', width: 12, align: 'left' as const },
-          { key: 'cohortName', header: 'Khoá', width: 12 },
+          { key: 'unitCode', header: 'Khóa ngành', width: 12, align: 'left' as const },
+          { key: 'cohortName', header: 'Khóa', width: 12 },
           { key: 'facultyName', header: 'Khoa / Viện', width: 24 },
           { key: 'responseCount', header: 'Số phiếu đã thu', width: 12, type: 'number' as const, align: 'right' as const },
           { key: 'validResponseCount', header: 'Số phiếu hợp lệ', width: 12, type: 'number' as const, align: 'right' as const },
@@ -424,7 +425,7 @@ function buildExport(
           { key: 'openCommentCount', header: 'Số ý kiến mở', width: 10, type: 'number' as const, align: 'right' as const },
           {
             key: 'eligibility',
-            header: 'Mô tả',
+            header: 'Điều kiện tính điểm',
             width: 18,
             format: (_: unknown, row: UnitReportRow) => (row.isScored ? 'Đủ điều kiện' : 'Không đủ điều kiện'),
           },

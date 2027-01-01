@@ -58,12 +58,12 @@ const CriteriaTooltip: React.FC<CustomTooltipProps> = ({
     <div className="reports-chart-tooltip">
       <strong>{item.label}: {item.questionText}</strong>
       <span style={{ color: getBarColor(item.averageScore), fontWeight: 700 }}>
-        Điểm TB: {item.averageScore > 0 ? formatDecimal(item.averageScore) : '—'} / 5,0
+        Điểm trung bình: {item.averageScore > 0 ? formatDecimal(item.averageScore) : '—'} / 5,0 điểm
       </span>
       {item.totalAnswers > 0 && (
         <span style={{ color: '#68737d', fontSize: '12px' }}>
-          Số lượt đánh giá (dựa trên số phiếu dùng để tính điểm):{' '}
-          <strong style={{ color: '#1f2d3d' }}>{item.totalAnswers.toLocaleString('vi-VN')}</strong>
+          Số phiếu dùng để tính điểm:{' '}
+          <strong style={{ color: '#1f2d3d' }}>{item.totalAnswers.toLocaleString('vi-VN')} phiếu</strong>
         </span>
       )}
     </div>
@@ -116,7 +116,7 @@ export const SchoolCriteriaChart: React.FC<SchoolCriteriaChartProps> = ({
         <ResponsiveContainer width="100%" height={320}>
           <BarChart
             data={chartData}
-            margin={{ top: 12, right: 16, left: -10, bottom: 8 }}
+            margin={{ top: 16, right: 92, left: -10, bottom: 8 }}
           >
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef2f6" />
             <XAxis
@@ -140,10 +140,11 @@ export const SchoolCriteriaChart: React.FC<SchoolCriteriaChartProps> = ({
                 stroke="#68737d"
                 strokeDasharray="4 4"
                 label={{
-                  value: `Toàn trường: ${formatDecimal(schoolAverage)}`,
-                  position: 'insideTopRight',
-                  fill: '#68737d',
-                  fontSize: 13,
+                  value: `TB: ${formatDecimal(schoolAverage)}`,
+                  position: 'right',
+                  fill: '#475569',
+                  fontSize: 12,
+                  fontWeight: 600,
                 }}
               />
             )}

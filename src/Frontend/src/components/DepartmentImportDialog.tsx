@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   downloadDepartmentFailedRows,
   downloadDepartmentImportTemplate,
@@ -29,21 +30,21 @@ import { ImportConfirmation } from './ImportConfirmation';
 interface DepartmentImportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Đưa vào sheet tra cứu của tệp mẫu để người điền chép đúng tên khoa/viện. */
+  /** Đưa vào sheet tra cứu của tệp mẫu để người điền chép đúng tên khoa / viện. */
   faculties: Faculty[];
   /** Gửi danh sách lên API và trả về kết quả từng dòng. */
   onImport: (rows: ImportDepartmentRow[]) => Promise<CatalogImportResponse>;
 }
 
 const fileErrorMessages: Record<DepartmentImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  ID_HEADER_MISSING: 'Không tìm thấy cột "Mã bộ môn" trong hàng tiêu đề.',
-  NAME_HEADER_MISSING: 'Không tìm thấy cột "Tên bộ môn" trong hàng tiêu đề.',
-  FACULTY_HEADER_MISSING: 'Không tìm thấy cột "Tên khoa viện" trong hàng tiêu đề.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  ID_HEADER_MISSING: missingExcelHeaderMessage('Mã bộ môn'),
+  NAME_HEADER_MISSING: missingExcelHeaderMessage('Tên bộ môn'),
+  FACULTY_HEADER_MISSING: missingExcelHeaderMessage('Tên khoa viện'),
   NO_DATA_ROWS: 'Tệp Excel chưa có dòng bộ môn nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function DepartmentImportDialog({
@@ -135,7 +136,7 @@ export function DepartmentImportDialog({
     try {
       await downloadDepartmentImportTemplate(faculties);
     } catch {
-      setTemplateError('Không thể tạo tệp mẫu. Hãy thử lại.');
+      setTemplateError(EXCEL_IMPORT_ERRORS.TEMPLATE_DOWNLOAD_FAILED);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -157,7 +158,7 @@ export function DepartmentImportDialog({
           row.departmentId <= 0 && row.departmentName.length === 0
             ? 'Thiếu mã bộ môn và tên bộ môn'
             : row.departmentId <= 0
-              ? 'Thiếu mã bộ môn, hoặc mã không phải số nguyên dương'
+              ? 'Thiếu mã bộ môn hoặc mã không phải số nguyên dương'
               : 'Thiếu tên bộ môn',
       }))
     );
@@ -189,7 +190,7 @@ export function DepartmentImportDialog({
   };
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import bộ môn từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập bộ môn từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
@@ -204,8 +205,8 @@ export function DepartmentImportDialog({
           <>
             <div className="import-template-row">
               <span>
-                Chưa có tệp đúng định dạng? Tải tệp mẫu rồi điền dữ liệu vào; sheet{' '}
-                <strong>Danh sách khoa/viện</strong> có sẵn tên để chép cho đúng.
+                Tải tệp mẫu để điền đúng định dạng. Trang tính{' '}
+                <strong>Danh sách khoa / viện</strong> có sẵn tên để đối chiếu.
               </span>
               <button
                 type="button"
@@ -218,7 +219,7 @@ export function DepartmentImportDialog({
                 ) : (
                   <Download aria-hidden="true" />
                 )}
-                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải file mẫu'}
+                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải tệp mẫu'}
               </button>
             </div>
 
@@ -235,7 +236,7 @@ export function DepartmentImportDialog({
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -275,9 +276,9 @@ export function DepartmentImportDialog({
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
-                  <strong>{rows.length} bộ môn sẵn sàng import</strong>
+                  <strong>{rows.length} bộ môn sẵn sàng để nhập</strong>
                   <span>
                     {invalidRows.length > 0
                       ? `${invalidRows.length} dòng thiếu dữ liệu bắt buộc`
@@ -331,9 +332,9 @@ export function DepartmentImportDialog({
                 <CheckCircle2 aria-hidden="true" />
               )}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
                 <span>
-                  {result.createdCount} đã thêm, {result.skippedCount} bị bỏ qua
+                  Đã thêm {result.createdCount} bộ môn và bỏ qua {result.skippedCount} dòng không hợp lệ.
                 </span>
               </div>
             </div>
@@ -372,7 +373,7 @@ export function DepartmentImportDialog({
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>
                 Đóng

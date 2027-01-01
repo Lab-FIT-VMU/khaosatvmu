@@ -15,10 +15,10 @@ interface RoleFormDialogProps {
 }
 
 const SCOPE_HINTS: Readonly<Record<RoleDataScope, string>> = {
-  ALL: 'Thấy dữ liệu của cả trường.',
-  FACULTY: 'Thấy mọi bộ môn thuộc khoa của giảng viên gắn với tài khoản.',
-  DEPARTMENT: 'Thấy bộ môn của giảng viên gắn với tài khoản.',
-  OWN: 'Chỉ thấy các lớp chính mình dạy. Phạm vi này luôn chỉ xem.',
+  ALL: 'Hồ sơ làm việc thuộc vai trò này xem được dữ liệu của toàn trường.',
+  FACULTY: 'Hồ sơ làm việc thuộc vai trò này xem được toàn bộ bộ môn thuộc khoa / viện được gắn.',
+  DEPARTMENT: 'Hồ sơ làm việc thuộc vai trò này xem được dữ liệu của bộ môn được gắn.',
+  OWN: 'Giảng viên chỉ xem được các lớp học phần do chính mình phụ trách. Phạm vi này luôn ở chế độ chỉ xem.',
 };
 
 const emptyRole: SaveAdminRole = {
@@ -81,7 +81,7 @@ export function RoleFormDialog({ isOpen, role, saving, error, onClose, onSubmit 
             />
           </div>
           <div className="form-group">
-            <label htmlFor="role-suffix">Hậu tố mã hồ sơ</label>
+            <label htmlFor="role-suffix">Ký hiệu cuối mã hồ sơ làm việc</label>
             <input
               id="role-suffix"
               type="text"
@@ -91,10 +91,10 @@ export function RoleFormDialog({ isOpen, role, saving, error, onClose, onSubmit 
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, profileCodeSuffix: event.target.value.toUpperCase() }))}
               pattern="[A-Za-z0-9]{2,4}"
-              title="2–4 chữ cái hoặc chữ số"
+              title="Gồm 2 đến 4 chữ cái hoặc chữ số"
               required
             />
-            <small>Mã hồ sơ mới của vai trò này có dạng 000123{form.profileCodeSuffix || 'XX'}.</small>
+            <small>Hệ thống sẽ gắn ký hiệu này vào cuối mã hồ sơ làm việc mới thuộc vai trò (ví dụ: 000123{form.profileCodeSuffix || 'XX'}).</small>
           </div>
         </div>
 
@@ -133,7 +133,7 @@ export function RoleFormDialog({ isOpen, role, saving, error, onClose, onSubmit 
         </fieldset>
 
         <fieldset className="role-form__scope" disabled={scopeLocked || ownScope}>
-          <legend>Quyền ghi</legend>
+          <legend>Quyền chỉnh sửa dữ liệu</legend>
           <label className="role-form__option">
             <input
               type="radio"
@@ -142,8 +142,8 @@ export function RoleFormDialog({ isOpen, role, saving, error, onClose, onSubmit 
               onChange={() => setForm((prev) => ({ ...prev, canWrite: true }))}
             />
             <span>
-              <strong>Được ghi</strong>
-              <small>Được thêm, sửa dữ liệu trong phạm vi trên (giới hạn tiếp theo quyền module).</small>
+              <strong>Cho phép chỉnh sửa</strong>
+              <small>Hồ sơ làm việc thuộc vai trò này được thêm và sửa dữ liệu trong phạm vi đơn vị đã chọn theo các chức năng được bật.</small>
             </span>
           </label>
           <label className="role-form__option">
@@ -155,17 +155,16 @@ export function RoleFormDialog({ isOpen, role, saving, error, onClose, onSubmit 
             />
             <span>
               <strong>Chỉ xem</strong>
-              <small>Mọi thao tác ghi đều bị chặn.</small>
+              <small>Hồ sơ làm việc thuộc vai trò này chỉ được xem số liệu, hệ thống sẽ chặn mọi thao tác thêm, sửa hoặc xóa.</small>
             </span>
           </label>
         </fieldset>
         {scopeLocked && (
-          <p className="role-form__note">Quản trị hệ thống luôn thấy và ghi toàn trường, không đổi được.</p>
+          <p className="role-form__note">Vai trò Quản trị hệ thống luôn có quyền xem và chỉnh sửa toàn trường nên không thể thay đổi.</p>
         )}
         {role && role.activeProfileCount > 0 && (
           <p className="role-form__note">
-            {role.activeProfileCount} hồ sơ đang dùng vai trò này. Đổi phạm vi hoặc quyền ghi có hiệu lực
-            ngay với tất cả các hồ sơ đó.
+            Hiện có {role.activeProfileCount} hồ sơ làm việc đang dùng vai trò này. Thay đổi phạm vi hoặc quyền chỉnh sửa sẽ áp dụng ngay cho toàn bộ các hồ sơ đó.
           </p>
         )}
 

@@ -64,7 +64,7 @@ export interface SurveyPreviewData {
  */
 const sampleUnitOf = (surveyType: SurveyType | undefined) => {
   if (surveyType === 'PROGRAM') {
-    return { isCourse: false, headline: 'CNT63CL – Công nghệ thông tin', detailLabel: 'Khoá', detailValue: 'Khoá 63' };
+    return { isCourse: false, headline: 'CNT63CL – Công nghệ thông tin', detailLabel: 'Khóa', detailValue: 'Khóa 63' };
   }
   if (surveyType === 'LECTURER') {
     return { isCourse: false, headline: 'Khoa Hàng hải', detailLabel: '', detailValue: '' };
@@ -511,7 +511,7 @@ export const SurveyFormPreview: React.FC<{
 
           <button type="button" className="public-intro-start public-quiz-submit" disabled>
             <Send aria-hidden="true" />
-            {textOr(config.submitLabel, 'Nộp bài khảo sát')}
+            {textOr(config.submitLabel, 'Nộp phiếu khảo sát')}
           </button>
         </div>
       </div>

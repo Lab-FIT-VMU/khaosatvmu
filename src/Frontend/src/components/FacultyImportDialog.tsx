@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   downloadFacultyFailedRows,
   downloadFacultyImportTemplate,
@@ -33,12 +34,12 @@ interface FacultyImportDialogProps {
 }
 
 const fileErrorMessages: Record<FacultyImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  NAME_HEADER_MISSING: 'Không tìm thấy cột "Tên khoa viện" trong hàng tiêu đề.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  NAME_HEADER_MISSING: missingExcelHeaderMessage('Tên khoa viện'),
   NO_DATA_ROWS: 'Tệp Excel chưa có dòng khoa / viện nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImportDialogProps) {
@@ -125,7 +126,7 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
     try {
       await downloadFacultyImportTemplate();
     } catch {
-      setTemplateError('Không thể tạo tệp mẫu. Hãy thử lại.');
+      setTemplateError(EXCEL_IMPORT_ERRORS.TEMPLATE_DOWNLOAD_FAILED);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -148,7 +149,7 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
     );
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import khoa / viện từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập khoa / viện từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
@@ -161,7 +162,7 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
         {!result && (
           <>
             <div className="import-template-row">
-              <span>Chưa có tệp đúng định dạng? Tải tệp mẫu rồi điền dữ liệu vào.</span>
+              <span>Tải tệp mẫu để điền đúng định dạng.</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -173,7 +174,7 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
                 ) : (
                   <Download aria-hidden="true" />
                 )}
-                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải file mẫu'}
+                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải tệp mẫu'}
               </button>
             </div>
 
@@ -190,7 +191,7 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -230,9 +231,9 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
-                  <strong>{rows.length} khoa / viện sẵn sàng import</strong>
+                  <strong>{rows.length} khoa / viện sẵn sàng để nhập</strong>
                   <span>Hiển thị toàn bộ danh sách</span>
                 </header>
                 <div className="admin-import-table-scroll">
@@ -267,9 +268,9 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
                 <CheckCircle2 aria-hidden="true" />
               )}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
                 <span>
-                  {result.createdCount} đã thêm, {result.skippedCount} bị bỏ qua
+                  Đã thêm {result.createdCount} khoa / viện và bỏ qua {result.skippedCount} dòng không hợp lệ.
                 </span>
               </div>
             </div>
@@ -306,7 +307,7 @@ export function FacultyImportDialog({ isOpen, onClose, onImport }: FacultyImport
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>
                 Đóng

@@ -30,7 +30,7 @@ public sealed partial class EfGraduationImportCatalogResolver(AppDbContext db)
 
         if (majors.Count == 0)
         {
-            throw InvalidCatalog("Danh mục Ngành đào tạo chưa có dữ liệu. Hãy import danh mục ngành trước.");
+            throw InvalidCatalog("Danh mục Ngành đào tạo chưa có dữ liệu. Cần nhập danh mục ngành trước.");
         }
 
         var facultyById = faculties.ToDictionary(x => x.Id);
@@ -100,9 +100,9 @@ public sealed partial class EfGraduationImportCatalogResolver(AppDbContext db)
             var details = string.Join("; ", unresolved.Distinct(StringComparer.Ordinal).Take(5));
             var remaining = unresolved.Distinct(StringComparer.Ordinal).Skip(5).Count();
             throw InvalidCatalog(
-                $"Không đối chiếu được file với danh mục hệ thống: {details}" +
-                (remaining > 0 ? $"; và {remaining} mục khác." : ".") +
-                " Hãy kiểm tra lại danh mục Ngành đào tạo hoặc quy tắc đối chiếu của hệ thống rồi thử lại.");
+                $"Không đối chiếu được tệp với danh mục: {details}" +
+                (remaining > 0 ? $" và {remaining} mục khác." : ".") +
+                " Kiểm tra lại danh mục Ngành đào tạo rồi thử lại.");
         }
 
         var merged = resolved

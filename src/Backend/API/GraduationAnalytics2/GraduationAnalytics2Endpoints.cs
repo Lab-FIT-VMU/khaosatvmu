@@ -100,7 +100,7 @@ public static class GraduationAnalytics2Endpoints
                 {
                     throw new GraduationAnalyticsException(
                         GraduationAnalyticsErrorCodes.InvalidImport,
-                        "File xác nhận không trùng với file đã preview. Hãy preview lại trước khi import.");
+                        "Tệp vừa xác nhận khác với tệp đã xem trước. Vui lòng xem trước lại rồi nhập dữ liệu.");
                 }
                 var result = await service.ImportAsync(new ImportGraduationRevisionCommand(
                     academicYearStart,
@@ -177,13 +177,13 @@ public static class GraduationAnalytics2Endpoints
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Chưa chọn file Excel để import.");
+                "Vui lòng chọn tệp Excel cần nhập.");
         }
         if (!Path.GetExtension(file.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Chỉ chấp nhận file Excel định dạng .xlsx.");
+                "Chỉ chấp nhận tệp Excel có đuôi .xlsx.");
         }
         return file;
     }

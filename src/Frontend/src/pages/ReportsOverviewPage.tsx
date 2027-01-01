@@ -333,7 +333,7 @@ const rankedPageSize = 20;
   useMemo mà mỗi lần render lại tạo mảng mới thì bảng dựng lại cấu hình xuất vô ích.
 */
 const reportRootBreadcrumb = ['Thống kê & Báo cáo'];
-const facultyTabBreadcrumb = [...reportRootBreadcrumb, 'Theo Khoa/Viện'];
+const facultyTabBreadcrumb = [...reportRootBreadcrumb, 'Theo Khoa / Viện'];
 const departmentTabBreadcrumb = [...reportRootBreadcrumb, 'Theo Bộ môn'];
 const courseTabBreadcrumb = [...reportRootBreadcrumb, 'Theo Học phần'];
 const detailsTabBreadcrumb = [...reportRootBreadcrumb, 'Tra cứu chi tiết'];
@@ -341,14 +341,14 @@ const detailsTabBreadcrumb = [...reportRootBreadcrumb, 'Tra cứu chi tiết'];
 /** Tên tab, dùng cho cả đường dẫn trên thanh trên cùng lẫn tệp xuất. */
 const workspaceLabels: Record<ReportWorkspace, string> = {
   overview: 'Tổng quan',
-  faculties: 'Theo Khoa/Viện',
+  faculties: 'Theo Khoa / Viện',
   departments: 'Theo Bộ môn',
   courses: 'Theo Học phần',
   comments: 'Phân tích ý kiến mở',
   details: 'Tra cứu chi tiết',
 };
 
-/** Thứ tự tab trên thanh tab; tab đầu tiên được phép là nơi đáp khi tab đang mở bị khoá. */
+/** Thứ tự tab trên thanh tab; tab đầu tiên được phép là nơi đáp khi tab đang mở bị khóa. */
 const REPORT_WORKSPACE_ORDER: readonly ReportWorkspace[] = [
   'overview',
   'faculties',
@@ -382,7 +382,7 @@ const REPORT_ANALYSIS_VIEW_ORDER: readonly ReportAnalysisView[] = ['faculties', 
  */
 const actionColumnWidth = '120px';
 
-/** Bảng Theo Khoa/Viện: 1 cột định danh + 8 cột số + Thao tác. */
+/** Bảng Theo Khoa / Viện: 1 cột định danh + 8 cột số + Thao tác. */
 const facultyRankColumns = (onOpenDetail?: (id: number) => void): Column<RankedUnit>[] => [
   {
     key: 'name',
@@ -394,7 +394,7 @@ const facultyRankColumns = (onOpenDetail?: (id: number) => void): Column<RankedU
   },
   {
     key: 'sectionCount',
-    header: 'Số lớp',
+    header: 'Số lớp học phần',
     width: '6%',
     numeric: true,
     sortValue: (item) => item.sectionCount,
@@ -495,7 +495,7 @@ const facultyRankColumns = (onOpenDetail?: (id: number) => void): Column<RankedU
         onClick={() => onOpenDetail(item.id)}
       >
         <ClipboardList className="operation-icon" aria-hidden="true" />
-        Xem KQ
+        Xem kết quả
       </button>
     ),
   }] : []),
@@ -519,7 +519,7 @@ const percentExportColumn = (
 
 const facultyRankExportColumns: ExportColumn<RankedUnit>[] = [
   { key: 'name', header: 'Khoa / Viện', width: 28 },
-  { key: 'sectionCount', header: 'Số lớp', width: 12, type: 'number', align: 'right' },
+  { key: 'sectionCount', header: 'Số lớp học phần', width: 12, type: 'number', align: 'right' },
   { key: 'classSize', header: 'Tổng số phiếu phải thu', width: 10, type: 'number', align: 'right' },
   { key: 'responseCount', header: 'Số phiếu đã thu', width: 16, type: 'number', align: 'right' },
   { key: 'validResponseCount', header: 'Số phiếu hợp lệ', width: 14, type: 'number', align: 'right' },
@@ -556,7 +556,7 @@ const departmentRankColumns = (onOpenDetail?: (id: number) => void): Column<Rank
   },
   {
     key: 'sectionCount',
-    header: 'Số lớp',
+    header: 'Số lớp học phần',
     width: '5%',
     numeric: true,
     sortValue: (item) => item.sectionCount,
@@ -657,7 +657,7 @@ const departmentRankColumns = (onOpenDetail?: (id: number) => void): Column<Rank
         onClick={() => onOpenDetail(item.id)}
       >
         <ClipboardList className="operation-icon" aria-hidden="true" />
-        Xem KQ
+        Xem kết quả
       </button>
     ),
   }] : []),
@@ -666,7 +666,7 @@ const departmentRankColumns = (onOpenDetail?: (id: number) => void): Column<Rank
 const departmentRankExportColumns: ExportColumn<RankedUnit>[] = [
   { key: 'facultyName', header: 'Khoa / Viện', width: 26 },
   { key: 'name', header: 'Bộ môn', width: 28 },
-  { key: 'sectionCount', header: 'Số lớp', width: 12, type: 'number', align: 'right' },
+  { key: 'sectionCount', header: 'Số lớp học phần', width: 12, type: 'number', align: 'right' },
   { key: 'classSize', header: 'Tổng số phiếu phải thu', width: 10, type: 'number', align: 'right' },
   { key: 'responseCount', header: 'Số phiếu đã thu', width: 16, type: 'number', align: 'right' },
   { key: 'validResponseCount', header: 'Số phiếu hợp lệ', width: 14, type: 'number', align: 'right' },
@@ -686,7 +686,7 @@ const departmentRankExportColumns: ExportColumn<RankedUnit>[] = [
 interface RankedUnitTableProps {
   title: string;
   data: RankedUnit[];
-  /** Danh từ đếm trong tiêu đề, ví dụ "khoa/viện". */
+  /** Danh từ đếm trong tiêu đề, ví dụ "khoa / viện". */
   itemLabel: string;
   columns: Column<RankedUnit>[];
   exportColumns: ExportColumn<RankedUnit>[];
@@ -697,7 +697,7 @@ interface RankedUnitTableProps {
   /** Đường dẫn điều hướng in ở dòng thứ hai của tệp xuất. */
   breadcrumb: string[];
   /**
-   * Dựng thêm các sheet sau sheet đầu — mỗi khoa/viện một sheet chẳng hạn. Hàm chỉ
+   * Dựng thêm các sheet sau sheet đầu — mỗi khoa / viện một sheet chẳng hạn. Hàm chỉ
    * chạy lúc bấm xuất vì phải lấy thêm số liệu chi tiết từ API, và nhận đúng những
    * dòng đang hiển thị trên bảng để tệp xuất không lệch với màn hình.
    */
@@ -731,7 +731,7 @@ const RankedUnitTable: React.FC<RankedUnitTableProps> = ({
     const notes = [
       'Tỷ lệ phản hồi = Số phiếu đã thu ÷ Tổng số phiếu phải thu.',
       'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-      'Số phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại, không tham gia tính điểm.',
+      'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
       'Chỉ gộp các lớp học phần đủ điều kiện tính điểm.',
     ];
 
@@ -778,7 +778,7 @@ const RankedUnitTable: React.FC<RankedUnitTableProps> = ({
     <section className="reports-rank" aria-label={title}>
       <header className="reports-rank-header">
         <span className="reports-rank-title">
-          <h3>{title} ({data.length} {itemLabel})</h3>
+          <h3>{title} ({data.length.toLocaleString('vi-VN')} {itemLabel})</h3>
         </span>
       </header>
       <DataTable
@@ -788,6 +788,7 @@ const RankedUnitTable: React.FC<RankedUnitTableProps> = ({
         onVisibleDataChange={handleVisibleDataChange}
         showIndex={false}
         pageSize={rankedPageSize}
+        itemLabel={itemLabel}
         exportConfig={exportConfig}
         emptyMessage="Chưa có dữ liệu tổng hợp."
       />
@@ -836,7 +837,7 @@ const RankedCourseTable: React.FC<{
     },
     {
       key: 'sectionCount',
-      header: 'Số lớp',
+      header: 'Số lớp học phần',
       width: '4%',
       numeric: true,
       sortValue: (item) => item.sectionCount,
@@ -937,7 +938,7 @@ const RankedCourseTable: React.FC<{
           onClick={() => onOpenDetail(item.id)}
         >
           <ClipboardList className="operation-icon" aria-hidden="true" />
-          Xem KQ
+          Xem kết quả
         </button>
       ),
     },
@@ -950,7 +951,7 @@ const RankedCourseTable: React.FC<{
     summaryNotes: [
       'Tỷ lệ phản hồi = Số phiếu đã thu ÷ Tổng số phiếu phải thu.',
       'Tỷ lệ phiếu hợp lệ = Số phiếu hợp lệ ÷ Số phiếu đã thu.',
-      'Số phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại, không tham gia tính điểm.',
+      'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
       'Chỉ gộp các lớp học phần đủ điều kiện tính điểm.',
     ],
     columns: [
@@ -958,7 +959,7 @@ const RankedCourseTable: React.FC<{
       { key: 'departmentName', header: 'Bộ môn', width: 24 },
       { key: 'name', header: 'Học phần', width: 32 },
       { key: 'code', header: 'Mã học phần', width: 14 },
-      { key: 'sectionCount', header: 'Số lớp', width: 12, type: 'number' as const, align: 'right' as const },
+      { key: 'sectionCount', header: 'Số lớp học phần', width: 12, type: 'number' as const, align: 'right' as const },
       { key: 'classSize', header: 'Tổng số phiếu phải thu', width: 10, type: 'number' as const, align: 'right' as const },
       { key: 'responseCount', header: 'Số phiếu đã thu', width: 16, type: 'number' as const, align: 'right' as const },
       { key: 'validResponseCount', header: 'Số phiếu hợp lệ', width: 14, type: 'number' as const, align: 'right' as const },
@@ -993,7 +994,7 @@ const RankedCourseTable: React.FC<{
   return (
     <section className="reports-rank" aria-label="Kết quả theo Học phần">
       <header className="reports-rank-header">
-        <span className="reports-rank-title"><h3>Kết quả theo Học phần ({data.length} học phần)</h3></span>
+        <span className="reports-rank-title"><h3>Kết quả theo học phần ({data.length.toLocaleString('vi-VN')} học phần)</h3></span>
       </header>
       <DataTable
         columns={columns}
@@ -1001,6 +1002,7 @@ const RankedCourseTable: React.FC<{
         keyExtractor={(item) => String(item.id)}
         showIndex={false}
         pageSize={rankedPageSize}
+        itemLabel="học phần"
         exportConfig={exportConfig}
         emptyMessage="Chưa có học phần nào đủ điều kiện tính điểm."
       />
@@ -1115,7 +1117,7 @@ export const ReportsOverviewPage: React.FC = () => {
 
   // Drill-down: giảng viên → bài khảo sát.
   // Giảng viên chưa gắn mã (lecturerId 0) không có mã để tra, nên nhận diện bằng tên
-  // đọc từ tệp import kèm khoa/viện của lớp đã bấm.
+  // đọc từ tệp import kèm khoa / viện của lớp đã bấm.
   const [unidentifiedLecturer, setUnidentifiedLecturer] = useState<UnidentifiedLecturerRef | null>(
     initialRoute.unidentifiedLecturer ?? null,
   );
@@ -1132,7 +1134,7 @@ export const ReportsOverviewPage: React.FC = () => {
   const [lecDetailLoading, setLecDetailLoading] = useState(false);
   const [surveyId, setSurveyId] = useState<number | null>(initialRoute.surveyId ?? null);
   const [surveyTitle, setSurveyTitle] = useState<string | null>(
-    initialRoute.surveyId ? 'Chi tiết bài khảo sát' : null,
+    initialRoute.surveyId ? 'Chi tiết đợt khảo sát' : null,
   );
   // Trang chi tiết theo phạm vi, mở từ nút "Xem KQ" của ba bảng xếp hạng.
   const [scope, setScope] = useState<ScopeSelection | null>(
@@ -1214,7 +1216,7 @@ export const ReportsOverviewPage: React.FC = () => {
 
   const openSurvey = useCallback(
     (nextSurveyId: number, title?: string, parentLecturerId?: number) => {
-      setSurveyTitle(title ?? 'Chi tiết bài khảo sát');
+      setSurveyTitle(title ?? 'Chi tiết đợt khảo sát');
       navigateToRoute(routeFromState('survey', {
         surveyId: nextSurveyId,
         parentLecturerId,
@@ -1291,9 +1293,13 @@ export const ReportsOverviewPage: React.FC = () => {
 
   const changeAnalysisView = useCallback(
     (nextView: ReportAnalysisView) => {
-      navigateToRoute(routeFromState('overview', { analysisView: nextView }));
+      setAnalysisView(nextView);
+      const nextHash = buildReportHash(routeFromState('overview', { analysisView: nextView }));
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
     },
-    [navigateToRoute, routeFromState],
+    [routeFromState],
   );
 
   // Bài khảo sát là bộ lọc chung của cả trang nên giữ nguyên màn hình đang xem.
@@ -1345,7 +1351,7 @@ export const ReportsOverviewPage: React.FC = () => {
       if (route.screen === 'survey' && route.surveyId) {
         setWorkspace('details');
         setSurveyId(route.surveyId);
-        setSurveyTitle('Chi tiết bài khảo sát');
+        setSurveyTitle('Chi tiết đợt khảo sát');
         const parentId = route.parentLecturerId;
         const parentUnidentified = parentId ? null : route.unidentifiedLecturer ?? null;
         setUnidentifiedLecturer(parentUnidentified);
@@ -1413,7 +1419,7 @@ export const ReportsOverviewPage: React.FC = () => {
     }
   }, [lecturer, routeFromState, scope, surveyId, workspace]);
 
-  // Đường dẫn cũ hay nút quay lại có thể trỏ vào một tab vai trò này bị khoá: đưa về
+  // Đường dẫn cũ hay nút quay lại có thể trỏ vào một tab vai trò này bị khóa: đưa về
   // tab đầu tiên được mở. Trang chi tiết lớp, giảng viên, phạm vi không nằm trên thanh
   // tab nên để nguyên — chúng mượn `workspace` chỉ để biết khi đóng thì về đâu.
   useEffect(() => {
@@ -1550,7 +1556,7 @@ export const ReportsOverviewPage: React.FC = () => {
     };
   }, [lecturer?.lecturerId, selectedSemesterId, reloadToken]);
 
-  // Giảng viên chưa gắn mã: tra theo tên, khoanh trong khoa/viện của lớp đã bấm.
+  // Giảng viên chưa gắn mã: tra theo tên, khoanh trong khoa / viện của lớp đã bấm.
   const unidentifiedName = unidentifiedLecturer?.name;
   const unidentifiedFacultyId = unidentifiedLecturer?.facultyId;
   useEffect(() => {
@@ -1887,7 +1893,7 @@ export const ReportsOverviewPage: React.FC = () => {
       })),
       {
         key: 'averageScore',
-        header: 'Điểm TB',
+        header: 'Điểm trung bình',
         width: 12,
         align: 'right',
         format: (value: any) => (Number(value) > 0 ? formatDecimal(Number(value), 3) : '—'),
@@ -1902,7 +1908,7 @@ export const ReportsOverviewPage: React.FC = () => {
   };
 
   /**
-   * Sheet cho từng khoa/viện ở tab Theo Khoa/Viện: gom đủ các phần của trang "Xem KQ"
+   * Sheet cho từng khoa / viện ở tab Theo Khoa / Viện: gom đủ các phần của trang "Xem KQ"
    * — dòng tóm tắt, bảng điểm chi tiết theo câu hỏi, danh sách bộ môn và danh sách
    * lớp học phần. Số liệu chi tiết theo câu hỏi chỉ có ở API phạm vi nên mỗi khoa
    * phải gọi một lượt, vì vậy hàm này chạy lúc bấm xuất chứ không dựng sẵn.
@@ -1958,7 +1964,7 @@ export const ReportsOverviewPage: React.FC = () => {
               title: '2. Danh sách các bộ môn',
               columns: [
                 { key: 'departmentName', header: 'Bộ môn', width: 30 },
-                { key: 'sectionCount', header: 'Số lớp', width: 10, type: 'number', align: 'right' },
+                { key: 'sectionCount', header: 'Số lớp học phần', width: 10, type: 'number', align: 'right' },
                 { key: 'lecturerCount', header: 'Số giảng viên', width: 12, type: 'number', align: 'right' },
                 { key: 'totalClassSize', header: 'Tổng số phiếu phải thu', width: 14, type: 'number', align: 'right' },
                 { key: 'responseCount', header: 'Số phiếu đã thu', width: 14, type: 'number', align: 'right' },
@@ -1997,7 +2003,7 @@ export const ReportsOverviewPage: React.FC = () => {
             title: '1. Bảng điểm chi tiết & tỷ lệ phân bố theo câu hỏi',
             columns: questionDetailExportColumns([]),
             data: [],
-            summaryNotes: ['Không tải được số liệu chi tiết theo câu hỏi của khoa/viện này.'],
+            summaryNotes: ['Không tải được số liệu chi tiết theo câu hỏi của khoa / viện này.'],
           });
         }
 
@@ -2053,7 +2059,7 @@ export const ReportsOverviewPage: React.FC = () => {
           // hình cũng theo thứ tự đó.
           chart: charts[index],
           info: {
-            'Số lớp': faculty.sectionCount,
+            'Số lớp học phần': faculty.sectionCount,
             'Tổng số phiếu phải thu': faculty.classSize,
             'Số phiếu đã thu': faculty.responseCount,
             'Số phiếu hợp lệ': faculty.validResponseCount,
@@ -2085,7 +2091,7 @@ export const ReportsOverviewPage: React.FC = () => {
   }, [courseRankings, departmentRankings, facultyRankings]);
 
   /**
-   * Mở trang chi tiết của một khoa/viện, bộ môn hay học phần. Trang này ở lại
+   * Mở trang chi tiết của một khoa / viện, bộ môn hay học phần. Trang này ở lại
    * trong chính module Thống kê & Báo cáo: trước đây nút "Xem KQ" đẩy người dùng
    * sang module Thống kê chi tiết nên thanh điều hướng nhảy sang mục khác giữa
    * chừng, và người chỉ có quyền xem báo cáo thì bị đá ngược về trang đầu.
@@ -2103,7 +2109,7 @@ export const ReportsOverviewPage: React.FC = () => {
     });
   }, [navigateToRoute, selectedSemesterId, semesterSurveyId]);
 
-  /** Đi xuống một cấp trong trang chi tiết: khoa/viện → bộ môn → học phần → lớp. */
+  /** Đi xuống một cấp trong trang chi tiết: khoa / viện → bộ môn → học phần → lớp. */
   const drillDownScope = useCallback((selection: ScopeSelection) => {
     if (!semesterSurveyId) return;
     // Cấp đang xem trở thành cấp trên của cấp sắp mở, để thanh trên cùng in đủ đường đi.
@@ -2126,7 +2132,7 @@ export const ReportsOverviewPage: React.FC = () => {
 
   /*
     Đường dẫn điều hướng in ở thanh trên cùng: mục trên thanh điều hướng do thanh tự
-    biết, phần còn lại do trang này khai — đang ở tab nào, đang mở khoa/viện nào, đi
+    biết, phần còn lại do trang này khai — đang ở tab nào, đang mở khoa / viện nào, đi
     xuống bộ môn/học phần nào, hoặc đang xem giảng viên / bài khảo sát nào.
   */
   const breadcrumbTrail = useMemo(() => {
@@ -2142,7 +2148,7 @@ export const ReportsOverviewPage: React.FC = () => {
   const surveyBreadcrumb = useMemo(() => [
     ...reportRootBreadcrumb,
     ...(lecturer ? ['Giảng viên', lecturer.fullName] : []),
-    surveyTitle ?? 'Bài khảo sát',
+    surveyTitle ?? 'Đợt khảo sát',
   ], [lecturer, surveyTitle]);
 
   if (!canViewReports) {
@@ -2152,7 +2158,7 @@ export const ReportsOverviewPage: React.FC = () => {
           <ShieldAlert style={{ width: '48px', height: '48px', color: '#b52d2d', margin: '0 auto 16px' }} />
           <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '8px', color: '#000000' }}>Không có quyền truy cập</h2>
           <p style={{ color: '#000000', fontSize: '14px', lineHeight: '1.5' }}>
-            Tài khoản của bạn chưa được cấp quyền <code>REPORTS_ACCESS</code> để xem báo cáo thống kê. Vui lòng liên hệ Quản trị viên hệ thống để được phân quyền.
+            Tài khoản chưa được cấp quyền xem báo cáo thống kê. Vui lòng liên hệ Quản trị viên để được hỗ trợ.
           </p>
         </div>
       </div>
@@ -2163,7 +2169,7 @@ export const ReportsOverviewPage: React.FC = () => {
   const isLecturerMode = !isSurveyMode && lecturer !== null;
   // Trang chi tiết theo phạm vi đứng riêng một cấp, không nằm trong thanh tab.
   const isScopeMode = !isSurveyMode && !isLecturerMode && scope !== null;
-  // Tab đang mở mà bị khoá thì chưa vẽ gì, chờ hiệu ứng ở trên chuyển sang tab được mở.
+  // Tab đang mở mà bị khóa thì chưa vẽ gì, chờ hiệu ứng ở trên chuyển sang tab được mở.
   const activeWorkspace = allowedWorkspaces.includes(workspace) ? workspace : null;
 
   const renderQuestionAnalysis = (questions: LecturerPerformanceReport['questionRatings']) => {
@@ -2255,7 +2261,7 @@ export const ReportsOverviewPage: React.FC = () => {
       sortValue: (item) => item.lecturerName,
       filterValue: (item) => item.lecturerName,
       // Lớp chưa gắn được mã giảng viên (mã 0) mở trang giảng viên theo tên đọc từ tệp
-      // import, khoanh trong khoa/viện của chính lớp này. Lớp chưa có người dạy thì
+      // import, khoanh trong khoa / viện của chính lớp này. Lớp chưa có người dạy thì
       // không có gì để mở nên hiện chữ thường.
       render: (item) => {
         const unidentifiedName = item.lecturerId > 0 ? null : item.unidentifiedLecturerName;
@@ -2393,7 +2399,7 @@ export const ReportsOverviewPage: React.FC = () => {
           }}
         >
           <ClipboardList className="operation-icon" aria-hidden="true" />
-          Xem KQ
+          Xem kết quả
         </button>
       ),
     },
@@ -2403,7 +2409,7 @@ export const ReportsOverviewPage: React.FC = () => {
   const sectionColumns: Column<LecturerPerformanceReport['sections'][number]>[] = [
     {
       key: 'courseCode',
-      header: 'Mã Học phần',
+      header: 'Mã học phần',
       width: '10%',
       sortValue: (item) => item.courseCode,
       filterValue: (item) => item.courseCode,
@@ -2419,7 +2425,7 @@ export const ReportsOverviewPage: React.FC = () => {
     },
     {
       key: 'sectionName',
-      header: 'Nhóm lớp',
+      header: 'Lớp học phần',
       width: '9%',
       sortValue: (item) => item.sectionName,
       filterValue: (item) => item.sectionName,
@@ -2445,7 +2451,7 @@ export const ReportsOverviewPage: React.FC = () => {
     },
     {
       key: 'invalidResponseCount',
-      header: 'Phiếu lỗi',
+      header: 'Số phiếu không hợp lệ',
       width: '9%',
       numeric: true,
       sortValue: (item) => item.invalidResponseCount,
@@ -2462,7 +2468,7 @@ export const ReportsOverviewPage: React.FC = () => {
     },
     {
       key: 'completionRate',
-      header: 'Hoàn thành (%)',
+      header: 'Tỷ lệ phản hồi (%)',
       width: '15%',
       numeric: true,
       sortValue: (item) => item.completionRate,
@@ -2478,14 +2484,14 @@ export const ReportsOverviewPage: React.FC = () => {
             </span>
           </span>
           <span className="catalog-secondary-value reports-progress-sub">
-            {item.validResponseCount}/{item.classSize} hợp lệ
+            {item.validResponseCount}/{item.classSize} phiếu hợp lệ
           </span>
         </>
       ),
     },
     {
       key: 'averageScore',
-      header: 'Điểm TB',
+      header: 'Điểm trung bình',
       width: '9%',
       numeric: true,
       sortValue: (item) => item.averageScore,
@@ -2513,7 +2519,7 @@ export const ReportsOverviewPage: React.FC = () => {
           )}
         >
           <ClipboardList className="operation-icon" aria-hidden="true" />
-          Xem KQ
+          Xem kết quả
         </button>
       ),
     },
@@ -2581,7 +2587,7 @@ export const ReportsOverviewPage: React.FC = () => {
 
       {/* Ngưỡng quyết định lớp nào được gộp vào mọi con số của trang này, nên in
           thẳng ra thay vì để người xem đoán vì sao thiếu lớp. */}
-      <ScoringConfigNote />
+      <ScoringConfigNote semesterSurveyId={semesterSurveyId} />
 
       {resultsNotPublished && (
         <div className="operations-feedback operations-feedback--error" role="alert">
@@ -2656,16 +2662,16 @@ export const ReportsOverviewPage: React.FC = () => {
                 {/* Ba ô này và bảng phân tích bên dưới phải cùng một tập lớp: lớp đã
                     chốt điểm ở lần bấm "Tính lại điểm" gần nhất. */}
                 <div className="reports-summary-metrics">
-                  <span className="reports-exec-stat" title="Chỉ gộp phiếu hợp lệ của lớp đủ điều kiện">
+                  <span className="reports-exec-stat" title="Chỉ gộp phiếu hợp lệ của lớp đủ điều kiện tính điểm">
                     Điểm trung bình
                     <strong style={{ color: scoreColor(lecturerDetail.averageScore) }}>
                       {lecturerDetail.averageScore > 0
                         ? formatDecimal(lecturerDetail.averageScore, 3)
                         : '—'}
                     </strong>
-                    <small>/ 5,0</small>
+                    <small>/ 5,0 điểm</small>
                   </span>
-                  <span className="reports-exec-stat" title="Phiếu hợp lệ của lớp đủ điều kiện, dùng để tính điểm">
+                  <span className="reports-exec-stat" title="Phiếu hợp lệ của lớp đủ điều kiện tính điểm">
                     Phiếu dùng để tính điểm
                     <strong>{lecturerDetail.scoredValidResponseCount.toLocaleString('vi-VN')}</strong>
                     <small>
@@ -2674,7 +2680,7 @@ export const ReportsOverviewPage: React.FC = () => {
                   </span>
                   <span className="reports-exec-stat" title="Số lớp học phần đã phát phiếu">
                     Số lớp học phần
-                    <strong>{lecturerDetail.courseSectionCount}</strong>
+                    <strong>{lecturerDetail.courseSectionCount} lớp</strong>
                   </span>
                 </div>
               </section>
@@ -2703,13 +2709,13 @@ export const ReportsOverviewPage: React.FC = () => {
                   columns: [
                     { key: 'courseCode', header: 'Mã Học phần', width: 12, align: 'left' as const },
                     { key: 'courseName', header: 'Tên học phần', width: 30 },
-                    { key: 'sectionName', header: 'Nhóm lớp', width: 12, align: 'left' as const },
+                    { key: 'sectionName', header: 'Lớp học phần', width: 12, align: 'left' as const },
                     { key: 'classSize', header: 'Tổng số phiếu phải thu', width: 12, type: 'number' as const, align: 'right' as const },
                     { key: 'responseCount', header: 'Số phiếu đã thu', width: 12, type: 'number' as const, align: 'right' as const },
                     { key: 'invalidResponseCount', header: 'Phiếu lỗi', width: 10, type: 'number' as const, align: 'right' as const },
                     {
                       key: 'completionRate',
-                      header: 'Hoàn thành (%)',
+                      header: 'Tỷ lệ phản hồi (%)',
                       width: 14,
                       type: 'string' as const,
                       align: 'right' as const,
@@ -2719,7 +2725,7 @@ export const ReportsOverviewPage: React.FC = () => {
                     },
                     {
                       key: 'averageScore',
-                      header: 'Điểm TB',
+                      header: 'Điểm trung bình',
                       width: 12,
                       type: 'number' as const,
                       align: 'right' as const,
@@ -2737,7 +2743,7 @@ export const ReportsOverviewPage: React.FC = () => {
         </div>
       )}
 
-      {/* CẤP CHI TIẾT THEO PHẠM VI: khoa/viện → bộ môn → học phần → lớp học phần */}
+      {/* CẤP CHI TIẾT THEO PHẠM VI: khoa / viện → bộ môn → học phần → lớp học phần */}
       {isScopeMode && scope && semesterSurveyId !== undefined && (
         <ScopeAnalysisDetail
           key={`${scope.type}-${scope.id}-${reloadToken}`}
@@ -2775,7 +2781,7 @@ export const ReportsOverviewPage: React.FC = () => {
                 onClick={() => navigateToWorkspace('faculties')}
               >
                 <Building2 className="operation-icon" aria-hidden="true" />
-                <strong>Theo Khoa/Viện</strong>
+                <strong>Theo Khoa / Viện</strong>
               </button>
             )}
             {allowedWorkspaces.includes('departments') && (
@@ -2834,7 +2840,7 @@ export const ReportsOverviewPage: React.FC = () => {
 
           {allowedWorkspaces.length === 0 && (
             <div className="reports-chart-empty" role="status" style={{ padding: '32px 16px', textAlign: 'center', color: '#68737d' }}>
-              Vai trò này chưa được mở tab nào trong Thống kê &amp; Báo cáo. Liên hệ Quản trị viên để được cấp quyền.
+              Vai trò hiện tại chưa được cấp quyền xem mục nào trong Thống kê &amp; Báo cáo. Hãy liên hệ quản trị hệ thống để được cấp quyền.
             </div>
           )}
 
@@ -2854,9 +2860,9 @@ export const ReportsOverviewPage: React.FC = () => {
           {activeWorkspace === 'faculties' && (
             <div className="reports-aggregate-workspace" role="tabpanel">
               <RankedUnitTable
-                title="Kết quả theo Khoa/Viện"
+                title="Kết quả theo khoa / viện"
                 data={facultyRankings}
-                itemLabel="khoa/viện"
+                itemLabel="khoa / viện"
                 columns={facultyRankColumns((id) => openAnalysisDetail('faculty', id))}
                 exportColumns={facultyRankExportColumns}
                 exportTitle="BÁO CÁO XẾP HẠNG KẾT QUẢ THEO KHOA/VIỆN"
@@ -2871,7 +2877,7 @@ export const ReportsOverviewPage: React.FC = () => {
           {activeWorkspace === 'departments' && (
             <div className="reports-aggregate-workspace" role="tabpanel">
               <RankedUnitTable
-                title="Kết quả theo Bộ môn"
+                title="Kết quả theo bộ môn"
                 data={departmentRankings}
                 itemLabel="bộ môn"
                 columns={departmentRankColumns((id) => openAnalysisDetail('department', id))}
@@ -2927,29 +2933,29 @@ export const ReportsOverviewPage: React.FC = () => {
           */}
           {activeWorkspace === 'details' && (
           <div id="reports-detail-workspace" className="reports-kpi-band" aria-label="Tổng quan kết quả đang lọc">
-            <span className="reports-kpi-item" title="Số lớp học phần trong bộ lọc">
-              Số lớp khảo sát
-              <strong>{kpi.classCount.toLocaleString('vi-VN')}</strong>
+            <span className="reports-kpi-item" title="Số lớp học phần khớp với bộ lọc hiện tại">
+              Số lớp học phần khảo sát
+              <strong>{kpi.classCount.toLocaleString('vi-VN')} lớp học phần</strong>
             </span>
             <span className="reports-kpi-item" title="Tổng số phiếu phải thu của các lớp đang lọc">
               Tổng số phiếu phải thu
-              <strong>{kpi.totalTarget.toLocaleString('vi-VN')}</strong>
+              <strong>{kpi.totalTarget.toLocaleString('vi-VN')} phiếu</strong>
             </span>
-            <span className="reports-kpi-item" title="Mọi lượt nộp, kể cả phiếu bị lọc nhiễu">
+            <span className="reports-kpi-item" title="Tổng số phiếu sinh viên đã nộp, bao gồm cả phiếu không hợp lệ">
               Số phiếu đã thu
-              <strong>{kpi.totalResponses.toLocaleString('vi-VN')}</strong>
+              <strong>{kpi.totalResponses.toLocaleString('vi-VN')} phiếu</strong>
             </span>
-            <span className="reports-kpi-item" title="Phiếu qua được bộ lọc nhiễu">
+            <span className="reports-kpi-item" title="Số phiếu đạt yêu cầu chất lượng theo quy tắc lọc đang áp dụng">
               Số phiếu hợp lệ
-              <strong>{kpi.totalCollected.toLocaleString('vi-VN')}</strong>
+              <strong>{kpi.totalCollected.toLocaleString('vi-VN')} phiếu</strong>
             </span>
-            <span className="reports-kpi-item" title="Phiếu bị bộ lọc nhiễu loại">
+            <span className="reports-kpi-item" title="Số phiếu không đạt yêu cầu chất lượng theo quy tắc lọc đang áp dụng">
               Số phiếu không hợp lệ
-              <strong>{kpi.totalInvalid.toLocaleString('vi-VN')}</strong>
+              <strong>{kpi.totalInvalid.toLocaleString('vi-VN')} phiếu</strong>
             </span>
-            <span className="reports-kpi-item" title="Số phiếu đã thu / tổng số phiếu phải thu">
+            <span className="reports-kpi-item" title="Tỷ lệ bằng số phiếu đã thu chia cho tổng số phiếu phải thu">
               Tỷ lệ phản hồi
-              <strong>{formatPercent(kpi.responseRate, 3)}</strong>
+              <strong>{formatPercent(kpi.responseRate, 1)}</strong>
             </span>
           </div>
           )}
@@ -2968,7 +2974,7 @@ export const ReportsOverviewPage: React.FC = () => {
               searchValue={search}
               onSearchChange={setSearch}
               onVisibleDataChange={handleVisibleResultRows}
-              searchPlaceholder="Mã HP, tên HP, nhóm lớp, giảng viên..."
+              searchPlaceholder="Tìm theo mã học phần, tên học phần, lớp học phần hoặc giảng viên..."
               exportConfig={{
                 title: 'BÁO CÁO KẾT QUẢ KHẢO SÁT HỌC PHẦN CHI TIẾT',
                 fileName: `bao-cao-ket-qua-khao-sat-hoc-phan-chi-tiet-${semesterLabel}`,
@@ -2985,7 +2991,7 @@ export const ReportsOverviewPage: React.FC = () => {
                 summaryNotes: [
                   'Điểm trung bình học phần được tính trên thang điểm 5.0 từ các phiếu đánh giá hợp lệ.',
                   'Tỷ lệ phản hồi = Số phiếu đã thu / Tổng số phiếu phải thu.',
-                  'Phiếu không hợp lệ là phiếu bị bộ lọc nhiễu loại và không tham gia tính điểm.',
+                  'Hệ thống tự loại phiếu sai câu kiểm tra chú ý, chọn cùng một mức điểm cho mọi câu hoặc nộp quá nhanh (dưới 0,75 giây mỗi câu hỏi).',
                 ],
                 sheets: [
                   {
@@ -3034,7 +3040,7 @@ export const ReportsOverviewPage: React.FC = () => {
                     title: '2. DANH SÁCH LỚP CÓ ĐIỂM TRUNG BÌNH THẤP (< 3,50)',
                     subtitle: 'Các lớp cần ban chủ nhiệm khoa và bộ môn phối hợp rà soát',
                     columns: [
-                      { key: 'sectionCode', header: 'Mã lớp HP', width: 14, align: 'left' as const },
+                      { key: 'sectionCode', header: 'Mã lớp học phần', width: 14, align: 'left' as const },
                       { key: 'courseName', header: 'Tên học phần', width: 28 },
                       { key: 'lecturerName', header: 'Giảng viên', width: 22 },
                       { key: 'departmentName', header: 'Bộ môn', width: 20 },
@@ -3043,7 +3049,7 @@ export const ReportsOverviewPage: React.FC = () => {
                       { key: 'validResponseCount', header: 'Số phiếu hợp lệ', width: 12, type: 'number' as const, align: 'right' as const },
                       {
                         key: 'averageScore',
-                        header: 'Điểm TB',
+                        header: 'Điểm trung bình',
                         width: 12,
                         type: 'number' as const,
                         align: 'right' as const,
@@ -3075,6 +3081,7 @@ export const ReportsOverviewPage: React.FC = () => {
                   ? 'Đang tải kết quả...'
                   : 'Không có lớp học phần nào khớp với bộ lọc hiện tại.'
               }
+              itemLabel="lớp học phần"
               keyExtractor={(item) => String(item.courseSectionSurveyId)}
               showIndex={false}
               pageSize={20}

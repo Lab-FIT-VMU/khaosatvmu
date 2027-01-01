@@ -17,8 +17,8 @@ import { foldVietnamese } from '../utils/vietnamese';
   cây bên trái); tách thành mục riêng để tạo năm học không phải đi qua trang lớp, và để
   bật tắt bằng một quyền riêng.
 
-  Thêm năm học là máy chủ tạo luôn ba học kỳ và khoá học của năm đó, cùng một lần lưu.
-  Khoá học không còn tạo tay ở mục Khoá ngành đào tạo nữa.
+  Thêm năm học là máy chủ tạo luôn ba học kỳ và khóa học của năm đó, cùng một lần lưu.
+  Khóa học không còn tạo tay ở mục Khóa ngành đào tạo nữa.
 
   Năm học và học kỳ là khung dùng chung cho cả trường nên chỉ quản trị toàn trường được
   thêm / sửa — backend cũng từ chối các vai trò khác (xem congviec3.md mục H4). Vai trò
@@ -81,8 +81,8 @@ const buildAcademicYearOptions = (currentName: string): string[] => {
 };
 
 /**
- * Mã khoá suy từ năm học, cùng quy tắc với máy chủ (CohortCodeRules.FromAcademicYearName):
- * 2018-2019 là khoá 59, mỗi năm sau tăng một khoá. Chỉ để xem trước trong hộp thoại; mã
+ * Mã khóa suy từ năm học, cùng quy tắc với máy chủ (CohortCodeRules.FromAcademicYearName):
+ * 2018-2019 là khóa 59, mỗi năm sau tăng một khóa. Chỉ để xem trước trong hộp thoại; mã
  * thật do máy chủ sinh.
  */
 const BASE_ACADEMIC_YEAR_START = 2018;
@@ -178,7 +178,7 @@ export const AcademicYearsPage: React.FC = () => {
         const created = await catalogApi.createAcademicYear(payload);
         await reloadAcademicYears();
         toast.success('Đã thêm năm học', {
-          description: `${name} · tự tạo ${created.semesters.length} học kỳ và Khoá ${cohortCodeOf(name)}`,
+          description: `${name} · tự tạo ${created.semesters.length} học kỳ và Khóa ${cohortCodeOf(name)}`,
         });
       }
       setIsYearModalOpen(false);
@@ -273,7 +273,7 @@ export const AcademicYearsPage: React.FC = () => {
   if (canManage) {
     columns.push({
       key: 'actions',
-      header: 'Hành động',
+      header: 'Thao tác',
       width: '14%',
       render: (item) => (
         <div className="catalog-actions">
@@ -305,7 +305,7 @@ export const AcademicYearsPage: React.FC = () => {
       <header className="catalog-page-header">
         <div>
           <h2>Danh mục năm học và học kỳ</h2>
-          <p>Mỗi năm học mới được tạo sẵn ba học kỳ (Học kỳ phụ, Học kỳ 1, Học kỳ 2) và khoá học của năm đó.</p>
+          <p>Mỗi năm học mới được tạo sẵn ba học kỳ (Học kỳ phụ, Học kỳ 1, Học kỳ 2) và khóa học của năm đó.</p>
         </div>
       </header>
 
@@ -323,6 +323,7 @@ export const AcademicYearsPage: React.FC = () => {
         onAddNew={canManage ? openCreateYear : undefined}
         addNewLabel="Thêm năm học"
         emptyMessage="Chưa có năm học nào."
+        itemLabel="năm học"
         keyExtractor={(item) => String(item.academicYearId)}
         pageSize={20}
       />
@@ -384,10 +385,10 @@ export const AcademicYearsPage: React.FC = () => {
           </div>
           {!editingYear && (
             <div className="catalog-context-band">
-              Sau khi lưu, hệ thống tự tạo ba học kỳ (Học kỳ phụ, Học kỳ 1, Học kỳ 2) và khoá học
+              Sau khi lưu, hệ thống tự tạo ba học kỳ (Học kỳ phụ, Học kỳ 1, Học kỳ 2) và khóa học
               của năm nhập học
               {cohortCodeOf(yearForm.academicYearName) && (
-                <> (<strong>Khoá {cohortCodeOf(yearForm.academicYearName)}</strong>)</>
+                <> (<strong>Khóa {cohortCodeOf(yearForm.academicYearName)}</strong>)</>
               )}
               .
             </div>

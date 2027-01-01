@@ -61,8 +61,8 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
       await navigator.clipboard.writeText(surveyLink);
       toast.success('Đã sao chép đường dẫn khảo sát');
     } catch {
-      toast.error('Không thể sao chép tự động', {
-        description: 'Hãy chọn và sao chép đường dẫn trong ô bên cạnh.',
+      toast.error('Không sao chép tự động được', {
+        description: 'Trình duyệt không cho phép sao chép tự động. Bạn hãy bôi đen và sao chép đường dẫn ở ô bên dưới.',
       });
     }
   };
@@ -70,24 +70,24 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Mã QR khảo sát và đánh giá">
+    <Modal isOpen={isOpen} onClose={onClose} title="Mã QR phiếu khảo sát">
       <div className="survey-operations-page qr-modal-content">
         <h4 className="qr-modal-heading">{title}</h4>
         <p className="qr-modal-subtitle">{subtitle}</p>
 
         <div className="qr-preview-box">
           {qrImage ? (
-            <img src={qrImage} alt="Mã QR Khảo sát Sinh viên" className="qr-image" />
+            <img src={qrImage} alt="Mã QR phiếu khảo sát" className="qr-image" />
           ) : (
             <div className="qr-caption">Đang tạo mã QR...</div>
           )}
           <div className="qr-caption">
-            Quét mã QR bằng điện thoại để làm bài đánh giá
+            Quét mã QR bằng điện thoại để mở phiếu khảo sát
           </div>
         </div>
 
         <div className="form-group qr-link-field">
-          <label htmlFor="qr-survey-link">Đường dẫn bài khảo sát</label>
+          <label htmlFor="qr-survey-link">Đường dẫn phiếu khảo sát</label>
           <div className="qr-link-row">
             <input id="qr-survey-link" type="text" readOnly value={surveyLink} />
             <button

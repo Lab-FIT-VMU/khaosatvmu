@@ -223,7 +223,7 @@ export interface SemesterSurvey {
   formConfig: SurveyFormConfig | null;
   /**
    * Loại đợt. Với loại khác học phần, `sectionSurveyCount` là số đơn vị được phát link
-   * (khoá ngành hoặc khoa).
+   * (khóa ngành hoặc khoa).
    */
   surveyType: SurveyType;
 }
@@ -232,7 +232,7 @@ export interface SemesterSurvey {
 export type SurveyType = 'COURSE' | 'PROGRAM' | 'LECTURER';
 
 /**
- * Một đơn vị được phát link trong đợt CTĐT (khoá ngành) hoặc khảo sát giảng viên (khoa).
+ * Một đơn vị được phát link trong đợt CTĐT (khóa ngành) hoặc khảo sát giảng viên (khoa).
  * Số phiếu đếm sống từ phiếu đã nộp.
  */
 export interface SurveyUnit {
@@ -242,12 +242,12 @@ export interface SurveyUnit {
   linkToken: string;
   startTime: string;
   endTime: string;
-  /** CTĐT: mã khoá ngành. Giảng viên: mã khoa. */
+  /** CTĐT: mã khóa ngành. Giảng viên: mã khoa. */
   unitId: number;
   unitCode: string;
   /** CTĐT: tên ngành. Giảng viên: tên khoa. */
   unitName: string;
-  /** CTĐT: tên khoá học. Rỗng với khảo sát giảng viên. */
+  /** CTĐT: tên khóa học. Rỗng với khảo sát giảng viên. */
   cohortName: string;
   facultyId: number | null;
   facultyName: string;
@@ -281,7 +281,7 @@ export interface UnitSurveyReport {
   faculties: UnitReportGroup[];
   /** CTĐT: gộp theo ngành. Rỗng với khảo sát giảng viên. */
   majors: UnitReportGroup[];
-  /** CTĐT: gộp theo khoá học. Rỗng với khảo sát giảng viên. */
+  /** CTĐT: gộp theo khóa học. Rỗng với khảo sát giảng viên. */
   cohorts: UnitReportGroup[];
   comments: UnitReportComment[];
 }
@@ -409,7 +409,7 @@ export interface SurveyResponseSummary {
 
 /** Nhãn tiếng Việt của mã lý do lọc nhiễu, để không phơi mã ra màn hình. */
 export const rejectionReasonLabels: Record<string, string> = {
-  TOO_FAST: 'Làm bài quá nhanh',
+  TOO_FAST: 'Nộp phiếu quá nhanh (dưới 0,75 giây mỗi câu hỏi)',
   SINGLE_ANSWER: 'Chọn cùng một mức cho mọi câu',
   ATTENTION_CHECK_FAILED: 'Sai câu kiểm tra độ tập trung',
 };
@@ -485,14 +485,14 @@ export interface PublicSurvey {
   formConfig: SurveyFormConfig | null;
   /**
    * Loại đợt: quyết định phần thông tin đầu phiếu. Học phần hiện lớp và giảng viên, CTĐT
-   * hiện khoá ngành, khảo sát giảng viên chỉ hiện khoa.
+   * hiện khóa ngành, khảo sát giảng viên chỉ hiện khoa.
    */
   surveyType: SurveyType;
-  /** CTĐT: mã khoá ngành, vd 'CNT63CL'. Rỗng với hai loại kia. */
+  /** CTĐT: mã khóa ngành, vd 'CNT63CL'. Rỗng với hai loại kia. */
   cohortMajorCode: string;
   /** CTĐT: tên ngành. */
   majorName: string;
-  /** CTĐT: tên khoá học, vd 'Khoá 63'. */
+  /** CTĐT: tên khóa học, vd 'Khóa 63'. */
   cohortName: string;
 }
 

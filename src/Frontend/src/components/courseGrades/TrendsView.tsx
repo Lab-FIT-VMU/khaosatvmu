@@ -146,7 +146,7 @@ export function TrendsView({ overview, termCode, courses, facultyId, departmentI
           {flagHistory.length === 0 ? (
             <div className="cga-empty">
               <p><strong>Không có học phần nào phù hợp</strong></p>
-              <p className="cga-muted">Thử chọn “Có điểm lưu ý ở ít nhất 1 học kỳ” hoặc loại điểm lưu ý khác.</p>
+              <p className="cga-muted">Thử chọn "Có điểm lưu ý ở ít nhất 1 học kỳ" hoặc loại điểm lưu ý khác.</p>
             </div>
           ) : (
             <div className="cga-table-wrap">
@@ -245,7 +245,7 @@ export function TrendsView({ overview, termCode, courses, facultyId, departmentI
                               <div>
                                 <span
                                   className="cga-chip cga-chip--stable"
-                                  title={`Mức điểm quá trình so với kỳ vọng nằm trong vùng gần 0 (±${vi(nearZero, 2)} điểm) ở mọi học kỳ đã dạy học phần. Đây là mô tả số liệu; khi học phần có ít lớp, điều này chưa khẳng định các lớp tương đương nhau.`}
+                                  title={`Mức điểm quá trình so với kỳ vọng nằm trong vùng gần 0 (±${vi(nearZero, 2)} điểm) ở mọi học kỳ đã dạy học phần. Khi học phần có ít lớp, số liệu này chưa khẳng định các lớp tương đương nhau.`}
                                 >
                                   Gần mức kỳ vọng ở các kỳ đã dạy
                                 </span>
@@ -302,7 +302,7 @@ export function TrendsView({ overview, termCode, courses, facultyId, departmentI
           {!exam ? <p className="cga-muted">Chưa có học phần nào mở từ hai học kỳ trở lên.</p> : (
             <>
               <div className="cga-chart__title">{exam.name}</div>
-              <p className="cga-chart__desc">Mã học phần {exam.baseCourseCode}{currentCourse ? ` · kỳ đang xem ${viInt(currentCourse.data.so_lop)} lớp` : ''}. Điểm có dấu ◆ là học kỳ có điểm lưu ý “{FLAG_LABELS.H6?.name}”.</p>
+              <p className="cga-chart__desc">Mã học phần {exam.baseCourseCode}{currentCourse ? ` · kỳ đang xem ${viInt(currentCourse.data.so_lop)} lớp` : ''}. Điểm có dấu ◆ là học kỳ có điểm lưu ý "{FLAG_LABELS.H6?.name}".</p>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={examSeries} margin={{ top: 26, right: 32, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke="#E3E9F2" vertical={false} />

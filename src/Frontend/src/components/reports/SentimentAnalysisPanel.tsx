@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Bot, Info } from 'lucide-react';
 import type { OpenCommentAnalysisReport, OpenCommentSentiment } from '../../types';
-import { sentimentColor } from './theme';
+import { formatDecimal, sentimentColor } from './theme';
 
 interface SentimentAnalysisPanelProps {
   report: OpenCommentAnalysisReport;
@@ -27,11 +27,11 @@ const SENTIMENT_LABEL: Record<OpenCommentSentiment, string> = {
 
 /** Dòng phụ của thẻ chỉ số: nói nhãn này nghĩa là gì, không lặp lại con số. */
 const SENTIMENT_MEANING: Record<OpenCommentSentiment, string> = {
-  Positive: 'Khen, hài lòng',
-  Negative: 'Phàn nàn, chê',
-  Neutral: 'Không mang sắc thái rõ rệt',
-  Mixed: 'Vừa khen vừa chê',
-  Uncertain: 'Chưa đủ căn cứ để kết luận',
+  Positive: 'Ý kiến hài lòng hoặc khen ngợi giảng viên, học phần.',
+  Negative: 'Ý kiến chưa hài lòng, phàn nàn hoặc góp ý cần khắc phục.',
+  Neutral: 'Ý kiến trung lập, không nghiêng về khen hay chê.',
+  Mixed: 'Ý kiến có cả nhận xét tích cực lẫn góp ý cần cải thiện.',
+  Uncertain: 'Ý kiến chưa đủ ngữ cảnh để phân loại tự động, cần xem trực tiếp.',
 };
 
 /**
@@ -54,7 +54,7 @@ export const SentimentAnalysisPanel: React.FC<SentimentAnalysisPanelProps> = ({ 
       <div className="reports-overview-group-header">
         <span className="reports-overview-group-title">
           <Bot size={14} aria-hidden="true" />
-          Phân bố cảm xúc (phân loại tự động)
+          Phân loại ý kiến sinh viên (tự động)
         </span>
         {report.pendingAnalysisCount > 0 && (
           <span className="reports-sentiment-pending">
@@ -92,8 +92,15 @@ export const SentimentAnalysisPanel: React.FC<SentimentAnalysisPanelProps> = ({ 
                 </strong>
                 <span className="reports-overview-kpi-unit">ý kiến</span>
                 {report.analyzedCommentCount > 0 && (
-                  <span className="reports-overview-kpi-badge">
-                    {bucket?.percentage.toFixed(1) ?? '0.0'}%
+                  <span
+                    className="reports-overview-kpi-badge"
+                    style={{
+                      background: `${sentimentColor(sentiment)}18`,
+                      color: sentimentColor(sentiment),
+                      borderColor: `${sentimentColor(sentiment)}40`,
+                    }}
+                  >
+                    {formatDecimal(bucket?.percentage ?? 0, 1)}%
                   </span>
                 )}
               </div>
@@ -111,26 +118,23 @@ export const SentimentAnalysisPanel: React.FC<SentimentAnalysisPanelProps> = ({ 
           <li>
             <Info size={14} aria-hidden="true" />
             <span>
-              <strong>Kết quả phân loại tự động, cần đối chiếu nội dung gốc.</strong> Không dùng số
-              liệu này làm căn cứ duy nhất để đánh giá hoặc xếp hạng giảng viên.
+              <strong>Nhãn phân loại do hệ thống gợi ý tự động.</strong> Bạn cần bấm vào từng dòng để đọc nội dung góp ý gốc của sinh viên trước khi kết luận, không dùng tỷ lệ này để xếp hạng giảng viên.
             </span>
           </li>
           <li>
             <Info size={14} aria-hidden="true" />
             <span>
-              <strong>“Chưa chắc chắn”</strong> là ý kiến hệ thống chưa đủ căn cứ kết luận, khác
-              với <strong>“Trung tính”</strong> là ý kiến đã kết luận không mang sắc thái rõ rệt.
-              Hai nhóm này không được gộp chung khi tính tỷ lệ.
+              <strong>"Chưa chắc chắn"</strong> là ý kiến ngắn hoặc thiếu ngữ cảnh nên máy chưa phân loại được, khác với{' '}
+              <strong>"Trung tính"</strong> là ý kiến không khen cũng không chê. Hai nhóm này luôn tách riêng.
             </span>
           </li>
           <li>
             <Info size={14} aria-hidden="true" />
             <span>
-              Tỷ lệ tính trên{' '}
-              <strong>{report.analyzedCommentCount.toLocaleString('vi-VN')}</strong> ý kiến đã phân
-              tích
+              Các tỷ lệ phần trăm ở trên được tính trên{' '}
+              <strong>{report.analyzedCommentCount.toLocaleString('vi-VN')} ý kiến</strong> đã phân tích
               {report.pendingAnalysisCount > 0
-                ? `, còn ${report.pendingAnalysisCount.toLocaleString('vi-VN')} ý kiến chờ xử lý và chưa nằm trong mẫu số.`
+                ? `, còn ${report.pendingAnalysisCount.toLocaleString('vi-VN')} ý kiến đang chờ xử lý nên chưa tính vào mẫu số.`
                 : '.'}
             </span>
           </li>
@@ -138,8 +142,8 @@ export const SentimentAnalysisPanel: React.FC<SentimentAnalysisPanelProps> = ({ 
             <li>
               <Info size={14} aria-hidden="true" />
               <span>
-                Có <strong>{report.manuallyReviewedCount.toLocaleString('vi-VN')}</strong> ý kiến đã
-                được người có quyền hiệu chỉnh nhãn; số liệu ở đây đã dùng nhãn sau hiệu chỉnh.
+                Cán bộ phụ trách đã kiểm tra và chỉnh sửa nhãn của{' '}
+                <strong>{report.manuallyReviewedCount.toLocaleString('vi-VN')} ý kiến</strong>. Báo cáo ưu tiên dùng nhãn đã sửa.
               </span>
             </li>
           )}
@@ -150,9 +154,9 @@ export const SentimentAnalysisPanel: React.FC<SentimentAnalysisPanelProps> = ({ 
         <div className="reports-sentiment-alert" role="status">
           <AlertTriangle size={16} aria-hidden="true" />
           <span>
-            Chưa ý kiến nào của phạm vi này được phân tích cảm xúc. Phân tích chạy theo lô và chỉ
-            chạy khi quản trị viên chủ động khởi động, nên đây là trạng thái bình thường sau khi
-            chốt một đợt khảo sát mới.
+            Chưa có ý kiến nào trong phạm vi này được phân tích cảm xúc. Quá trình phân tích chạy
+            theo lô khi quản trị viên kích hoạt, nên trạng thái này là bình thường sau khi kết thúc
+            đợt khảo sát mới.
           </span>
         </div>
       )}

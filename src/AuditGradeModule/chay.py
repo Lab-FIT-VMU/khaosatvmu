@@ -132,7 +132,7 @@ def doc_upload(stream, do_dai, content_type, thu_muc):
         if ten != b'ky':
             filename = thong_tin.get(b'filename')
             if not filename:
-                raise ValueError('Hãy chọn đủ hai file.')
+                raise ValueError('Vui lòng chọn đủ hai tệp.')
             ten_tep[ten] = filename.decode('utf-8', errors='replace')
             tep = tai_nguyen.enter_context((thu_muc / f'{ten.decode()}.xlsx').open('xb'))
 
@@ -173,7 +173,7 @@ def doc_upload(stream, do_dai, content_type, thu_muc):
             do_dai -= len(chunk)
         parser.finalize()
     if not da_ket_thuc or len(ten_tep) != 2 or b'ky' not in da_doc:
-        raise ValueError('Hãy nhập học kỳ và chọn đủ hai file.')
+        raise ValueError('Vui lòng nhập học kỳ và chọn đủ hai tệp.')
     return ky.decode('utf-8').strip(), ten_tep[b'file_lop'], ten_tep[b'file_diem']
 
 

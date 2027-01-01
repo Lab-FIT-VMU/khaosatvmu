@@ -108,7 +108,7 @@ export function GraduationImportDialog({
     setErrorRows(rowErrorsOf(caught));
   };
 
-  const needsCohortMajorCatalog = error?.includes('Danh mục đào tạo → Khoá ngành đào tạo') === true;
+  const needsCohortMajorCatalog = error?.includes('Danh mục đào tạo → Khoá ngành đào tạo') === true || error?.includes('Danh mục đào tạo → Khóa ngành đào tạo') === true;
   const openCohortMajorCatalog = () => {
     onClose();
     window.location.hash = 'cohort-majors';
@@ -168,11 +168,11 @@ export function GraduationImportDialog({
   const commit = async () => {
     if (!target || !file || !preview) return;
     if (target.period && !replaceReason.trim()) {
-      setError('Phải nhập lý do khi import lại một đợt đã có dữ liệu.');
+      setError('Đợt tốt nghiệp này đã có dữ liệu trên hệ thống. Bạn hãy nhập lý do thay thế trước khi tải lên lại.');
       return;
     }
     if (!academicYearConfirmed) {
-      setError(`Bạn cần xác nhận file thuộc năm học ${target.academicYearStart}–${target.academicYearStart + 1}.`);
+      setError(`Bạn cần xác nhận tệp Excel thuộc năm học ${target.academicYearStart}–${target.academicYearStart + 1}.`);
       return;
     }
     setBusy(true);
@@ -201,7 +201,7 @@ export function GraduationImportDialog({
   const requestConfirmation = () => {
     if (!target || !file || !preview) return;
     if (target.period && !replaceReason.trim()) {
-      setError('Phải nhập lý do khi import lại một đợt đã có dữ liệu.');
+      setError('Đợt tốt nghiệp này đã có dữ liệu trên hệ thống. Bạn hãy nhập lý do thay thế trước khi tải lên lại.');
       return;
     }
     setError(null);
@@ -246,15 +246,15 @@ export function GraduationImportDialog({
       <div className={`graduation-import__picker${file ? ' has-file' : ''}`}>
         <div className="graduation-import__file-icon"><FileSpreadsheet size={24} /></div>
         <div className="graduation-import__file-copy"><strong>{file?.name ?? 'Chọn danh sách sinh viên tốt nghiệp'}</strong><span>Excel .xlsx · hệ thống chỉ lưu số lượng tổng hợp</span></div>
-        <label htmlFor={inputId} className="btn btn-secondary">{file ? 'Chọn file khác' : 'Chọn file Excel'}</label>
+        <label htmlFor={inputId} className="btn btn-secondary">{file ? 'Chọn tệp khác' : 'Chọn tệp Excel'}</label>
         <input ref={inputRef} id={inputId} type="file" accept=".xlsx" disabled={busy} onChange={(event) => void chooseFile(event.target.files?.[0])} />
       </div>
 
-      {isReplace && <label className="graduation-import__reason">Lý do import lại <span aria-hidden="true">*</span><input value={replaceReason} maxLength={1000} onChange={(event) => setReplaceReason(event.target.value)} placeholder="Ví dụ: sửa danh sách bị thiếu sinh viên" disabled={busy} /></label>}
+      {isReplace && <label className="graduation-import__reason">Lý do nhập lại <span aria-hidden="true">*</span><input value={replaceReason} maxLength={1000} onChange={(event) => setReplaceReason(event.target.value)} placeholder="Ví dụ: sửa danh sách bị thiếu sinh viên" disabled={busy} /></label>}
 
       {busy && !preview && <div className="graduation-state"><LoaderCircle className="spin" /> Đang bóc tách dữ liệu...</div>}
       {error && <div className="graduation-alert" role="alert">{error}</div>}
-      {needsCohortMajorCatalog && <button type="button" className="btn btn-secondary" onClick={openCohortMajorCatalog}>Mở danh mục Khoá ngành đào tạo</button>}
+      {needsCohortMajorCatalog && <button type="button" className="btn btn-secondary" onClick={openCohortMajorCatalog}>Mở danh mục Khóa ngành đào tạo</button>}
       {errorRows.rows.length > 0 && (
         <div className="graduation-import__errors">
           <table>
@@ -287,12 +287,12 @@ export function GraduationImportDialog({
           <div><strong>{preview.sourceRowCount.toLocaleString('vi-VN')}</strong><span>dòng nguồn</span></div>
           <div><strong>{preview.importedRowCount.toLocaleString('vi-VN')}</strong><span>dòng được tính</span></div>
           <div><strong>{preview.skippedRowCount.toLocaleString('vi-VN')}</strong><span>dòng bị bỏ</span></div>
-          <div><strong>{preview.sourceSheetName}</strong><span>sheet được đọc</span></div>
+          <div><strong>{preview.sourceSheetName}</strong><span>trang tính đã đọc</span></div>
         </div>
         {preview.warnings.map((warning) => <div className="graduation-warning" role="status" key={`${warning.code}-${warning.classCode}`}>
-          <AlertTriangle size={17} /><div><strong>{warning.message}</strong><span>Sheet {warning.sourceSheetName}, dòng {warning.sourceRowNumbers.join(', ')}. Dòng này không tham gia bất kỳ KPI nào.</span></div>
+          <AlertTriangle size={17} /><div><strong>{warning.message}</strong><span>Trang tính {warning.sourceSheetName}, dòng {warning.sourceRowNumbers.join(', ')}. Dòng này không được tính vào các chỉ số thống kê.</span></div>
         </div>)}
-        <div className="graduation-preview"><table><thead><tr><th>Khoa</th><th>Chuyên ngành</th><th>Khóa</th><th>Trạng thái</th><th>Số lượng</th></tr></thead><tbody>{preview.aggregates.slice(0, 150).map((row, index) => <tr key={`${row.facultyKey}-${row.programKey}-${row.cohortCode}-${row.graduationRank}-${row.isWorkStudy}-${index}`}><td>{row.facultyNameRaw}</td><td>{row.programNameRaw}</td><td>{row.cohortCode}</td><td>{statusLabel(row.cohortCode, target.academicYearStart, reviewMonth, reviewYear, row.isWorkStudy)}</td><td style={{ textAlign: 'right' }}>{row.studentCount}</td></tr>)}</tbody></table></div>
+        <div className="graduation-preview"><table><thead><tr><th>Khoa / Viện</th><th>Chuyên ngành</th><th>Khóa</th><th>Trạng thái</th><th>Số lượng</th></tr></thead><tbody>{preview.aggregates.slice(0, 150).map((row, index) => <tr key={`${row.facultyKey}-${row.programKey}-${row.cohortCode}-${row.graduationRank}-${row.isWorkStudy}-${index}`}><td>{row.facultyNameRaw}</td><td>{row.programNameRaw}</td><td>{row.cohortCode}</td><td>{statusLabel(row.cohortCode, target.academicYearStart, reviewMonth, reviewYear, row.isWorkStudy)}</td><td style={{ textAlign: 'right' }}>{row.studentCount}</td></tr>)}</tbody></table></div>
         {preview.aggregates.length > 150 && <p className="graduation-note">Hiển thị 150/{preview.aggregates.length} tổ hợp tổng hợp.</p>}
       </>}
 
@@ -322,10 +322,10 @@ export function GraduationImportDialog({
             disabled={busy}
             autoFocus
           />
-          <span>Tôi xác nhận file này thuộc năm học <strong>{target.academicYearStart}–{target.academicYearStart + 1}</strong>.</span>
+          <span>Tôi xác nhận tệp Excel này thuộc năm học <strong>{target.academicYearStart}–{target.academicYearStart + 1}</strong>.</span>
         </label>
         {error && <div className="graduation-alert" role="alert">{error}</div>}
-        {needsCohortMajorCatalog && <button type="button" className="btn btn-secondary" onClick={openCohortMajorCatalog}>Mở danh mục Khoá ngành đào tạo</button>}
+        {needsCohortMajorCatalog && <button type="button" className="btn btn-secondary" onClick={openCohortMajorCatalog}>Mở danh mục Khóa ngành đào tạo</button>}
       {errorRows.rows.length > 0 && (
         <div className="graduation-import__errors">
           <table>

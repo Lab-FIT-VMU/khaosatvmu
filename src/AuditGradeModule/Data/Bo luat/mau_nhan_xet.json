@@ -11,11 +11,11 @@
     "H6": "Điểm thi thay đổi so với lần mở gần nhất"
   },
   "ten_on_dinh": {
-    "O1": ["Điểm quá trình đồng đều giữa các lớp", "Khoảng tin cậy cho thấy mức chênh lệch điểm quá trình giữa các lớp nằm dưới ngưỡng lưu ý (ngược với “Điểm quá trình chênh lệch giữa các lớp”).", "H1"],
-    "O2": ["Điểm thi đồng đều giữa các lớp", "Khoảng tin cậy cho thấy mức chênh lệch điểm thi giữa các lớp nằm dưới ngưỡng lưu ý (ngược với “Điểm thi chênh lệch giữa các lớp”).", "H2"],
-    "O3": ["Điểm quá trình khớp tốt với điểm thi", "Hệ số tương quan giữa điểm quá trình và điểm thi của cả học phần từ {d3_r_hp} trở lên, cận dưới khoảng tin cậy không thấp hơn ngưỡng lưu ý (ngược với “Điểm quá trình ít phản ánh điểm thi”).", "H3"],
+    "O1": ["Điểm quá trình đồng đều giữa các lớp", "Khoảng tin cậy cho thấy mức chênh lệch điểm quá trình giữa các lớp nằm dưới ngưỡng lưu ý (ngược với \"Điểm quá trình chênh lệch giữa các lớp\").", "H1"],
+    "O2": ["Điểm thi đồng đều giữa các lớp", "Khoảng tin cậy cho thấy mức chênh lệch điểm thi giữa các lớp nằm dưới ngưỡng lưu ý (ngược với \"Điểm thi chênh lệch giữa các lớp\").", "H2"],
+    "O3": ["Điểm quá trình khớp tốt với điểm thi", "Hệ số tương quan giữa điểm quá trình và điểm thi của cả học phần từ {d3_r_hp} trở lên, cận dưới khoảng tin cậy không thấp hơn ngưỡng lưu ý (ngược với \"Điểm quá trình ít phản ánh điểm thi\").", "H3"],
     "O4": ["Tỷ lệ mất tư cách đồng đều giữa các lớp", "Khoảng tin cậy cho thấy chênh lệch tỷ lệ mất tư cách giữa các lớp nằm dưới ngưỡng lưu ý.", "H4"],
-    "O5": ["Tỷ lệ trượt do điểm thi ở mức thông thường", "Khoảng tin cậy cho thấy tỷ lệ trượt do điểm thi của học phần nằm dưới ngưỡng lưu ý, và tỷ lệ này không cao hơn rõ so với các kỳ trước của chính học phần.", "H5"],
+    "O5": ["Tỷ lệ trượt do điểm thi ở mức thông thường", "Khoảng tin cậy cho thấy tỷ lệ trượt do điểm thi của học phần nằm dưới ngưỡng lưu ý và không cao hơn rõ so với các kỳ trước của chính học phần.", "H5"],
     "O6": ["Điểm thi ổn định so với lần mở gần nhất", "Khoảng tin cậy cho thấy mức thay đổi điểm thi trung bình so với học kỳ gần nhất có mở học phần (có thể cách 6 tháng, 12 tháng hoặc hơn) nằm dưới ngưỡng lưu ý.", "H6"]
   },
   "chua_du_du_lieu": {
@@ -45,11 +45,11 @@
     "H1": { "loai": "lech", "chi_so": "i7", "q": "i7_q", "ten_diem": "điểm quá trình",
             "mau": "{ten_diem} {chieu} kỳ vọng {gia_tri|abs2} điểm, có ý nghĩa thống kê",
             "mau_lon_nhat": "chênh nhiều nhất: {ten_diem} {chieu} kỳ vọng {gia_tri|abs2} điểm",
-            "ghi_khong_co": "Không lớp nào chênh có ý nghĩa thống kê khi xét riêng; độ tản mát đến từ nhiều lớp cộng lại." },
+            "ghi_khong_co": "Không lớp nào chênh có ý nghĩa thống kê khi xét riêng, độ tản mát đến từ nhiều lớp cộng lại." },
     "H2": { "loai": "lech", "chi_so": "i8", "q": "i8_q", "ten_diem": "điểm thi",
             "mau": "{ten_diem} {chieu} kỳ vọng {gia_tri|abs2} điểm, có ý nghĩa thống kê",
             "mau_lon_nhat": "chênh nhiều nhất: {ten_diem} {chieu} kỳ vọng {gia_tri|abs2} điểm",
-            "ghi_khong_co": "Không lớp nào chênh có ý nghĩa thống kê khi xét riêng; độ tản mát đến từ nhiều lớp cộng lại." },
+            "ghi_khong_co": "Không lớp nào chênh có ý nghĩa thống kê khi xét riêng, độ tản mát đến từ nhiều lớp cộng lại." },
     "H3": { "loai": "duoi_nguong", "chi_so": "r", "nguong": "h3_r_hp",
             "mau": "mức khớp X–Y {gia_tri|so2} (dưới {nguong|so2})",
             "mau_lon_nhat": "mức khớp X–Y thấp nhất: {gia_tri|so2}" },
@@ -59,8 +59,8 @@
     "H5": { "loai": "tren_muc_hp", "chi_so": "i2", "muc_hp": "hp_i2",
             "mau": "tỷ lệ F do điểm thi {gia_tri|pct}% (cả học phần {muc_hp|pct}%)" },
     "H6": { "loai": "ca_hoc_phan",
-            "ghi": "Điểm lưu ý này so sánh cả học phần với {hp_ky_truoc}, cách {hp_thang_truoc} tháng (điểm thi trung bình {hp_y_tb|so2}, kỳ đó {hp_y_tb_truoc|so2}); không gắn với lớp cụ thể.",
-            "ghi_khong_so": "Điểm lưu ý này so sánh cả học phần với học kỳ gần nhất có mở học phần; không gắn với lớp cụ thể." }
+            "ghi": "Điểm lưu ý này so sánh cả học phần với {hp_ky_truoc}, cách {hp_thang_truoc} tháng (điểm thi trung bình {hp_y_tb|so2}, kỳ trước {hp_y_tb_truoc|so2}), không gắn với lớp cụ thể.",
+            "ghi_khong_so": "Điểm lưu ý này so sánh cả học phần với học kỳ gần nhất có mở học phần, không gắn với lớp cụ thể." }
   },
   "chieu": { "duong": "cao hơn", "am": "thấp hơn" },
 
@@ -72,16 +72,16 @@
   ],
 
   "buoc1": {
-    "gop_phan": "Liên quan đến điểm lưu ý **“{ten_canh_bao}”**: {mo_ta}.",
-    "dau_hieu": "Đặc điểm lớp **“{ten_dau_hieu}”**: {mo_ta_dau_hieu}",
+    "gop_phan": "Liên quan đến điểm lưu ý **\"{ten_canh_bao}\"**: {mo_ta}.",
+    "dau_hieu": "Đặc điểm lớp **\"{ten_dau_hieu}\"**: {mo_ta_dau_hieu}",
     "khong_co": "Lớp không liên quan nổi bật đến điểm lưu ý nào của học phần và không có đặc điểm lớp.",
-    "ghi_hai_he": "Học phần có cả lớp đại trà và lớp chất lượng cao. Số điểm thành phần của hai hệ có thể khác nhau, nên tỷ lệ mất tư cách và phân bố điểm quá trình cần đọc có tính đến điều này."
+    "ghi_hai_he": "Học phần có cả lớp đại trà và lớp chất lượng cao. Số điểm thành phần của hai hệ có thể khác nhau nên cần lưu ý khi đọc tỷ lệ mất tư cách và phân bố điểm quá trình."
   },
 
   "buoc2": {
     "chi_so": [
       { "ten": "Số sinh viên đủ tư cách dự thi", "lop": "n_p", "hp": null, "dinh_dang": "nguyen", "kem_lop": " / sĩ số {si_so}",
-        "nhan_xet": [ { "dieu_kien": "tct", "mau": "Ít sinh viên – đọc thận trọng (dưới {so_sv_tin_cay_thap} sinh viên)" } ] },
+        "nhan_xet": [ { "dieu_kien": "tct", "mau": "Ít sinh viên, đọc thận trọng (dưới {so_sv_tin_cay_thap} sinh viên)" } ] },
       { "ten": "Tỷ lệ mất tư cách dự thi", "lop": "i1", "hp": "hp_i1", "dinh_dang": "pct", "don_vi": "%", "nhan_xet": "chung" },
       { "ten": "Tỷ lệ trượt do điểm thi (điểm F do Y)", "lop": "i2", "hp": "hp_i2", "dinh_dang": "pct", "don_vi": "%", "nhan_xet": "chung" },
       { "ten": "Điểm quá trình X trung bình", "lop": "x_tb", "hp": "hp_x_tb", "dinh_dang": "so1", "nhan_xet": "chung" },
@@ -109,16 +109,16 @@
     "xu_huong": [
       { "dieu_kien": "so_ky < 2", "mau": "mới có 1 học kỳ, chưa xác định được xu hướng" },
       { "dieu_kien": "so_ky_duong == 0 and so_ky_am == 0", "mau": "gần 0 ở cả {so_ky} học kỳ (trong khoảng ±{vung_gan_0|so2} điểm)" },
-      { "dieu_kien": "cung_chieu and ky_tb > 0", "mau": "{cac_ky}; trung bình các kỳ {ky_tb|dau2} điểm (khoảng tin cậy từ {ky_lo|dau2} đến {ky_hi|dau2}) – có xu hướng **cao hơn** mức kỳ vọng qua các kỳ" },
-      { "dieu_kien": "cung_chieu and ky_tb < 0", "mau": "{cac_ky}; trung bình các kỳ {ky_tb|dau2} điểm (khoảng tin cậy từ {ky_lo|dau2} đến {ky_hi|dau2}) – có xu hướng **thấp hơn** mức kỳ vọng qua các kỳ" },
-      { "dieu_kien": "1", "mau": "{cac_ky} – chưa đủ căn cứ để nói về xu hướng" }
+      { "dieu_kien": "cung_chieu and ky_tb > 0", "mau": "{cac_ky}, trung bình {ky_tb|dau2} điểm (khoảng tin cậy {ky_lo|dau2} đến {ky_hi|dau2}), có xu hướng **cao hơn** mức kỳ vọng qua các kỳ" },
+      { "dieu_kien": "cung_chieu and ky_tb < 0", "mau": "{cac_ky}, trung bình {ky_tb|dau2} điểm (khoảng tin cậy {ky_lo|dau2} đến {ky_hi|dau2}), có xu hướng **thấp hơn** mức kỳ vọng qua các kỳ" },
+      { "dieu_kien": "1", "mau": "{cac_ky}, chưa đủ căn cứ để kết luận xu hướng" }
     ],
     "dau_hieu_da_co": "Đặc điểm lớp đã xuất hiện: {ds_dau_hieu}.",
-    "mot_dau_hieu": "“{ten_dau_hieu}” ở {ds_ky}",
+    "mot_dau_hieu": "\"{ten_dau_hieu}\" ở {ds_ky}",
     "khong_dau_hieu": "Chưa có đặc điểm lớp nào ở học phần này qua các kỳ.",
     "lap_lai": "**Lặp lại qua nhiều học kỳ** (trong {g1_cua_so_ky} kỳ gần nhất, từ {g1_so_ky_lap} học kỳ trở lên và chiếm từ {g1_ty_le_ky|pct0}% số kỳ dạy học phần): {ds_lap}.",
-    "mot_lap_dang": "“{ten_dau_hieu}” đang tiếp diễn ở kỳ này",
-    "mot_lap_truoc": "“{ten_dau_hieu}” đã ghi nhận trước đây, không xuất hiện ở kỳ này",
+    "mot_lap_dang": "\"{ten_dau_hieu}\" đang tiếp diễn ở kỳ này",
+    "mot_lap_truoc": "\"{ten_dau_hieu}\" đã ghi nhận trước đây, không xuất hiện ở kỳ này",
     "chua_lap_lai": "Chưa lặp lại qua nhiều học kỳ.",
     "lop_cung_gv": "Trong học kỳ này, giảng viên còn dạy {so_lop} lớp khác của học phần: {ds_lop}.",
     "mot_lop": "{nhom} (điểm quá trình so với kỳ vọng {i7|dau2}{kem_y_nghia})",

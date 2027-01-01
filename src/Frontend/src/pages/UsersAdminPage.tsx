@@ -51,9 +51,9 @@ const ADMIN_VIEWS: readonly AdminView[] = ['users', 'audit', 'permissions'];
 
 /** Nhãn của từng chế độ, dùng cho cả tab trên trang lẫn đường dẫn ở thanh trên cùng. */
 const adminViewLabels: Record<AdminView, string> = {
-  users: 'Tài khoản và hồ sơ',
+  users: 'Tài khoản và hồ sơ làm việc',
   audit: 'Nhật ký hệ thống',
-  permissions: 'Phân quyền Module',
+  permissions: 'Phân quyền chức năng',
 };
 type StatusConfirmation =
   | { type: 'user'; item: AdminUser }
@@ -70,23 +70,54 @@ const emptyProfile: SaveAdminProfile = {
 
 const eventNames: Record<string, string> = {
   ADMIN_USER_CREATED: 'Tạo tài khoản',
-  ADMIN_USER_IMPORTED: 'Import tài khoản',
+  ADMIN_USER_IMPORTED: 'Nhập tài khoản',
   ADMIN_USER_ENABLED: 'Kích hoạt tài khoản',
   ADMIN_USER_DISABLED: 'Vô hiệu tài khoản',
-  ADMIN_PROFILE_CREATED: 'Tạo profile',
-  ADMIN_PROFILE_UPDATED: 'Cập nhật profile',
-  ADMIN_PROFILE_ENABLED: 'Kích hoạt profile',
-  ADMIN_PROFILE_DISABLED: 'Vô hiệu profile',
+  ADMIN_PROFILE_CREATED: 'Tạo hồ sơ',
+  ADMIN_PROFILE_UPDATED: 'Cập nhật hồ sơ',
+  ADMIN_PROFILE_ENABLED: 'Kích hoạt hồ sơ',
+  ADMIN_PROFILE_DISABLED: 'Vô hiệu hồ sơ',
   LOGIN_SUCCESS: 'Đăng nhập thành công',
   LOGOUT: 'Đăng xuất',
-  PROFILE_SWITCHED: 'Chuyển profile',
-  GOOGLE_LOGIN_PROFILE_REQUIRED: 'Yêu cầu chọn profile',
-  GOOGLE_LOGIN_NO_PROFILE: 'Đăng nhập không có profile',
+  PROFILE_SWITCHED: 'Chuyển hồ sơ',
+  GOOGLE_LOGIN_PROFILE_REQUIRED: 'Yêu cầu chọn hồ sơ',
+  GOOGLE_LOGIN_NO_PROFILE: 'Đăng nhập chưa có hồ sơ',
   CREATE: 'Tạo dữ liệu',
   UPDATE: 'Cập nhật dữ liệu',
   DELETE: 'Xóa dữ liệu',
   RESTORE: 'Khôi phục dữ liệu',
 };
+
+const auditEntityNames: Record<string, string> = {
+  User: 'Tài khoản',
+  UserProfile: 'Hồ sơ làm việc',
+  Role: 'Vai trò',
+  RolePermission: 'Phân quyền vai trò',
+  Permission: 'Quyền chức năng',
+  AcademicYear: 'Năm học',
+  Semester: 'Học kỳ',
+  Faculty: 'Khoa / Viện',
+  Department: 'Bộ môn',
+  Major: 'Ngành đào tạo',
+  Cohort: 'Khóa đào tạo',
+  CohortMajor: 'Khóa ngành đào tạo',
+  Lecturer: 'Giảng viên',
+  Course: 'Học phần',
+  CourseSection: 'Lớp học phần',
+  CourseSemesterDepartment: 'Bộ môn theo học kỳ',
+  CourseSectionSurvey: 'Khảo sát lớp học phần',
+  SurveyCampaign: 'Đợt khảo sát',
+  SurveyTemplate: 'Bộ câu hỏi',
+  SurveyQuestion: 'Câu hỏi khảo sát',
+  AnswerScale: 'Thang trả lời',
+  GraduationImportPeriod: 'Đợt nhập dữ liệu tốt nghiệp',
+  GradeAnalysisThreshold: 'Ngưỡng phân tích điểm học phần',
+};
+
+function auditEntityLabel(entityName: string | null | undefined): string {
+  if (!entityName) return '—';
+  return auditEntityNames[entityName] ?? entityName;
+}
 
 const auditFieldNames: Record<string, string> = {
   ProfileCode: 'Mã hồ sơ',
@@ -161,9 +192,14 @@ function AuditLogDetails({ log }: { log: AdminAuditLog }) {
   return (
     <div className="admin-audit-change-details">
       <div className="admin-audit-record">
-        <span><strong>Đối tượng:</strong> {log.entityName ?? '—'}</span>
-        <span><strong>Mã bản ghi:</strong> {log.recordId || '—'}</span>
+        <span><strong>Đối tượng:</strong> {auditEntityLabel(log.entityName)}</span>
       </div>
+      {log.recordId && !log.recordId.startsWith('-') && (
+        <details>
+          <summary>Mã định danh bản ghi</summary>
+          <AuditDetailList items={[{ label: 'Mã bản ghi', value: log.recordId }]} />
+        </details>
+      )}
       {oldValues.length > 0 && (
         <details>
           <summary>Dữ liệu trước thay đổi</summary>
@@ -181,10 +217,13 @@ function AuditLogDetails({ log }: { log: AdminAuditLog }) {
 }
 
 function formatDate(value: string | null): string {
-  if (!value) return 'Chưa có';
+  if (!value) return 'Chưa đăng nhập';
   return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date(value));
 }
 
@@ -194,7 +233,7 @@ function messageFrom(error: unknown): string {
 
 export function UsersAdminPage() {
   const [selectedView, setView] = useState<AdminView>('users');
-  // Tab nào hiện do quản trị bật tắt ở trang Phân quyền Module. Tab đang chọn bị khoá
+  // Tab nào hiện do quản trị bật tắt ở trang Phân quyền Module. Tab đang chọn bị khóa
   // thì mở tab đầu tiên được phép; không tab nào được phép thì view là null.
   const { access } = useAuth();
   const allowedViews = ADMIN_VIEWS.filter((item) =>
@@ -322,7 +361,7 @@ export function UsersAdminPage() {
       setIsAddUserOpen(false);
       setPage(1);
       await loadUsers();
-      toast.success('Đã thêm người dùng', { description: newUser.email });
+      toast.success('Đã tạo tài khoản', { description: `Hệ thống đã thêm tài khoản ${newUser.email}.` });
     } catch (requestError) {
       setError(messageFrom(requestError));
     } finally {
@@ -336,8 +375,8 @@ export function UsersAdminPage() {
     try {
       replaceUser(await adminApi.setUserStatus(user.id, !user.isActive));
       setStatusConfirmation(null);
-      toast.success(user.isActive ? 'Đã vô hiệu tài khoản' : 'Đã kích hoạt tài khoản', {
-        description: user.email,
+      toast.success(user.isActive ? 'Đã vô hiệu hóa tài khoản' : 'Đã kích hoạt lại tài khoản', {
+        description: `Tài khoản ${user.email} đã được cập nhật trạng thái.`,
       });
     } catch (requestError) {
       setError(messageFrom(requestError));
@@ -359,14 +398,14 @@ export function UsersAdminPage() {
       const result = await adminApi.bulkCreateLecturerProfiles();
       await loadUsers();
       if (result.createdCount === 0) {
-        toast.info('Không có hồ sơ Giảng viên mới cần cấp', {
-          description: 'Tất cả tài khoản giảng viên phù hợp đã có hồ sơ.',
+        toast.info('Không có hồ sơ làm việc Giảng viên mới nào cần cấp', {
+          description: 'Tất cả tài khoản giảng viên đủ điều kiện đều đã có hồ sơ làm việc.',
         });
         return;
       }
-      toast.success(`Đã cấp ${result.createdCount} hồ sơ Giảng viên`, {
+      toast.success(`Đã cấp ${result.createdCount} hồ sơ làm việc Giảng viên`, {
         description: result.skippedCount > 0
-          ? `${result.skippedCount} tài khoản bị bỏ qua`
+          ? `Hệ thống đã bỏ qua ${result.skippedCount} tài khoản đã có sẵn hoặc chưa đủ điều kiện.`
           : undefined,
       });
     } catch (requestError) {
@@ -376,14 +415,14 @@ export function UsersAdminPage() {
         && requestError.errorCode === 'ADMIN_NO_PROFILES_TO_CREATE'
       ) {
         setError(null);
-        toast.info('Không có hồ sơ Giảng viên mới cần cấp', {
+        toast.info('Không có hồ sơ làm việc Giảng viên mới nào cần cấp', {
           description: errorMessages.ADMIN_NO_PROFILES_TO_CREATE,
         });
         return;
       }
       const message = messageFrom(requestError);
       setError(message);
-      toast.error('Không cấp được hồ sơ', { description: message });
+      toast.error('Không cấp được hồ sơ làm việc', { description: message });
     } finally {
       setBulkBusy(false);
     }
@@ -397,9 +436,9 @@ export function UsersAdminPage() {
         roleLabel: row.roleLabel,
       })));
       await loadUsers();
-      toast.success(`Đã cấp ${result.createdCount} hồ sơ`, {
+      toast.success(`Đã cấp ${result.createdCount} hồ sơ làm việc`, {
         description: result.skippedCount > 0
-          ? `${result.skippedCount} dòng bị bỏ qua`
+          ? `Hệ thống đã bỏ qua ${result.skippedCount} dòng không hợp lệ hoặc đã có sẵn.`
           : undefined,
       });
       return null;
@@ -434,7 +473,7 @@ export function UsersAdminPage() {
     { key: 'departmentName', value: (user) => user.departmentName || '—' },
     { key: 'facultyName', value: (user) => user.facultyName || '—' },
     { key: 'email', value: (user) => user.email },
-    { key: 'status', value: (user) => (user.isActive ? 'Hoạt động' : 'Vô hiệu') },
+    { key: 'status', value: (user) => (user.isActive ? 'Đang hoạt động' : 'Đã vô hiệu') },
     {
       key: 'roles',
       value: roleLabelOf,
@@ -496,8 +535,8 @@ export function UsersAdminPage() {
       replaceProfile(saved);
       setShowProfileForm(false);
       setEditingProfile(null);
-      toast.success(wasEditing ? 'Đã cập nhật hồ sơ' : 'Đã thêm hồ sơ', {
-        description: saved.name,
+      toast.success(wasEditing ? 'Đã cập nhật hồ sơ làm việc' : 'Đã tạo hồ sơ làm việc', {
+        description: `Hồ sơ làm việc ${saved.name} đã được lưu cho tài khoản ${selectedUser.email}.`,
       });
     } catch (requestError) {
       setError(messageFrom(requestError));
@@ -513,8 +552,8 @@ export function UsersAdminPage() {
     try {
       replaceProfile(await adminApi.setProfileStatus(selectedUser.id, profile.id, !profile.isActive));
       setStatusConfirmation(null);
-      toast.success(profile.isActive ? 'Đã vô hiệu hồ sơ' : 'Đã kích hoạt hồ sơ', {
-        description: profile.name,
+      toast.success(profile.isActive ? 'Đã vô hiệu hóa hồ sơ làm việc' : 'Đã kích hoạt lại hồ sơ làm việc', {
+        description: `Hồ sơ làm việc ${profile.name} đã được cập nhật trạng thái.`,
       });
     } catch (requestError) {
       setError(messageFrom(requestError));
@@ -551,7 +590,7 @@ export function UsersAdminPage() {
               aria-controls="admin-users-panel"
             >
               <UsersRound aria-hidden="true" />
-              Tài khoản và hồ sơ
+              Tài khoản và hồ sơ làm việc
             </button>
           )}
           {allowedViews.includes('audit') && (
@@ -579,7 +618,7 @@ export function UsersAdminPage() {
               aria-controls="admin-permissions-panel"
             >
               <ShieldCheck aria-hidden="true" />
-              Phân quyền Module
+              Phân quyền chức năng
             </button>
           )}
         </div>
@@ -591,7 +630,7 @@ export function UsersAdminPage() {
               className="btn btn-secondary"
               onClick={() => void handleBulkLecturerProfiles()}
               disabled={bulkBusy}
-              title="Cấp hồ sơ Giảng viên cho mọi tài khoản chưa có hồ sơ nào"
+              title="Cấp hồ sơ làm việc Giảng viên cho tất cả tài khoản giảng viên chưa có hồ sơ"
             >
               {bulkBusy ? <LoaderCircle className="auth-spin" aria-hidden="true" /> : <UsersRound aria-hidden="true" />}
               {bulkBusy ? 'Đang cấp...' : 'Cấp hồ sơ giảng viên hàng loạt'}
@@ -603,7 +642,7 @@ export function UsersAdminPage() {
               onClick={() => { setError(null); setIsImportProfilesOpen(true); }}
             >
               <ShieldPlus aria-hidden="true" />
-              Cấp hồ sơ từ Excel
+              Cấp hồ sơ làm việc từ Excel
             </button>
             <button
               type="button"
@@ -611,7 +650,7 @@ export function UsersAdminPage() {
               onClick={() => { setError(null); setIsImportUsersOpen(true); }}
             >
               <FileUp aria-hidden="true" />
-              Import Excel
+              Nhập tài khoản từ Excel
             </button>
             <button
               type="button"
@@ -619,7 +658,7 @@ export function UsersAdminPage() {
               onClick={() => { setError(null); setIsAddUserOpen(true); }}
             >
               <Plus aria-hidden="true" />
-              Thêm người dùng
+              Thêm tài khoản
             </button>
           </div>
         )}
@@ -656,7 +695,7 @@ export function UsersAdminPage() {
             </label>
             <div className="admin-toolbar-end">
               <span className="admin-result-count" aria-live="polite">
-                {loading ? 'Đang cập nhật' : `${usersPage?.totalCount ?? 0} tài khoản`}
+                {loading ? 'Đang cập nhật' : `${(usersPage?.totalCount ?? 0).toLocaleString('vi-VN')} tài khoản`}
               </span>
               <label className="admin-filter-control">
                 <Filter aria-hidden="true" />
@@ -682,7 +721,7 @@ export function UsersAdminPage() {
               <caption className="admin-visually-hidden">Danh sách tài khoản được phép truy cập hệ thống</caption>
               <thead>
                 <tr>
-                  <th scope="col">{userFilters.filterHeader('displayName', 'Giảng viên')}</th>
+                  <th scope="col">{userFilters.filterHeader('displayName', 'Họ và tên')}</th>
                   <th scope="col">{userFilters.filterHeader('departmentName', 'Bộ môn')}</th>
                   <th scope="col">{userFilters.filterHeader('facultyName', 'Khoa / Viện')}</th>
                   <th scope="col">{userFilters.filterHeader('email', 'Email')}</th>
@@ -697,7 +736,7 @@ export function UsersAdminPage() {
                   <tr>
                     <td colSpan={8} className="admin-state-row">
                       <LoaderCircle className="auth-spin" aria-hidden="true" />
-                      <strong>Đang tải danh sách người dùng</strong>
+                      <strong>Đang tải danh sách tài khoản</strong>
                     </td>
                   </tr>
                 ) : visibleUsers.length ? visibleUsers.map((user) => (
@@ -717,7 +756,7 @@ export function UsersAdminPage() {
                     <td>
                       <span className={`admin-status ${user.isActive ? 'is-active' : 'is-disabled'}`}>
                         <span aria-hidden="true" />
-                        {user.isActive ? 'Hoạt động' : 'Vô hiệu'}
+                        {user.isActive ? 'Đang hoạt động' : 'Đã vô hiệu'}
                       </span>
                     </td>
                     <td>
@@ -756,11 +795,11 @@ export function UsersAdminPage() {
                   <tr>
                     <td colSpan={8} className="admin-state-row admin-empty-row">
                       <UsersRound aria-hidden="true" />
-                      <strong>{hasUserFilters ? 'Không có kết quả phù hợp' : 'Chưa có người dùng'}</strong>
+                      <strong>{hasUserFilters ? 'Không có tài khoản nào khớp với bộ lọc' : 'Danh sách chưa có tài khoản nào'}</strong>
                       <span>
                         {hasUserFilters
-                          ? 'Thử thay đổi từ khóa hoặc bộ lọc trạng thái.'
-                          : 'Thêm tài khoản Google đầu tiên để cấp quyền truy cập.'}
+                          ? 'Hãy thử đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc trạng thái.'
+                          : 'Hãy bấm Thêm tài khoản hoặc Nhập tài khoản từ Excel để tạo tài khoản đầu tiên.'}
                       </span>
                     </td>
                   </tr>
@@ -805,11 +844,11 @@ export function UsersAdminPage() {
           <div className="admin-audit-heading">
             <div>
               <h3>Nhật ký hệ thống</h3>
-              <p>Sự kiện xác thực, quản trị và thay đổi dữ liệu mới nhất.</p>
+              <p>Hệ thống ghi nhận các sự kiện đăng nhập, phân quyền và thay đổi dữ liệu mới nhất tại đây.</p>
             </div>
             <div className="admin-audit-actions">
               <span className="admin-result-count" aria-live="polite">
-                {loading ? 'Đang cập nhật' : `${auditPage?.totalCount ?? 0} sự kiện`}
+                {loading ? 'Đang cập nhật' : `${(auditPage?.totalCount ?? 0).toLocaleString('vi-VN')} sự kiện`}
               </span>
               <button
                 type="button"
@@ -850,7 +889,7 @@ export function UsersAdminPage() {
                       <td>
                         <span className="badge badge-neutral">
                           {eventNames[log.event] ?? log.event}
-                          {log.entityName ? ` · ${log.entityName}` : ''}
+                          {log.entityName ? ` · ${auditEntityLabel(log.entityName)}` : ''}
                         </span>
                       </td>
                       <td>{log.email ?? 'Hệ thống'}</td>
@@ -861,8 +900,8 @@ export function UsersAdminPage() {
                   <tr>
                     <td colSpan={4} className="admin-state-row admin-empty-row">
                       <FileClock aria-hidden="true" />
-                      <strong>Chưa có sự kiện nhật ký</strong>
-                      <span>Các hoạt động xác thực, quản trị và thay đổi dữ liệu sẽ xuất hiện tại đây.</span>
+                      <strong>Hệ thống chưa ghi nhận sự kiện nhật ký nào</strong>
+                      <span>Các thao tác đăng nhập, phân quyền và chỉnh sửa dữ liệu sẽ hiển thị tại bảng này.</span>
                     </td>
                   </tr>
                 )}
@@ -905,8 +944,8 @@ export function UsersAdminPage() {
         >
           <div className="admin-audit-heading">
             <div>
-              <h3>Phân quyền Truy cập & Module Báo cáo</h3>
-              <p>Quản trị viên có thể bật/tắt quyền hạn (Permissions) cho từng vai trò (Roles) trong hệ thống.</p>
+              <h3>Phân quyền truy cập chức năng</h3>
+              <p>Bạn có thể bật hoặc tắt quyền sử dụng từng chức năng cho mỗi vai trò trong hệ thống.</p>
             </div>
           </div>
 
@@ -918,7 +957,7 @@ export function UsersAdminPage() {
         </section>
       ) : (
         <div className="perm-empty" role="status">
-          Vai trò này chưa được mở tab nào trong Người dùng &amp; phân quyền. Liên hệ Quản trị viên để được cấp quyền.
+          Vai trò hiện tại chưa được cấp quyền truy cập mục nào trong phần Quản trị tài khoản và phân quyền. Hãy liên hệ quản trị hệ thống để được cấp quyền.
         </div>
       )}
 
@@ -926,12 +965,12 @@ export function UsersAdminPage() {
       <Modal
         isOpen={isAddUserOpen}
         onClose={() => { setIsAddUserOpen(false); setError(null); }}
-        title="Thêm người dùng vào danh sách truy cập"
+        title="Thêm tài khoản truy cập hệ thống"
       >
         <form className="admin-form" onSubmit={handleCreateUser} aria-busy={busy}>
           <div className="admin-form-intro">
             <ShieldPlus aria-hidden="true" />
-            <p>Tài khoản chỉ có thể đăng nhập sau khi được tạo hồ sơ làm việc.</p>
+            <p>Tài khoản mới chỉ đăng nhập được sau khi được cấp ít nhất một hồ sơ làm việc đang hoạt động.</p>
           </div>
           <div className="form-group">
             <label htmlFor="admin-display-name">Họ và tên</label>
@@ -993,7 +1032,7 @@ export function UsersAdminPage() {
       <Modal
         isOpen={selectedUser !== null}
         onClose={() => { setSelectedUser(null); setShowProfileForm(false); setError(null); }}
-        title={showProfileForm ? (editingProfile ? 'Cập nhật hồ sơ' : 'Tạo hồ sơ mới') : 'Chi tiết tài khoản'}
+        title={showProfileForm ? (editingProfile ? 'Cập nhật hồ sơ làm việc' : 'Tạo hồ sơ làm việc mới') : 'Chi tiết tài khoản'}
       >
         {selectedUser && (showProfileForm ? (
           <form className="admin-form" onSubmit={handleSaveProfile} aria-busy={busy}>
@@ -1047,7 +1086,7 @@ export function UsersAdminPage() {
                   <UsersRound />
                 </div>
                 <div>
-                  <strong>{selectedUser.displayName || 'Chưa cập nhật họ tên'}</strong>
+                  <strong>{selectedUser.lecturerFullName || selectedUser.displayName || 'Chưa cập nhật họ tên'}</strong>
                   <span>{selectedUser.email}</span>
                   <small>Đăng nhập gần nhất: {formatDate(selectedUser.lastLoginAt)}</small>
                 </div>
@@ -1065,11 +1104,11 @@ export function UsersAdminPage() {
             <div className="admin-profile-heading">
               <div>
                 <h4>Hồ sơ làm việc</h4>
-                <p>Mỗi hồ sơ có vai trò và phạm vi quyền độc lập.</p>
+                <p>Mỗi hồ sơ làm việc gắn với một vai trò và phạm vi dữ liệu riêng.</p>
               </div>
               <button type="button" className="btn btn-primary btn-sm" disabled={!canAssignRoles} onClick={() => openProfileForm()}>
                 <Plus aria-hidden="true" />
-                Tạo hồ sơ
+                Tạo hồ sơ làm việc
               </button>
             </div>
             <div className="admin-profile-list">
@@ -1085,7 +1124,7 @@ export function UsersAdminPage() {
                       </span>
                     </div>
                     <span>{roleDisplayName(profile.roleCode, profile.roleName)} · {profile.code}</span>
-                    <small>{profile.organizationUnitName || 'Toàn hệ thống'}{profile.organizationUnitCode ? ` (${profile.organizationUnitCode})` : ''}</small>
+                    <small>{profile.organizationUnitName || 'Toàn trường'}{profile.organizationUnitCode ? ` (${profile.organizationUnitCode})` : ''}</small>
                   </div>
                   <div className="admin-row-actions">
                     <button type="button" className="btn btn-secondary btn-sm" disabled={!canAssignRoles} onClick={() => openProfileForm(profile)}>
@@ -1106,8 +1145,8 @@ export function UsersAdminPage() {
               )) : (
                 <div className="admin-empty-state">
                   <ShieldPlus aria-hidden="true" />
-                  <strong>Chưa có hồ sơ làm việc</strong>
-                  <span>Tài khoản chưa thể đăng nhập cho đến khi được cấp hồ sơ.</span>
+                  <strong>Tài khoản chưa có hồ sơ làm việc nào</strong>
+                  <span>Tài khoản này chưa thể đăng nhập cho đến khi được cấp ít nhất một hồ sơ làm việc.</span>
                 </div>
               )}
             </div>
@@ -1124,7 +1163,9 @@ export function UsersAdminPage() {
       <Modal
         isOpen={statusConfirmation !== null}
         onClose={() => { if (!busy) { setStatusConfirmation(null); setError(null); } }}
-        title={confirmationIsActive ? 'Xác nhận vô hiệu' : 'Xác nhận kích hoạt'}
+        title={statusConfirmation?.type === 'user'
+          ? (confirmationIsActive ? 'Vô hiệu hóa tài khoản' : 'Kích hoạt lại tài khoản')
+          : (confirmationIsActive ? 'Vô hiệu hóa hồ sơ làm việc' : 'Kích hoạt lại hồ sơ làm việc')}
       >
         {statusConfirmation && (
           <div className="admin-confirmation" aria-busy={busy}>
@@ -1134,13 +1175,13 @@ export function UsersAdminPage() {
             <div>
               <p>
                 {statusConfirmation.type === 'user'
-                  ? `${confirmationIsActive ? 'Vô hiệu' : 'Kích hoạt'} tài khoản ${statusConfirmation.item.email}?`
-                  : `${confirmationIsActive ? 'Vô hiệu' : 'Kích hoạt'} hồ sơ ${statusConfirmation.item.name}?`}
+                  ? `Bạn có chắc muốn ${confirmationIsActive ? 'vô hiệu hóa' : 'kích hoạt lại'} tài khoản ${statusConfirmation.item.email} không?`
+                  : `Bạn có chắc muốn ${confirmationIsActive ? 'vô hiệu hóa' : 'kích hoạt lại'} hồ sơ làm việc ${statusConfirmation.item.name} không?`}
               </p>
               <span>
                 {confirmationIsActive
-                  ? 'Đối tượng này sẽ không thể được sử dụng cho các phiên đăng nhập mới.'
-                  : 'Đối tượng này sẽ có thể được sử dụng lại theo quyền đã cấp.'}
+                  ? `${statusConfirmation.type === 'user' ? 'Tài khoản' : 'Hồ sơ làm việc'} này sẽ không dùng được cho các lần đăng nhập tiếp theo.`
+                  : `${statusConfirmation.type === 'user' ? 'Tài khoản' : 'Hồ sơ làm việc'} này sẽ hoạt động trở lại theo đúng quyền đã cấp.`}
               </span>
             </div>
             {error && (
@@ -1166,7 +1207,9 @@ export function UsersAdminPage() {
                 disabled={busy}
               >
                 {busy && <LoaderCircle className="auth-spin" aria-hidden="true" />}
-                {busy ? 'Đang xử lý...' : (confirmationIsActive ? 'Xác nhận vô hiệu' : 'Xác nhận kích hoạt')}
+                {busy
+                  ? 'Đang cập nhật...'
+                  : (confirmationIsActive ? 'Vô hiệu hóa' : 'Kích hoạt lại')}
               </button>
             </div>
           </div>

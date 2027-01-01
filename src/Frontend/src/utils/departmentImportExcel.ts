@@ -98,7 +98,7 @@ const departmentColumnWidths = [14, 38, 38];
  * Mã bộ môn phải tự điền vì cột khóa chính không tự tăng.
  * Khi import, tên khoa viện được tra ngược ra FacultyId.
  *
- * Sheet thứ hai liệt kê khoa/viện đang có để người điền chép đúng tên, khỏi gõ
+ * Sheet thứ hai liệt kê khoa / viện đang có để người điền chép đúng tên, khỏi gõ
  * sai rồi bị bỏ dòng lúc import.
  */
 export async function downloadDepartmentImportTemplate(

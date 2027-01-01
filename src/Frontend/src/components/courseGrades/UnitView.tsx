@@ -156,7 +156,7 @@ export function UnitView({ overview, termCode, courses, facultyId, onOpenCourse,
 
       <SectionCard
         title="Tổng hợp chỉ số theo bộ môn"
-        description="Tỷ lệ mất tư cách, tỷ lệ trượt và mức độ khớp chỉ để mô tả, không dùng xếp hạng. So sánh giữa bộ môn dựa trên mức chênh giữa các lớp bên trong từng học phần và tỷ lệ học phần có điểm lưu ý. Di chuột vào tên điểm lưu ý để xem giải thích."
+        description="Tỷ lệ mất tư cách, tỷ lệ trượt và mức độ khớp chỉ dùng để tham khảo, không dùng xếp hạng. So sánh giữa bộ môn dựa trên mức chênh giữa các lớp trong từng học phần và tỷ lệ học phần có điểm lưu ý. Di chuột vào tên điểm lưu ý để xem giải thích."
         explain={EXPLAIN.facultyDepartments}
         explainKind="table"
       >
@@ -203,7 +203,7 @@ export function UnitView({ overview, termCode, courses, facultyId, onOpenCourse,
         title="Bản đồ học phần của khoa"
         explain={EXPLAIN.facultyMap}
         description={showMap
-          ? `Mỗi chấm là một học phần đủ điều kiện so sánh (${viInt(mapCourses.length)} học phần), tô màu theo bộ môn. Ghi tên tối đa 6 học phần có điểm lưu ý nằm xa nhất; di chuột vào các chấm khác để xem tên.`
+          ? `Mỗi chấm là một học phần đủ điều kiện so sánh (${viInt(mapCourses.length)} học phần), tô màu theo bộ môn. Hiển thị tên tối đa 6 học phần có điểm lưu ý nằm xa nhất, di chuột vào các chấm khác để xem tên.`
           : 'Chọn một khoa ở trên để xem bản đồ học phần của khoa đó.'}
       >
         {showMap && (
@@ -236,7 +236,7 @@ export function UnitView({ overview, termCode, courses, facultyId, onOpenCourse,
 
       <SectionCard
         title="Danh sách học phần có điểm lưu ý"
-        description={`${viInt(flagged.length)} học phần. Điểm lưu ý mang nghĩa “cần xem xét”, không kết luận và không đánh giá giảng viên. Bấm “Xem các lớp” để mở trang cấp bộ môn của học phần.`}
+        description={`${viInt(flagged.length)} học phần cần xem xét (không dùng đánh giá giảng viên). Chọn "Xem các lớp" để mở chi tiết cấp bộ môn.`}
         explain={EXPLAIN.facultyFlagged}
         explainKind="table"
       >
@@ -270,11 +270,11 @@ export function UnitView({ overview, termCode, courses, facultyId, onOpenCourse,
       </SectionCard>
 
       <SectionCard
-        title="Đặc điểm lặp lại qua nhiều học kỳ – có tên giảng viên"
+        title="Đặc điểm lặp lại qua nhiều học kỳ (có tên giảng viên)"
         explain={EXPLAIN.facultyRepeat}
         explainKind="table"
         explainValues={{ cua_so: viInt(Number(overview.thresholds?.g1_cua_so_ky ?? 4)) }}
-        description={`Cùng giảng viên, cùng học phần, cùng một đặc điểm ở nhiều học kỳ trong ${viInt(Number(overview.thresholds?.g1_cua_so_ky ?? 4))} kỳ gần nhất tính đến ${termLabel.get(termCode) ?? termCode}. ${viInt(repeats.length)} lượt, ${viInt(repeats.filter((r) => r.ongoing).length)} đang tiếp diễn. Sự lặp lại có thể do ngẫu nhiên; đây là căn cứ để trao đổi, không phải kết luận.`}
+        description={`Cùng giảng viên, cùng học phần và cùng đặc điểm trong ${viInt(Number(overview.thresholds?.g1_cua_so_ky ?? 4))} kỳ gần nhất tính đến ${termLabel.get(termCode) ?? termCode}: ${viInt(repeats.length)} lượt (${viInt(repeats.filter((r) => r.ongoing).length)} đang tiếp diễn). Lặp lại có thể do ngẫu nhiên, nên dùng làm căn cứ trao đổi chuyên môn.`}
       >
         {termsUpToNow.length < minRepeatTerms ? (
           <p className="cga-muted">Cần ít nhất {viInt(minRepeatTerms)} học kỳ đã nạp để xét đặc điểm lặp lại.</p>

@@ -1,0 +1,45 @@
+## 1. Cần sửa trước đợt khảo sát
+
+### 1.1 Rò rỉ bộ nhớ và đĩa ở module audit điểm
+
+- `src/AuditGradeModule/chay.py:30`: dict toàn cục `cong_viec` thêm một mục cho mỗi tác vụ, kèm `ket_qua` (đối soát tới 200+200 dòng), không bao giờ xoá. Container chạy `restart: unless-stopped` nên phình tới khi restart.
+- `src/AuditGradeModule/xu_ly/kho.py:126`: mỗi lần "chuẩn bị nạp" ghi `_tam/{token}.json` chứa **toàn bộ điểm của kỳ**; chỉ xoá khi người dùng bấm xác nhận. Bỏ ngang thì file nằm lại tới lần khởi động sau — vừa tốn đĩa vừa để quên dữ liệu điểm sinh viên.
+- Hướng sửa: ghi thời điểm vào mỗi mục `cong_viec` và xoá mục cũ hơn ~1 giờ mỗi lần gọi `chay_nen`; dọn `_tam/*.json` cũ hơn cùng TTL.
+
+### 1.2 Pool kết nối vượt giới hạn Postgres
+
+- Postgres đặt `max_connections=30` (`docker-compose.yml`), chuỗi kết nối không đặt `Maximum Pool Size` nên Npgsql mặc định cho tới **100** kết nối mỗi tiến trình.
+- API cho 800 request khảo sát chạy đồng thời (`Program.cs:76`); worker điểm và worker cảm xúc dùng chung CSDL.
+- Hậu quả khi đông: lỗi `53300 too many clients` thay vì xếp hàng chờ kết nối.
+- Hướng sửa: `Maximum Pool Size=20` cho API, ~3 cho mỗi worker; tổng < 27 (30 trừ 3 kết nối dành cho superuser).
+
+## 2. Nên cải thiện
+
+| # | Vị trí | Vấn đề | Hướng sửa |
+|---|---|---|---|
+| 2.1 | `API/Program.cs:38` | `ThreadPool.SetMinThreads(300, 300)` trên container 1 nhân: gây tranh CPU, tốn stack khi request dồn | Bỏ, hoặc hạ còn 20–50 |
+| 2.2 | `EfCourseGradeImportService.cs:94` | `buffer.ToArray()` chỉ để băm SHA-256, thêm một bản sao 50 MB trên LOH | `SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))` |
+| 2.3 | `ClosedXmlGraduationImportParser.cs` | Giữ `bytes` rồi bọc thêm `MemoryStream` | Đọc giới hạn thẳng vào `MemoryStream` |
+| 2.4 | `AuditGradeModule/chay.py:96` | Upload bị giữ ~3 bản trong RAM (`_body`, `message_from_bytes`, `get_content`) với mem_limit 1g; mỗi POST sinh một luồng chờ khoá, không giới hạn | Ghi phần upload ra đĩa theo luồng; giới hạn số tác vụ đang chờ |
+| 2.5 | `AuditGradeModule/xu_ly/kho.py:149` | Dựng cả CSV trong `StringIO` rồi mới ghi gzip | Ghi thẳng vào `gzip.open` |
+| 2.6 | `OnnxOpenCommentClassifier.cs:290` | `SessionOptions` (handle native) không dispose; ở `--watch` mỗi lần nạp lại model sót một handle | `using var sessionOptions = ...` |
+| 2.7 | `OnnxOpenCommentClassifier.cs:158` | `perCommentClauses[...].ToList()` chạy lại cho từng mệnh đề, sao chép O(n²) | Dựng danh sách một lần |
+| 2.8 | `OpenCommentAnalysisWorker.cs:211` | `Trim() != ""` + `NOT EXISTS` không dùng được index; `--watch` quét cả bảng mỗi 120 giây | Cột/điều kiện có index, hoặc đánh dấu phiếu đã phân tích |
+| 2.9 | `EfReportService.cs:1303` | Cache tổng quan dùng `IMemoryCache` chung, không `SizeLimit`; nhiều người cùng miss thì cùng dựng lại báo cáo nặng | Đặt `SizeLimit`; khoá theo key (`SemaphoreSlim`/`Lazy<Task>`) |
+| 2.10 | `GradeAnalysisWorker/grade_worker/db.py:103` | `fetchall()` + `dict_row` tạo dict cho mỗi dòng (~117 nghìn dòng/kỳ), phần lớn trong ~450 MB RAM | Tuple rows hoặc server-side cursor |
+| 2.11 | `deploy/nginx/default.conf` | Không có `upstream` + `keepalive`: mỗi request tới API mở TCP mới; header `Connection keep-alive` không có tác dụng | Thêm khối `upstream api { server api:8080; keepalive 16; }` |
+| 2.12 | Frontend | `setTimeout(setState)` không huỷ (`AgentMemoryWidget.tsx:40`, `OpenCommentAnalysis.tsx:224`); 2 thư viện biểu đồ, 3 thư viện Excel (đều lazy-load) | Huỷ timer khi gỡ; gom thư viện khi tiện |
+
+## 3. Sự cố đăng nhập Google 504 (08/12/2026 16:22)
+
+**Nguyên nhân:** API không mở được kết nối TCP tới `oauth2.googleapis.com` trong 60 giây khi đổi mã lấy token.
+
+- Log API: `TaskCanceledException ... HttpClient.Timeout of 60 seconds` tại `OpenIdConnectHandler.RedeemAuthorizationCodeAsync`, dừng ở `HttpConnectionPool...WaitWithCancellationAsync` — chưa gửi được request nào sang Google.
+- .NET mặc định không giới hạn thời gian mở kết nối và thử lần lượt từng IP; một địa chỉ bị nuốt gói giữ request tới hết 60 giây.
+- nginx cũng chờ 60 giây (`proxy_read_timeout` mặc định) nên bỏ cuộc trước, trả 504.
+- Test lại ~1 giờ 40 phút sau: IPv6 báo `Network unreachable` ngay (máy chủ không có đường IPv6 nhưng DNS vẫn trả AAAA), IPv4 kết nối bình thường. Kết luận: sự cố mạng tạm thời ra Google; không xác định được là địa chỉ IPv6 hay IPv4. Không phải lỗi code đăng nhập, CSDL hay quá tải.
+
+Hướng sửa (chưa áp dụng):
+
+- `API/Auth/AuthSetup.cs`: `BackchannelHttpHandler = new SocketsHttpHandler { ConnectTimeout = 5s, PooledConnectionLifetime = 5 phút }`, `BackchannelTimeout = 20s` — lỗi mạng sẽ đưa người dùng về `/login?error=AUTH_GOOGLE_REMOTE_FAILURE` thay vì 504.
+- `docker-compose.yml` (service `api`): `DOTNET_SYSTEM_NET_DISABLEIPV6=1`, vì máy chủ không có IPv6.

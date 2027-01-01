@@ -97,7 +97,7 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
   const handleImport = async (rows: ImportFacultyRow[]): Promise<CatalogImportResponse> => {
     const result = await onImportFaculties(rows);
     if (result.createdCount > 0) {
-      toast.success(`Đã import ${result.createdCount} khoa / viện`, {
+      toast.success(`Đã nhập ${result.createdCount} khoa / viện`, {
         description: result.skippedCount > 0 ? `${result.skippedCount} dòng bị bỏ qua` : undefined,
       });
     } else {
@@ -117,7 +117,7 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
   const columns: Column<Faculty>[] = [
     {
       key: 'facultyName',
-      header: 'Khoa/viện',
+      header: 'Khoa / Viện',
       width: '55%',
       filterValue: (item) => item.facultyName,
       render: (item) => <span className="catalog-cell-primary">{item.facultyName}</span>,
@@ -138,7 +138,7 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
   if (!readOnly) {
     columns.push({
         key: 'actions',
-        header: 'Hành động',
+        header: 'Thao tác',
         width: '20%',
         render: (item) => (
           <div className="catalog-actions">
@@ -171,8 +171,8 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
     <div className="catalog-page">
       <header className="catalog-page-header">
         <div>
-          <h2>Danh mục khoa và viện</h2>
-          <p>Bảng "Faculties".</p>
+          <h2>Danh mục khoa / viện</h2>
+          <p>Quản lý danh sách các khoa và viện đào tạo trong trường.</p>
         </div>
       </header>
 
@@ -181,14 +181,14 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
         data={filtered}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Tìm nhanh theo tên khoa/viện..."
+        searchPlaceholder="Tìm nhanh theo tên khoa / viện..."
         exportConfig={{
           title: 'DANH SÁCH KHOA / VIỆN',
           fileName: 'danh-sach-khoa-vien',
           breadcrumb: ['Khoa / Viện'],
         }}
         onAddNew={canManageCatalog ? openCreate : undefined}
-        addNewLabel="Thêm khoa/viện"
+        addNewLabel="Thêm khoa / viện"
         toolbarActions={(
           <button
             type="button"
@@ -196,10 +196,11 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
             onClick={() => setIsImportOpen(true)}
           >
             <FileSpreadsheet aria-hidden="true" size={16} />
-            <span>Import Excel</span>
+            <span>Nhập từ Excel</span>
           </button>
         )}
         emptyMessage="Chưa có khoa / viện nào trong danh mục."
+        itemLabel="khoa / viện"
         keyExtractor={(item) => String(item.facultyId)}
         pageSize={20}
       />
@@ -207,14 +208,14 @@ export const FacultiesPage: React.FC<FacultiesPageProps> = ({
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editing ? 'Sửa khoa/viện' : 'Thêm khoa/viện'}
+        title={editing ? 'Sửa khoa / viện' : 'Thêm khoa / viện'}
       >
         <form className="catalog-form" onSubmit={(event) => void handleSubmit(event)}>
           {validationError && (
             <div className="catalog-validation-error" role="alert">{validationError}</div>
           )}
           <div className="form-group">
-            <label htmlFor="faculty-name">Tên khoa/viện</label>
+            <label htmlFor="faculty-name">Tên khoa / viện</label>
             <input
               id="faculty-name"
               type="text"

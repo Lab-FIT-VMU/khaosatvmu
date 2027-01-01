@@ -41,7 +41,7 @@ export const GLOSSARY = {
     },
     {
       "name": "Lớp không đưa vào thống kê",
-      "description": "Lớp có ít hơn {n} sinh viên đủ tư cách dự thi. Lớp vẫn học bình thường; số sinh viên quá ít nên chỉ số tính ra không đủ tin cậy."
+      "description": "Lớp có ít hơn {n} sinh viên đủ tư cách dự thi. Lớp vẫn học bình thường nhưng số sinh viên quá ít nên chỉ số tính ra chưa đủ tin cậy."
     },
     {
       "name": "Học phần gộp",
@@ -93,7 +93,7 @@ export const GLOSSARY = {
     {
       "code": "I9",
       "name": "Mức chênh lệch chấm điểm quá trình giữa các lớp",
-      "description": "Độ tản (đơn vị điểm) của điểm quá trình giữa các lớp trong cùng một học phần. Giá trị lớn cho thấy các lớp có thể đang được chấm theo những chuẩn khác nhau. Mỗi học phần trong mỗi kỳ có một giá trị; khi gộp lên bộ môn, khoa hay toàn trường, hệ thống lấy trung vị trên các học phần đủ điều kiện so sánh, luôn kèm tỷ lệ học phần có điểm lưu ý."
+      "description": "Độ tản (theo thang điểm) của điểm quá trình giữa các lớp trong cùng học phần. Giá trị lớn cho thấy các lớp có thể đang chấm theo chuẩn khác nhau. Khi gộp lên bộ môn, khoa hay toàn trường, hệ thống lấy trung vị trên các học phần đủ điều kiện so sánh kèm tỷ lệ học phần có điểm lưu ý."
     },
     {
       "code": "I10",
@@ -102,7 +102,7 @@ export const GLOSSARY = {
     }
   ],
   "flagTitle": "Điểm lưu ý của học phần",
-  "flagIntro": "Mang nghĩa “cần xem xét”, không phải kết luận.",
+  "flagIntro": "Gợi ý các học phần cần xem xét, không phải kết luận.",
   "flags": [
     {
       "code": "H1",
@@ -139,7 +139,7 @@ export const GLOSSARY = {
   "stableIntro": "Trạng thái ngược với từng điểm lưu ý, dùng đúng ngưỡng của điểm lưu ý đó.",
   "nearZero": {
     "name": "Điểm quá trình gần mức kỳ vọng ở các kỳ đã dạy",
-    "description": "Mức điểm quá trình so với kỳ vọng của giảng viên nằm trong vùng gần 0 (±{vung} điểm) ở mọi học kỳ đã dạy học phần. Đây là mô tả số liệu; khi học phần có ít lớp, điều này chưa khẳng định các lớp tương đương nhau."
+    "description": "Mức điểm quá trình so với kỳ vọng của giảng viên nằm trong vùng gần 0 (±{vung} điểm) ở mọi học kỳ đã dạy học phần. Khi học phần có ít lớp, số liệu này chưa khẳng định các lớp tương đương nhau."
   },
   "markerTitle": "Đặc điểm của lớp",
   "markers": [
@@ -182,6 +182,6 @@ export const GLOSSARY = {
   "repeat": {
     "code": "G1",
     "name": "Đặc điểm lặp lại qua nhiều học kỳ",
-    "description": "Trong 4 học kỳ gần nhất tính đến kỳ đang xem, một giảng viên có cùng một đặc điểm ở cùng một học phần trong từ 2 học kỳ trở lên, và các kỳ đó chiếm từ một nửa số kỳ giảng viên dạy học phần trong khoảng này. “Đang tiếp diễn” là đặc điểm có xuất hiện ở kỳ đang xem; “đã ghi nhận trước đây” là đặc điểm chỉ xuất hiện ở các kỳ trước. Sự lặp lại cũng có thể xảy ra do ngẫu nhiên, nên đây là căn cứ để bộ môn và khoa trao đổi, tìm hiểu nguyên nhân, không phải kết luận."
+    "description": "Trong 4 học kỳ gần nhất tính đến kỳ đang xem, một giảng viên có cùng đặc điểm ở cùng học phần từ 2 học kỳ trở lên và chiếm ít nhất một nửa số kỳ dạy học phần đó. \"Đang tiếp diễn\" là đặc điểm có xuất hiện ở kỳ đang xem, \"đã ghi nhận trước đây\" là chỉ xuất hiện ở các kỳ trước. Sự lặp lại có thể xảy ra ngẫu nhiên nên dùng để bộ môn và khoa trao đổi, không phải kết luận."
   }
 } as const;

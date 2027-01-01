@@ -85,7 +85,7 @@ const emptyScaleForm: ScaleForm = {
 };
 
 const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(value));
+  new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(value));
 
 function messageFrom(error: unknown): string {
   return apiErrorMessage(error, surveyErrorMessage);
@@ -170,7 +170,7 @@ export const SurveyTemplatesPage: React.FC = () => {
   );
 
   /**
-   * Số thứ tự hiện cạnh mỗi câu trong trình soạn, khoá là "mục:câu".
+   * Số thứ tự hiện cạnh mỗi câu trong trình soạn, khóa là "mục:câu".
    *
    * Câu bẫy nhận null và hiện chữ "Bẫy" thay cho số: số chạy liền mạch trên các
    * câu còn lại, khớp với các cột C1, C2… của bảng dữ liệu và báo cáo. Phiếu của
@@ -632,9 +632,7 @@ export const SurveyTemplatesPage: React.FC = () => {
         <div>
           <h2>Bộ câu hỏi khảo sát</h2>
           <p>
-            Bảng "SurveyTemplates", "SurveyQuestionSections" và "SurveyQuestions". Câu hỏi chia
-            theo mục, mỗi bộ dùng đúng một thang trả lời cho mọi câu. Bộ mới tạo từ nút Thêm bộ
-            khảo sát mới; ở đây chỉ sửa lại bộ đã có.
+            Quản lý các bộ câu hỏi khảo sát chia theo mục. Mỗi bộ câu hỏi dùng chung một thang trả lời cho tất cả các câu bên trong.
           </p>
         </div>
       </header>
@@ -650,7 +648,7 @@ export const SurveyTemplatesPage: React.FC = () => {
         <div className="admin-alert" role="status">
           <CircleAlert aria-hidden="true" />
           <span>
-            Chưa có thang trả lời nào. Hãy tạo thang trả lời trước khi tạo bộ câu hỏi.
+            Hệ thống chưa có thang trả lời nào. Bạn cần tạo ít nhất một thang trả lời trước khi tạo bộ câu hỏi.
           </span>
         </div>
       )}
@@ -667,7 +665,7 @@ export const SurveyTemplatesPage: React.FC = () => {
           breadcrumb: ['Danh sách bộ câu hỏi'],
         }}
         onAddNew={() => setIsImportOpen(true)}
-        addNewLabel="Thêm bộ khảo sát mới"
+        addNewLabel="Thêm bộ câu hỏi mới"
         toolbarActions={(
           <>
             <button
@@ -684,6 +682,7 @@ export const SurveyTemplatesPage: React.FC = () => {
           </>
         )}
         emptyMessage={loading ? 'Đang tải bộ câu hỏi...' : 'Chưa có bộ câu hỏi khảo sát nào.'}
+        itemLabel="bộ câu hỏi"
         keyExtractor={(item) => String(item.surveyTemplateId)}
         pageSize={20}
       />
@@ -746,8 +745,8 @@ export const SurveyTemplatesPage: React.FC = () => {
 
             {form.locked && (
               <p className="survey-question-locked-note">
-                Bộ này đã thu phiếu nên chỉ sửa được nội dung chữ. Thêm, bớt hay đổi chỗ câu hỏi
-                sẽ làm nội dung dịch sang câu khác, trong khi các phiếu đã nộp vẫn trỏ câu cũ.
+                Bộ câu hỏi này đã có phiếu đã thu nên bạn chỉ sửa được nội dung câu chữ, không thể thêm, xóa
+                hoặc đổi thứ tự câu hỏi để tránh lệch dữ liệu các phiếu đã nộp.
               </p>
             )}
 
@@ -812,7 +811,7 @@ export const SurveyTemplatesPage: React.FC = () => {
                                     : 'survey-question-row-index'
                                 }
                               >
-                                {order === null ? 'Bẫy' : order}
+                                {order === null ? 'Kiểm tra chú ý' : order}
                               </span>
                               <div className="survey-question-row-fields">
                                 <textarea
@@ -827,14 +826,14 @@ export const SurveyTemplatesPage: React.FC = () => {
                                   }
                                 />
                                 <label className="survey-question-trap">
-                                  <span>Câu bẫy — mức bắt buộc</span>
+                                  <span>Câu kiểm tra chú ý (mức đáp án bắt buộc)</span>
                                   <select
-                                    aria-label={`Mức bắt buộc của câu bẫy cho câu hỏi ${questionIndex + 1} mục ${sectionIndex + 1}`}
+                                    aria-label={`Mức đáp án bắt buộc của câu kiểm tra chú ý cho câu hỏi ${questionIndex + 1} mục ${sectionIndex + 1}`}
                                     value={question.attentionCheckValue}
                                     disabled={form.locked || !formScale}
                                     title={
                                       form.locked
-                                        ? 'Đã thu phiếu nên không thể thay đổi câu bẫy'
+                                        ? 'Đã thu phiếu nên không thể thay đổi câu kiểm tra chú ý'
                                         : formScale
                                         ? undefined
                                         : 'Chọn thang trả lời của bộ trước'
@@ -845,13 +844,13 @@ export const SurveyTemplatesPage: React.FC = () => {
                                       })
                                     }
                                   >
-                                    <option value="">Không phải câu bẫy</option>
+                                    <option value="">Không phải câu kiểm tra chú ý</option>
                                     {(formScale?.options ?? []).map((option) => (
                                       <option
                                         key={option.answerScaleOptionId}
                                         value={String(option.value)}
                                       >
-                                        Mức {option.value} — {option.displayText}
+                                        Mức {option.value}: {option.displayText}
                                       </option>
                                     ))}
                                   </select>
@@ -1055,17 +1054,16 @@ export const SurveyTemplatesPage: React.FC = () => {
               <p className="answer-scale-hint">
                 {scaleIsFull ? (
                   <>
-                    Thang đã đủ {maximumAnswerScaleOptions} đáp án — mức cao nhất — nên điểm
+                    Thang trả lời đã đạt đủ {maximumAnswerScaleOptions} mức đáp án (mức tối đa) nên điểm
                     cố định 1 → {maximumAnswerScaleOptions} theo thứ tự trên. Bấm "Bớt đáp
                     án" nếu muốn đổi lại điểm.
                   </>
                 ) : (
                   <>
-                    Mức điểm là điểm mà đáp án đó được tính. Hai đáp án không được cùng điểm,
-                    nên ô chọn chỉ hiện những mức còn trống — muốn đổi một đáp án sang điểm
-                    đang có đáp án khác giữ thì phải đổi đáp án kia trước. Thang ít đáp án như
-                    "Có/Không" nên dùng 1 và {maximumAnswerScaleOptions} để cùng dải điểm với
-                    thang mức độ hài lòng.
+                    Mức điểm là giá trị quy đổi của đáp án. Mỗi đáp án mang một mức điểm riêng nên
+                    danh sách chỉ hiển thị các mức chưa dùng. Muốn đổi sang mức đã chọn ở đáp án
+                    khác, cần đổi đáp án đó trước. Với thang hai mức như "Có/Không", nên chọn mức 1
+                    và {maximumAnswerScaleOptions} để khớp dải điểm chung.
                   </>
                 )}
               </p>
@@ -1177,7 +1175,7 @@ export const SurveyTemplatesPage: React.FC = () => {
                       <span className="survey-question-preview-order">
                         {question.attentionCheckValue === null
                           ? `${previewOrders.get(question.questionId)}.`
-                          : 'Bẫy'}
+                          : 'Kiểm tra chú ý'}
                       </span>
                       {question.questionText}
                     </li>

@@ -151,7 +151,7 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
       label: f.name,
       value: g.value,
       text: `${fmtSpread(g.value)} · ${pct(g.share, 0)} có điểm lưu ý`,
-      title: `${f.name}: ${viInt(g.n)} học phần đủ điều kiện; trung vị ${fmtSpread(g.value)}, ${spreadScale === 'icc' ? 'τ' : 'ICC'} ${fmtSpread(g.other, spreadScale === 'icc' ? 'tau' : 'icc')}; ${pct(g.share)} có “${FLAG_LABELS[spreadFlag]?.name}”.`,
+      title: `${f.name}: ${viInt(g.n)} học phần đủ điều kiện, trung vị ${fmtSpread(g.value)}, ${spreadScale === 'icc' ? 'τ' : 'ICC'} ${fmtSpread(g.other, spreadScale === 'icc' ? 'tau' : 'icc')}, ${pct(g.share)} có "${FLAG_LABELS[spreadFlag]?.name}".`,
       color: COLORS.scale[2],
     };
   }).filter((row): row is NonNullable<typeof row> => row !== null).sort((a, b) => b.value - a.value);
@@ -197,7 +197,7 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
           tone="indigo"
           label="Lớp không đưa vào thống kê"
           value={viInt(summary.q1)}
-          note={`Dưới ${viInt(Number(thresholds.so_sv_toi_thieu_lop ?? 15))} sinh viên đủ tư cách dự thi${summary.q1_mat_tc ? `; ${viInt(summary.q1_mat_tc)} lớp vẫn được xét tỷ lệ mất tư cách` : ''}`}
+          note={`Dưới ${viInt(Number(thresholds.so_sv_toi_thieu_lop ?? 15))} sinh viên đủ tư cách dự thi${summary.q1_mat_tc ? ` (${viInt(summary.q1_mat_tc)} lớp vẫn được xét tỷ lệ mất tư cách)` : ''}`}
         />
       </dl>
 
@@ -208,7 +208,7 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
         description={`Tính chung cho toàn trường, từ học kỳ đầu tiên trong kho đến ${term.label}. Di chuột vào từng điểm để xem giá trị.`}
         explain={EXPLAIN.schoolTrend}
       >
-        {upToNow.length < 2 && <div className="cga-info">Mới có một học kỳ; đường xu hướng có từ học kỳ thứ hai.</div>}
+        {upToNow.length < 2 && <div className="cga-info">Mới có một học kỳ. Đường xu hướng hiển thị từ học kỳ thứ hai.</div>}
         <div className="cga-grid-2">
           <TrendChart title="Tỷ lệ mất tư cách dự thi" description="Phần trăm lượt sinh viên không đủ điều kiện dự thi." data={upToNow.map((t) => ({ label: t.label, value: t.summary?.i1 != null ? t.summary.i1 * 100 : null }))} digits={1} suffix="%" color={COLORS.accents[0]} />
           <TrendChart title="Tỷ lệ trượt do điểm thi" description="Phần trăm sinh viên dự thi bị điểm F vì điểm thi dưới mức tối thiểu." data={upToNow.map((t) => ({ label: t.label, value: t.summary?.i2 != null ? t.summary.i2 * 100 : null }))} digits={1} suffix="%" color={COLORS.accents[1]} />
@@ -219,7 +219,7 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
 
       <SectionCard
         title="Bản đồ học phần theo mức chênh lệch giữa các lớp"
-        description={`Mỗi chấm là một học phần có từ 2 lớp được thống kê trở lên (${viInt(comparableCourses.length)} học phần; ${viInt(summary.q2)} học phần khác chỉ có 1 lớp được thống kê nên không so sánh được). Báo cáo cấp trường không ghi mã hay tên học phần trên biểu đồ.`}
+        description={`Mỗi chấm là một học phần có từ 2 lớp được thống kê trở lên (${viInt(comparableCourses.length)} học phần, còn ${viInt(summary.q2)} học phần chỉ có 1 lớp nên không so sánh được). Báo cáo cấp trường không ghi mã hay tên học phần trên biểu đồ.`}
         explain={EXPLAIN.schoolMap}
       >
         <CourseMap
@@ -243,8 +243,8 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
       </SectionCard>
 
       <SectionCard
-        title="Tỷ lệ học phần có điểm lưu ý, theo khoa/viện"
-        description={`Điểm lưu ý mang nghĩa “cần xem xét”, không phải kết luận về chất lượng. Toàn trường${flagScope === 'comparable' ? ' (chỉ học phần đủ điều kiện so sánh)' : ''}: ${viInt(allFlagged)} trên ${viInt(allTotal)} học phần (${pct(allTotal ? allFlagged / allTotal : 0, 0)}).`}
+        title="Tỷ lệ học phần có điểm lưu ý theo khoa / viện"
+        description={`Toàn trường${flagScope === 'comparable' ? ' (chỉ học phần đủ điều kiện so sánh)' : ''}: ${viInt(allFlagged)} / ${viInt(allTotal)} học phần có điểm lưu ý (${pct(allTotal ? allFlagged / allTotal : 0, 0)}). Điểm lưu ý dùng để rà soát, không phải kết luận về chất lượng.`}
         explain={EXPLAIN.flaggedRate}
         filters={(
           <>
@@ -264,13 +264,13 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
         )}
       >
         {comparableOnlyFlag && flagScope === 'all' && (
-          <div className="cga-info">Loại điểm lưu ý này chỉ có ở học phần đủ điều kiện so sánh; nên chọn phạm vi “Chỉ học phần đủ điều kiện so sánh”.</div>
+          <div className="cga-info">Loại điểm lưu ý này chỉ áp dụng cho học phần đủ điều kiện so sánh. Nên chọn phạm vi "Chỉ học phần đủ điều kiện so sánh".</div>
         )}
         <HBars rows={flagRows} max={100} label="Tỷ lệ học phần có điểm lưu ý theo khoa/viện" />
       </SectionCard>
 
       <SectionCard
-        title="Các lớp trong cùng học phần chênh nhau bao nhiêu? – theo khoa/viện và qua các học kỳ"
+        title="Mức chênh lệch giữa các lớp cùng học phần theo khoa / viện và học kỳ"
         description="Mức chênh giữa các lớp gộp theo quy tắc R4: trung vị trên các học phần đủ điều kiện so sánh, luôn kèm tỷ lệ học phần có điểm lưu ý."
         explain={spreadScore === 'x' ? EXPLAIN.spreadX : EXPLAIN.spreadY}
         filters={(
@@ -292,8 +292,8 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
       >
         {schoolSpread && (
           <p className="cga-lead">
-            Toàn trường, {viInt(schoolSpread.n)} học phần đủ điều kiện: trung vị {scoreName} <strong>{fmtSpread(schoolSpread.value)}</strong>;{' '}
-            <strong>{pct(schoolSpread.share)}</strong> học phần có điểm lưu ý “{FLAG_LABELS[spreadFlag]?.name}”.
+            Toàn trường ({viInt(schoolSpread.n)} học phần đủ điều kiện): trung vị {scoreName} <strong>{fmtSpread(schoolSpread.value)}</strong>,{' '}
+            <strong>{pct(schoolSpread.share)}</strong> học phần có điểm lưu ý "{FLAG_LABELS[spreadFlag]?.name}".
           </p>
         )}
         <HBars rows={spreadRows} label="Mức chênh giữa các lớp theo khoa/viện" />
@@ -306,7 +306,7 @@ export function SchoolOverview({ overview, semesterId, courses }: Props) {
             color={COLORS.accents[0]}
           />
           <TrendChart
-            title={`Tỷ lệ học phần có “${FLAG_LABELS[spreadFlag]?.name}”`}
+            title={`Tỷ lệ học phần có "${FLAG_LABELS[spreadFlag]?.name}"`}
             description="Trên các học phần đủ điều kiện so sánh (%)."
             data={shareTrend}
             digits={1}

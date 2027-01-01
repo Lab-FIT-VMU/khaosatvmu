@@ -92,7 +92,7 @@ export const SurveyImagePicker: React.FC<{
               ) : (
                 <>
                   <Upload className="operation-icon" aria-hidden="true" />
-                  Chọn ảnh từ máy — PNG, JPG hoặc WEBP, tối đa 10 MB
+                  Chọn ảnh từ máy tính (định dạng PNG, JPG hoặc WEBP, dung lượng tối đa 10 MB)
                 </>
               )}
               <input

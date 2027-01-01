@@ -97,10 +97,10 @@ export const LaggingDepartmentsTable: React.FC<LaggingDepartmentsTableProps> = (
         <thead>
           <tr>
             <th>{sortableHeader('departmentName', 'Bộ môn')}</th>
-            <th>{sortableHeader('facultyName', 'Thuộc Khoa')}</th>
+            <th>{sortableHeader('facultyName', 'Khoa / Viện')}</th>
             <th className="reports-lagging-num">{sortableHeader('sectionCount', 'Lớp')}</th>
             <th className="reports-lagging-progress-col">{sortableHeader('completionRate', 'Tiến độ (%)')}</th>
-            <th className="reports-lagging-num">{sortableHeader('averageScore', 'Điểm TB')}</th>
+            <th className="reports-lagging-num">{sortableHeader('averageScore', 'Điểm trung bình')}</th>
           </tr>
         </thead>
         <tbody>
@@ -116,7 +116,7 @@ export const LaggingDepartmentsTable: React.FC<LaggingDepartmentsTableProps> = (
               } : undefined}
               tabIndex={onSelect ? 0 : undefined}
               className={onSelect ? 'reports-lagging-row is-clickable' : 'reports-lagging-row'}
-              title={onSelect ? 'Click để lọc chi tiết theo Bộ môn này' : undefined}
+              title={onSelect ? 'Nhấn để lọc chi tiết theo Bộ môn này' : undefined}
             >
               <td>
                 <span className="catalog-cell-primary">{dept.departmentName}</span>

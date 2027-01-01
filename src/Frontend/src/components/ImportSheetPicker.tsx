@@ -19,7 +19,7 @@ export function ImportSheetPicker({ choice, disabled, requiredColumnsLabel, onCh
     <div className="catalog-context-band import-sheet-picker">
       <label>
         <span>
-          Tệp có <strong>{choice.sheetNames.length} sheet</strong>, đang đọc sheet
+          Tệp có <strong>{choice.sheetNames.length} trang tính</strong>, đang đọc trang tính
         </span>
         <select value={choice.sheetName} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
           {choice.sheetNames.map((name) => (
@@ -32,9 +32,9 @@ export function ImportSheetPicker({ choice, disabled, requiredColumnsLabel, onCh
       </label>
       {choice.usableSheetNames.length > 1 && (
         <small>
-          Có {choice.usableSheetNames.length} sheet đủ cột {requiredColumnsLabel} (
-          {choice.usableSheetNames.join(', ')}). Kiểm tra đúng sheet cần nạp trước khi import; mỗi
-          lần chỉ nạp một sheet.
+          Có {choice.usableSheetNames.length} trang tính đủ cột {requiredColumnsLabel} (
+          {choice.usableSheetNames.join(', ')}). Chọn đúng trang tính cần nhập. Mỗi
+          lần chỉ nhập một trang tính.
         </small>
       )}
     </div>

@@ -18,12 +18,12 @@ export function DesignSystemPage() {
   return (
     <div className="cga-page">
       <PageHead
-        crumb="Cài đặt hệ thống"
-        title="Cài đặt hệ thống"
-        description="Bộ màu chung của các bảng thống kê khảo sát và Phân tích điểm học phần. Bấm vào ô màu để đổi — mọi trang đổi theo. Màu chỉ lưu trên trình duyệt của bạn, người khác không bị ảnh hưởng."
+        crumb="Giao diện và màu sắc"
+        title="Giao diện và màu sắc"
+        description="Tùy chỉnh bảng màu hiển thị cho các bảng thống kê khảo sát. Thay đổi chỉ lưu trên trình duyệt hiện tại và không ảnh hưởng tới tài khoản khác."
         actions={(
           <button type="button" className="btn btn-secondary" disabled={!anyCustom} onClick={() => resetDesignTokens()}>
-            <RotateCcw size={16} aria-hidden="true" /> Về mặc định tất cả
+            <RotateCcw size={16} aria-hidden="true" /> Khôi phục mặc định
           </button>
         )}
       />

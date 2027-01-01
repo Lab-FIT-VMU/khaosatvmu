@@ -38,7 +38,7 @@ export const StudentSurveyView: React.FC<StudentSurveyViewProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (Object.keys(ratings).length < activeCriteria.length) {
-      setValidationError('Vui lòng đánh giá đầy đủ tất cả tiêu chí trước khi nộp phiếu.');
+      setValidationError('Bạn hãy chọn mức đánh giá cho đầy đủ tất cả câu hỏi trước khi nộp phiếu.');
       return;
     }
     setSubmitted(true);
@@ -52,7 +52,7 @@ export const StudentSurveyView: React.FC<StudentSurveyViewProps> = ({
           <div className="student-success-mark">
             <CheckCircle2 aria-hidden="true" />
           </div>
-          <h2>Nộp bài khảo sát thành công</h2>
+          <h2>Nộp phiếu khảo sát thành công</h2>
           <p>
             Cảm ơn bạn đã quét mã QR và đóng góp ý kiến đánh giá chất lượng học phần tại Trường Đại học Hàng hải Việt Nam (VMU).
           </p>
@@ -72,11 +72,11 @@ export const StudentSurveyView: React.FC<StudentSurveyViewProps> = ({
     <main className="survey-operations-page student-survey">
       <header className="student-survey-header">
         <div className="student-survey-eyebrow">Trường Đại học Hàng hải Việt Nam</div>
-        <h1>Phiếu đánh giá kết quả học phần</h1>
-        <p>Ý kiến của bạn góp phần trực tiếp nâng cao chất lượng đào tạo và giảng dạy tại VMU</p>
+        <h1>Phiếu khảo sát học phần</h1>
+        <p>Ý kiến của bạn là cơ sở để Nhà trường cải thiện chất lượng đào tạo và giảng dạy.</p>
 
         <div className="student-context">
-          <span><BookOpen className="operation-icon" aria-hidden="true" /> Lớp HP: IT201.01 - Lập trình Web</span>
+          <span><BookOpen className="operation-icon" aria-hidden="true" /> Lớp học phần: IT201.01 - Lập trình Web</span>
           <span><UserRound className="operation-icon" aria-hidden="true" /> GV: TS. Nguyễn Văn A</span>
         </div>
       </header>
@@ -84,7 +84,7 @@ export const StudentSurveyView: React.FC<StudentSurveyViewProps> = ({
       <div className="student-survey-notice">
         <Smartphone className="operation-icon" aria-hidden="true" />
         <div>
-          <strong>Thang đánh giá:</strong> Mức 1 là rất không đồng ý, mức 5 là rất đồng ý. Hãy chọn đánh giá cho từng câu hỏi.
+          <strong>Thang đánh giá:</strong> Mức 1 là rất không đồng ý, mức 5 là rất đồng ý. Chọn mức phù hợp cho từng câu hỏi.
         </div>
       </div>
 

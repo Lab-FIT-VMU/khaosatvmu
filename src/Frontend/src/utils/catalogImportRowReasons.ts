@@ -16,7 +16,7 @@ import type { ImportMajorRow } from './majorImportExcel';
 
 /*
   Lý do bỏ qua từng dòng của các luồng import Danh mục đào tạo (khoa / viện, bộ môn, giảng
-  viên, ngành, khoá ngành, học phần). Mỗi hàm nhận mã lỗi backend trả về, dòng trong tệp và
+  viên, ngành, khóa ngành, học phần). Mỗi hàm nhận mã lỗi backend trả về, dòng trong tệp và
   danh mục đang dùng; trả câu nêu đúng giá trị gây lỗi, gợi ý giá trị đúng nếu đoán được.
   Lớp học phần ở courseSectionImportReasons.ts.
 */
@@ -59,7 +59,7 @@ export function departmentImportReason(
     case 'CATALOG_DEPARTMENT_ID_REQUIRED':
       return `Bộ môn "${row.departmentName.trim()}": cột "Mã bộ môn" trống hoặc không phải số nguyên dương.`;
     case 'CATALOG_DEPARTMENT_ID_EXISTS':
-      return `Mã bộ môn ${id} đã có trong danh mục (kể cả bộ môn đã xoá thì mã vẫn bị giữ). Dùng mã khác.`;
+      return `Mã bộ môn ${id} đã có trong danh mục (kể cả bộ môn đã xóa thì mã vẫn được giữ). Dùng mã khác.`;
     case 'CATALOG_DEPARTMENT_ID_DUPLICATE_IN_FILE':
       return duplicateReason(`Mã bộ môn ${id}`, row, rows, (item) => (item.departmentId > 0 ? String(item.departmentId) : ''));
     case 'CATALOG_FACULTY_NOT_FOUND':
@@ -80,13 +80,13 @@ export function lecturerImportReason(
   const email = row.email.trim();
   switch (errorCode) {
     case 'CATALOG_LECTURER_NAME_TOO_LONG':
-      return `Họ tên dài ${row.fullName.trim().length} ký tự, tối đa 200.`;
+      return `Họ và tên giảng viên dài ${row.fullName.trim().length} ký tự, vượt quá giới hạn tối đa 200 ký tự.`;
     case 'CATALOG_LECTURER_EMAIL_INVALID':
       return `Email "${email}" không đúng định dạng (hoặc dài quá 320 ký tự).`;
     case 'CATALOG_LECTURER_EMAIL_EXISTS':
       return `Email ${email} đã thuộc một giảng viên trong danh mục.`;
     case 'CATALOG_LECTURER_EMAIL_DELETED':
-      return `Email ${email} thuộc giảng viên đã xoá. Khôi phục giảng viên đó thay vì tạo mới.`;
+      return `Email ${email} thuộc giảng viên đã xóa. Khôi phục giảng viên đó thay vì tạo mới.`;
     case 'CATALOG_LECTURER_EMAIL_DUPLICATE_IN_FILE':
       return duplicateReason(`Email ${email}`, row, rows, (item) => foldKey(item.email));
     case 'CATALOG_FACULTY_NOT_FOUND':
@@ -117,7 +117,7 @@ export function majorImportReason(
     case 'CATALOG_MAJOR_CODE_EXISTS': {
       const earlier = rows.find((item) => item.rowNumber < row.rowNumber && foldKey(item.majorCode) === foldKey(code));
       return earlier
-        ? `Mã ngành ${code} lặp lại; đã có ở dòng ${earlier.rowNumber} của tệp.`
+        ? `Mã ngành ${code} bị lặp (đã có ở dòng ${earlier.rowNumber} của tệp).`
         : `Mã ngành ${code} đã có trong danh mục.`;
     }
     default:
@@ -136,7 +136,7 @@ export function courseImportReason(
   const code = row.courseCode.trim();
   switch (errorCode) {
     case 'CATALOG_COURSE_NAME_REQUIRED':
-      return `Học phần ${code}: thiếu cột tên học phần.`;
+      return `Dòng học phần ${code} đang thiếu tên học phần.`;
     case 'CATALOG_COURSE_CODE_EXISTS':
       return `Mã học phần ${code} đã có trong danh mục.`;
     case 'CATALOG_COURSE_DUPLICATE_IN_FILE':
@@ -167,20 +167,20 @@ export function cohortMajorImportReason(
   const code = row.cohortMajorCode.trim();
   switch (errorCode) {
     case 'COHORT_MAJOR_STUDENT_COUNT_INVALID':
-      return `Lớp ${code}: sĩ số "${row.studentCount ?? ''}" không hợp lệ, phải là số nguyên không âm.`;
+      return `Khóa ngành ${code} có số lượng sinh viên đầu vào "${row.studentCount ?? ''}" không hợp lệ, phải là số nguyên không âm.`;
     case 'COHORT_MAJOR_MAJOR_NOT_FOUND': {
       const typed = row.majorName.trim();
       const suggestion = typed ? closestName(typed, majors, (item) => item.majorName) : undefined;
-      if (!typed) return `Lớp ${code}: không tách được ngành từ mã lớp và cột tên ngành đang trống.`;
+      if (!typed) return `Khóa ngành ${code} không tách được ngành đào tạo từ mã lớp và cột tên ngành đang trống.`;
       return suggestion && foldKey(suggestion.majorName) !== foldKey(typed)
-        ? `Lớp ${code}: không có ngành "${typed}". Tên đúng trong danh mục: "${suggestion.majorName}".`
-        : `Lớp ${code}: không có ngành "${typed}" trong danh mục ngành.`;
+        ? `Khóa ngành ${code} không khớp ngành đào tạo "${typed}". Tên đúng trong danh mục là "${suggestion.majorName}".`
+        : `Khóa ngành ${code} không khớp ngành đào tạo "${typed}" trong danh mục ngành đào tạo.`;
     }
     case 'COHORT_MAJOR_EXISTS': {
       const earlier = rows.find((item) => item.rowNumber < row.rowNumber && foldKey(item.cohortMajorCode) === foldKey(code));
       return earlier
-        ? `Lớp ${code} lặp lại; đã có ở dòng ${earlier.rowNumber} của tệp.`
-        : `Lớp ${code} đã có trong khoá này.`;
+        ? `Khóa ngành ${code} bị lặp lại (đã xuất hiện ở dòng ${earlier.rowNumber} của tệp).`
+        : `Khóa ngành ${code} đã tồn tại trong khóa học này.`;
     }
     default:
       return fallback;

@@ -81,7 +81,7 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
             logger?.LogWarning(exception, "Invalid graduation workbook. TraceId: {TraceId}", Activity.Current?.Id);
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Không thể đọc workbook Excel. Hãy kiểm tra file không bị hỏng hoặc đặt mật khẩu.", exception);
+                "Không đọc được tệp Excel. Kiểm tra lại tệp không bị hỏng hoặc đặt mật khẩu.", exception);
         }
         catch (OperationCanceledException)
         {
@@ -173,19 +173,19 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Sheet dữ liệu không có dòng sinh viên nào.");
+                "Trang tính chưa có dòng dữ liệu sinh viên nào.");
         }
         if (sourceRowCount > MaximumRows)
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.TooManyRows,
-                $"Mỗi file chỉ được có tối đa {MaximumRows:N0} dòng sinh viên.");
+                $"Mỗi tệp có tối đa {MaximumRows:N0} dòng sinh viên.");
         }
         if (importedRowCount == 0)
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Không có dòng nào đủ điều kiện import sau khi kiểm tra mã lớp.");
+                "Sau khi kiểm tra mã lớp, hệ thống không tìm thấy dòng nào đủ điều kiện nhập.");
         }
 
         var aggregates = counts
@@ -245,7 +245,7 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
         {
             throw new GraduationAnalyticsException(
                 GraduationAnalyticsErrorCodes.InvalidImport,
-                "Workbook có nhiều sheet phù hợp cấu trúc dữ liệu; không thể tự chọn sheet an toàn.");
+                "Nhiều trang tính có đủ các cột yêu cầu. Hệ thống chưa xác định được trang cần nhập.");
         }
         if (matches.Count == 1)
         {
@@ -254,7 +254,7 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
 
         throw new GraduationAnalyticsException(
             GraduationAnalyticsErrorCodes.InvalidImport,
-            "Không tìm thấy sheet có đủ các cột Loại TN, Lớp, Khoa, Chuyên ngành và VLVH.");
+            "Không tìm thấy trang tính có đủ các cột Loại TN, Lớp, Khoa, Chuyên ngành và VLVH.");
     }
 
     private static SheetMatch? TryMatchSheet(IXLWorksheet sheet)
@@ -367,7 +367,7 @@ public sealed partial class ClosedXmlGraduationImportParser(ILogger<ClosedXmlGra
             {
                 throw new GraduationAnalyticsException(
                     GraduationAnalyticsErrorCodes.InvalidImport,
-                    "File Excel không được lớn hơn 10 MB.");
+                    "Dung lượng tệp Excel không được vượt quá 10 MB.");
             }
             await memory.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
         }

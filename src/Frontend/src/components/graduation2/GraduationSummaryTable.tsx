@@ -35,10 +35,10 @@ interface GraduationSummaryTableProps {
 }
 
 const columns: Array<{ key: SortKey; label: string }> = [
-  { key: 'facultyName', label: 'Khoa' },
+  { key: 'facultyName', label: 'Khoa / Viện' },
   { key: 'programName', label: 'Chuyên ngành' },
   { key: 'cohortCode', label: 'Khóa' },
-  { key: 'studentCount', label: 'Số sinh viên nhập học' },
+  { key: 'studentCount', label: 'Số lượng sinh viên đầu vào' },
   { key: 'graduated', label: 'Đã tốt nghiệp' },
   { key: 'notGraduated', label: 'Chưa tốt nghiệp' },
   { key: 'onTime', label: 'Đúng hạn' },
@@ -123,7 +123,7 @@ export function GraduationSummaryTable({ rows, fileName, subtitle }: GraduationS
       <header>
         <div>
           <span>BẢNG SỐ LƯỢNG TỔNG HỢP</span>
-          <h2>Theo khoa, chuyên ngành và khóa</h2>
+          <h2>Theo khoa / viện, chuyên ngành và khóa</h2>
         </div>
         {rows.length > 0 && (
           <ExportDropdown
@@ -137,10 +137,10 @@ export function GraduationSummaryTable({ rows, fileName, subtitle }: GraduationS
                 breadcrumb: ['Thống kê chi tiết'],
               },
               columns: [
-                { key: 'facultyName', header: 'Khoa', width: 24 },
+                { key: 'facultyName', header: 'Khoa / Viện', width: 24 },
                 { key: 'programName', header: 'Chuyên ngành', width: 28 },
                 { key: 'cohortCode', header: 'Khóa', width: 10 },
-                { key: 'studentCount', header: 'Số SV nhập học', type: 'number', width: 14 },
+                { key: 'studentCount', header: 'Số sinh viên đầu vào', type: 'number', width: 14 },
                 { key: 'graduated', header: 'Đã tốt nghiệp', type: 'number', width: 14 },
                 { key: 'notGraduated', header: 'Chưa tốt nghiệp', type: 'number', width: 16 },
                 { key: 'onTime', header: 'Đúng hạn', type: 'number', width: 12 },

@@ -94,7 +94,8 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
     if (!isOpen) return;
 
     const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
       if (panelRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
       setIsOpen(false);
     };
@@ -105,8 +106,8 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
     // Nhưng cuộn bên trong chính khung — kể cả cuộn tự động khi tích chọn một ô
     // ở mép danh sách — thì không được đóng, nếu không cú bấm đó mất luôn.
     const handleScroll = (event: Event) => {
-      const target = event.target as Node | null;
-      if (target && panelRef.current?.contains(target)) return;
+      const target = event.target;
+      if (target instanceof Node && panelRef.current?.contains(target)) return;
       setIsOpen(false);
     };
 
@@ -191,7 +192,7 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
             }}
           >
             <ArrowDownAZ aria-hidden="true" />
-            Sort A to Z
+            Sắp xếp A → Z
           </button>
           <button
             type="button"
@@ -206,7 +207,7 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
             }}
           >
             <ArrowDownZA aria-hidden="true" />
-            Sort Z to A
+            Sắp xếp Z → A
           </button>
 
           {quickFilters && quickFilters.length > 0 && (
@@ -233,7 +234,7 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
             <input
               type="text"
               value={search}
-              placeholder="Search"
+              placeholder="Tìm kiếm..."
               aria-label={`Tìm giá trị trong cột ${label}`}
               onChange={(event) => handleSearchChange(event.target.value)}
             />
@@ -254,7 +255,7 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
                     }}
                     onChange={toggleAllVisible}
                   />
-                  <span>(Select All)</span>
+                  <span>(Chọn tất cả)</span>
                 </label>
                 {visibleValues.map((value) => (
                   <label className="column-filter-option" key={value}>
@@ -279,10 +280,10 @@ export const ColumnFilterMenu: React.FC<ColumnFilterMenuProps> = ({
               title={draft.length === 0 ? 'Phải chọn ít nhất một giá trị' : undefined}
               onClick={apply}
             >
-              OK
+              Áp dụng
             </button>
             <button type="button" className="column-filter-cancel" onClick={() => setIsOpen(false)}>
-              Cancel
+              Hủy
             </button>
           </div>
         </div>,

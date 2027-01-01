@@ -173,7 +173,7 @@ export function CourseMap({ courses, thresholds, colorOf, highlight = () => true
           </div>
           <p className="cga-note">
             {axis === 'icc'
-              ? `Đường đứt là ngưỡng lưu ý về ${axisName} (điểm quá trình: ${vi(refX, 2)}; điểm thi: ${vi(refY, 2)}). Vượt ngưỡng chưa đồng nghĩa với có điểm lưu ý: điểm lưu ý chỉ ghi nhận khi khác biệt giữa các lớp đồng thời có ý nghĩa thống kê.`
+              ? `Đường đứt là ngưỡng lưu ý về ${axisName} (điểm quá trình: ${vi(refX, 2)}, điểm thi: ${vi(refY, 2)}). Vượt ngưỡng chưa đủ để gắn điểm lưu ý nếu khác biệt giữa các lớp chưa có ý nghĩa thống kê.`
               : `Đường đứt là trung vị ${axisName} của các học phần, không tính học phần có độ tản bằng 0.`}
             {` Chấm rỗng: ${viInt(zeroX)} học phần không phát hiện chênh lệch ở điểm quá trình, ${viInt(zeroY)} học phần ở điểm thi.`}
           </p>

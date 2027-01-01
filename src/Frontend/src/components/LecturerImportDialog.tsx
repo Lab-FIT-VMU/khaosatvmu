@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
+import { EXCEL_IMPORT_ERRORS, missingExcelHeaderMessage } from '../utils/excelImportMessages';
 import {
   defaultPositionName,
   downloadLecturerFailedRows,
@@ -40,13 +41,13 @@ interface LecturerImportDialogProps {
 }
 
 const fileErrorMessages: Record<LecturerImportFileErrorCode, string> = {
-  FILE_TYPE: 'Chỉ chấp nhận tệp Excel có định dạng .xlsx.',
-  FILE_SIZE: 'Tệp Excel không được lớn hơn 5 MB.',
-  FILE_EMPTY: 'Tệp Excel không có dữ liệu.',
-  NAME_HEADER_MISSING: 'Không tìm thấy cột "Họ và tên" trong hàng tiêu đề.',
-  EMAIL_HEADER_MISSING: 'Không tìm thấy cột "Email" trong hàng tiêu đề.',
+  FILE_TYPE: EXCEL_IMPORT_ERRORS.FILE_TYPE,
+  FILE_SIZE: EXCEL_IMPORT_ERRORS.FILE_SIZE,
+  FILE_EMPTY: EXCEL_IMPORT_ERRORS.FILE_EMPTY,
+  NAME_HEADER_MISSING: missingExcelHeaderMessage('Họ và tên'),
+  EMAIL_HEADER_MISSING: missingExcelHeaderMessage('Email'),
   NO_DATA_ROWS: 'Tệp Excel chưa có dòng giảng viên nào.',
-  READ_FAILED: 'Không thể đọc tệp Excel. Hãy kiểm tra tệp không bị hỏng hoặc đặt mật khẩu.',
+  READ_FAILED: EXCEL_IMPORT_ERRORS.READ_FAILED,
 };
 
 export function LecturerImportDialog({
@@ -139,7 +140,7 @@ export function LecturerImportDialog({
     try {
       await downloadLecturerImportTemplate(buildDepartmentLookupRows(departments, faculties));
     } catch {
-      setTemplateError('Không thể tạo tệp mẫu. Hãy thử lại.');
+      setTemplateError(EXCEL_IMPORT_ERRORS.TEMPLATE_DOWNLOAD_FAILED);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -188,17 +189,16 @@ export function LecturerImportDialog({
   };
 
   return (
-    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Import giảng viên từ Excel">
+    <Modal stepFlow isOpen={isOpen} onClose={handleClose} title="Nhập giảng viên từ Excel">
       <div className="admin-import-dialog" aria-busy={parsing}>
         <div className="admin-form-intro">
           <FileSpreadsheet aria-hidden="true" />
           <p>
-            Hàng đầu tiên cần có cột <strong>Họ và tên</strong> và <strong>Email</strong>;
-            mỗi dòng phải điền đủ hai cột này. Nhập mã bộ môn ngay trong cột <strong>Tên bộ môn</strong>{' '}
-            để hệ thống lấy khoa / viện từ danh mục. Dòng bỏ trống cột <strong>Chức vụ</strong> sẽ mặc định là{' '}
-            <strong>{defaultPositionName}</strong>.
-            {' '}Email của giảng viên đã xóa sẽ tự khôi phục giảng viên và tài khoản cũ,
-            giữ lịch sử và cập nhật thông tin theo file.
+            Hàng đầu tiên cần có cột <strong>Họ và tên</strong> và <strong>Email</strong> (bắt buộc ở
+            mọi dòng). Nhập <strong>Mã bộ môn</strong> (tra tại trang tính Danh sách bộ môn) vào cột{' '}
+            <strong>Tên bộ môn</strong> để hệ thống tự điền Khoa / Viện tương ứng. Dòng bỏ trống cột{' '}
+            <strong>Chức vụ</strong> mặc định là <strong>{defaultPositionName}</strong>. Email trùng
+            giảng viên đã xóa sẽ khôi phục hồ sơ và tài khoản cũ kèm thông tin mới theo tệp.
           </p>
         </div>
 
@@ -206,8 +206,8 @@ export function LecturerImportDialog({
           <>
             <div className="import-template-row">
               <span>
-                Chưa có tệp đúng định dạng? Tải tệp mẫu rồi điền dữ liệu vào; sheet{' '}
-                <strong>Danh sách bộ môn</strong> có sẵn mã bộ môn, tên bộ môn và khoa/viện.
+                Tải tệp mẫu để điền đúng định dạng. Trang tính{' '}
+                <strong>Danh sách bộ môn</strong> có sẵn mã bộ môn, tên bộ môn và khoa / viện.
               </span>
               <button
                 type="button"
@@ -220,7 +220,7 @@ export function LecturerImportDialog({
                 ) : (
                   <Download aria-hidden="true" />
                 )}
-                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải file mẫu'}
+                {downloadingTemplate ? 'Đang tạo tệp...' : 'Tải tệp mẫu'}
               </button>
             </div>
 
@@ -237,7 +237,7 @@ export function LecturerImportDialog({
                 <strong>{fileName || 'Chọn tệp Excel'}</strong>
                 <small>Định dạng .xlsx, dung lượng tối đa 5 MB</small>
               </span>
-              <span className="btn btn-secondary">Chọn file</span>
+              <span className="btn btn-secondary">Chọn tệp Excel</span>
               <input
                 ref={inputRef}
                 id={inputId}
@@ -277,7 +277,7 @@ export function LecturerImportDialog({
             )}
 
             {rows.length > 0 && (
-              <section className="admin-import-preview" aria-label="Xem trước dữ liệu import">
+              <section className="admin-import-preview" aria-label="Xem trước dữ liệu sẽ nhập">
                 <header>
                   <strong>{rows.length} dòng giảng viên trong tệp</strong>
                   <span>
@@ -294,7 +294,7 @@ export function LecturerImportDialog({
                         <th>Dòng</th>
                         <th>Họ và tên</th>
                         <th>Email</th>
-                        <th>Khoa viện</th>
+                        <th>Khoa / Viện</th>
                         <th>Bộ môn</th>
                         <th>Chức vụ</th>
                       </tr>
@@ -311,7 +311,7 @@ export function LecturerImportDialog({
                           <td>
                             {lecturerImportRowError(row) ? (
                               <span className="admin-import-invalid">
-                                {row.email || 'Chưa có email'} — {lecturerImportRowError(row)}
+                                {row.email || 'Chưa có email'}: {lecturerImportRowError(row)}
                               </span>
                             ) : row.email}
                           </td>
@@ -341,9 +341,9 @@ export function LecturerImportDialog({
                 <CheckCircle2 aria-hidden="true" />
               )}
               <div>
-                <strong>Hoàn tất import {result.totalCount} dòng</strong>
+                <strong>Hệ thống đã xử lý {result.totalCount} dòng dữ liệu</strong>
                 <span>
-                  {result.createdCount} đã thêm hoặc khôi phục, {result.skippedCount} bị bỏ qua
+                  Đã thêm hoặc khôi phục {result.createdCount} giảng viên và bỏ qua {result.skippedCount} dòng không hợp lệ.
                 </span>
               </div>
             </div>
@@ -357,7 +357,7 @@ export function LecturerImportDialog({
                     <tr>
                       <th>Dòng</th>
                       <th>Giảng viên</th>
-                      <th>Khoa viện</th>
+                      <th>Khoa / Viện</th>
                       <th>Lý do bỏ qua</th>
                     </tr>
                   </thead>
@@ -382,7 +382,7 @@ export function LecturerImportDialog({
             <>
               <button type="button" className="btn btn-secondary" onClick={reset}>
                 <RotateCcw aria-hidden="true" />
-                Import file khác
+                Nhập tệp khác
               </button>
               <button type="button" className="btn btn-primary" onClick={handleClose}>
                 Đóng
@@ -403,7 +403,7 @@ export function LecturerImportDialog({
                 fileName={fileName}
                 sheetName={sheetChoice?.sheetName}
                 destination="Danh mục giảng viên"
-                description="Giảng viên chưa có sẽ được tạo mới; email của giảng viên đã xóa sẽ khôi phục hồ sơ và tài khoản cũ. Chức vụ bỏ trống mặc định là Giảng viên."
+                description="Giảng viên chưa có sẽ được tạo mới. Email của giảng viên đã xóa sẽ khôi phục hồ sơ và tài khoản cũ. Chức vụ bỏ trống mặc định là Giảng viên."
                 columns={[
                   { key: 'fullName', label: 'Họ và tên' },
                   { key: 'email', label: 'Email' },

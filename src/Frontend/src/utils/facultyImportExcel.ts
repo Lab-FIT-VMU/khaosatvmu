@@ -77,7 +77,7 @@ export async function downloadFacultyImportTemplate(): Promise<void> {
     [{ value: 'Viện Đào tạo Quốc tế', type: String }],
   ];
 
-  // Khoa/viện là gốc của cây danh mục nên không có bảng tra nào để kèm thêm.
+  // Khoa / Viện là gốc của cây danh mục nên không có bảng tra nào để kèm thêm.
   await writeWorkbook(
     [
       {

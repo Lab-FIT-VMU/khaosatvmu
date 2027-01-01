@@ -249,11 +249,10 @@ function barColor(score: number): string {
 const scoreAxis = { domain: [0, 5] as [number, number], ticks: [0, 1, 2, 3, 4, 5] };
 
 const usageNotes = [
-  'Khảo sát đo MỨC HÀI LÒNG của sinh viên, không đo trực tiếp chất lượng học thuật. Học phần khó thường bị chấm thấp hơn.',
-  'Hệ thống không xuất bảng xếp hạng giảng viên. Chênh lệch dưới 1 độ lệch chuẩn không có ý nghĩa thống kê.',
-  'Lớp có tỷ lệ phản hồi thấp thì số liệu không đại diện, phải đọc kèm cột tỷ lệ phản hồi.',
-  'Cần kiểm định định kỳ tương quan giữa điểm sinh viên NHẬN và điểm sinh viên CHẤM. Tương quan dương mạnh là dấu hiệu động cơ ngược.',
-  'Tỷ lệ phiếu trả lời một đáp án tăng qua các kỳ là tín hiệu sinh viên mất niềm tin — nên theo dõi như một chỉ số chính của hệ thống khảo sát.',
+  'Màn hình này tổng hợp nhanh kết quả chung toàn trường của đợt khảo sát đang chọn. Để xem từng khoa / viện, bộ môn hoặc từng lớp học phần cụ thể, bạn mở mục Thống kê & Báo cáo hoặc Phân tích chuyên sâu.',
+  'Điểm trung bình tính theo thang 5,0 điểm trên các phiếu hợp lệ của những lớp học phần đủ điều kiện tính điểm (đạt cả hai ngưỡng tỷ lệ phản hồi và tỷ lệ phiếu hợp lệ).',
+  'Lớp học phần cảnh báo ở một tiêu chí là lớp có điểm trung bình câu hỏi đó thấp hơn rõ rệt so với mức trung bình toàn trường (thấp hơn từ 1 độ lệch chuẩn trở lên).',
+  'Kết quả khảo sát thể hiện mức độ hài lòng của sinh viên và không dùng để xếp hạng giảng viên. Khi đánh giá từng lớp học phần, bạn nên đọc điểm trung bình kèm với tỷ lệ phản hồi.',
 ];
 
 export const SurveyDashboardPage: React.FC = () => {
@@ -364,7 +363,7 @@ export const SurveyDashboardPage: React.FC = () => {
             placeholder={campaignPlaceholder(campaignsLoading, semesterSurveys.length)}
             options={semesterSurveys.map((survey) => ({
               value: String(survey.semesterSurveyId),
-              label: `${survey.surveyName} · ${survey.sectionSurveyCount} lớp`,
+              label: `${survey.surveyName} · ${survey.sectionSurveyCount} lớp học phần`,
             }))}
           />
         </div>
@@ -381,7 +380,7 @@ export const SurveyDashboardPage: React.FC = () => {
                 }-${data.semesterName}-${data.academicYearName}`,
                 metadata: {
                   title: 'BÁO CÁO TỔNG QUAN ĐỢT KHẢO SÁT HỌC PHẦN',
-                  subtitle: `${data.templateName} — ${data.semesterName} năm học ${data.academicYearName}`,
+                  subtitle: `${data.templateName} (${data.semesterName}, năm học ${data.academicYearName})`,
                   breadcrumb: ['Tổng quan khảo sát'],
                   info: {
                     'Bộ câu hỏi': data.templateName,
@@ -406,10 +405,10 @@ export const SurveyDashboardPage: React.FC = () => {
                     // có phiếu hợp lệ và điểm — tệp xuất theo đúng ba thông tin đó.
                     columns: [
                       { key: 'facultyName', header: 'Khoa / Viện', width: 28 },
-                      { key: 'sectionCount', header: 'Số lớp', width: 12, type: 'number' as const, align: 'right' as const },
+                      { key: 'sectionCount', header: 'Số lớp học phần', width: 14, type: 'number' as const, align: 'right' as const },
                       {
                         key: 'averageScore',
-                        header: 'Điểm TB',
+                        header: 'Điểm trung bình',
                         width: 14,
                         type: 'number' as const,
                         align: 'right' as const,
@@ -433,7 +432,7 @@ export const SurveyDashboardPage: React.FC = () => {
                         align: 'right' as const,
                         numberFormat: '0.000',
                       },
-                      { key: 'sectionsBelowThreshold', header: 'Lớp cảnh báo', width: 14, type: 'number' as const, align: 'right' as const },
+                      { key: 'sectionsBelowThreshold', header: 'Số lớp học phần cảnh báo', width: 18, type: 'number' as const, align: 'right' as const },
                     ],
                     data: weakestRows,
                   },
@@ -444,7 +443,7 @@ export const SurveyDashboardPage: React.FC = () => {
         </div>
       </section>
 
-      <ScoringConfigNote />
+      <ScoringConfigNote semesterSurveyId={semesterSurveyId} />
 
       {loadError && (
         <div className="admin-alert" role="alert">
@@ -497,22 +496,18 @@ const DashboardReport: React.FC<DashboardReportProps> = ({
   <div className="dashboard-report" tabIndex={0} aria-label="Tổng quan đợt khảo sát">
     <section className="statistics-summary">
       <span className="summary-title">
-        Tổng quan khảo sát — {data.semesterName} năm học {data.academicYearName}
+        Tổng quan khảo sát ({data.semesterName}, năm học {data.academicYearName})
       </span>
       <span>{data.templateName}</span>
-      <NoteModalButton title="Lưu ý khi sử dụng số liệu">
+      <NoteModalButton title="Hướng dẫn đọc màn hình này">
         <ul className="dashboard-notes">
           {usageNotes.map((note) => (
             <li key={note}>{note}</li>
           ))}
         </ul>
         <p className="dashboard-report-note">
-          Số lớp và tổng phiếu đếm mọi lượt nộp. Tỷ lệ hoàn thành và điểm chỉ tính trên phiếu
-          hợp lệ, hiện có <strong>{data.scoredSectionCount}</strong> lớp đủ điều kiện tính điểm.
-        </p>
-        <p className="dashboard-report-note">
-          Học phần cần rà soát: mọi lớp đều thấp thì nguyên nhân thuộc giáo trình / đề cương,
-          không thuộc giảng viên.
+          Đợt khảo sát này có <strong>{data.sectionCount.toLocaleString('vi-VN')} lớp học phần</strong> được phát phiếu,
+          trong đó <strong>{data.scoredSectionCount.toLocaleString('vi-VN')} lớp học phần</strong> đủ điều kiện tính điểm.
         </p>
       </NoteModalButton>
     </section>
@@ -548,31 +543,38 @@ const DashboardReport: React.FC<DashboardReportProps> = ({
 */
 const MainIndicators: React.FC<{ data: SemesterSurveyDashboard }> = ({ data }) => (
   <section className="dashboard-report-block">
-    <h3 className="dashboard-report-title">Chỉ số chính</h3>
+    <h3 className="dashboard-report-title">Chỉ số chính toàn trường</h3>
+    <p className="dashboard-report-note">
+      Tổng hợp tiến độ thu phiếu của toàn bộ {data.sectionCount.toLocaleString('vi-VN')} lớp học phần trong đợt. Điểm trung bình toàn trường được tính từ {data.scoredSectionCount.toLocaleString('vi-VN')} lớp học phần đủ điều kiện tính điểm.
+    </p>
     <dl className="dashboard-kpi-list">
       <div className="dashboard-kpi">
         <dt>Số lớp học phần được khảo sát</dt>
-        <dd>{data.sectionCount.toLocaleString('vi-VN')}</dd>
+        <dd>{data.sectionCount.toLocaleString('vi-VN')} lớp học phần</dd>
       </div>
       <div className="dashboard-kpi">
         <dt>Tổng số phiếu phải thu</dt>
-        <dd>{data.totalClassSize.toLocaleString('vi-VN')}</dd>
+        <dd>{data.totalClassSize.toLocaleString('vi-VN')} phiếu</dd>
       </div>
       <div className="dashboard-kpi">
         <dt>Số phiếu đã thu</dt>
-        <dd>{data.totalResponseCount.toLocaleString('vi-VN')}</dd>
+        <dd>{data.totalResponseCount.toLocaleString('vi-VN')} phiếu</dd>
       </div>
       <div className="dashboard-kpi">
         <dt>Số phiếu hợp lệ</dt>
-        <dd>{data.validResponseCount.toLocaleString('vi-VN')}</dd>
+        <dd>{data.validResponseCount.toLocaleString('vi-VN')} phiếu</dd>
       </div>
       <div className="dashboard-kpi">
-        <dt>Tỷ lệ phản hồi</dt>
-        <dd>{formatPercent(data.responseRate, 3)}</dd>
+        <dt>Tỷ lệ phản hồi (số phiếu đã thu / tổng số phiếu phải thu)</dt>
+        <dd>{formatPercent(data.responseRate, 1)}</dd>
       </div>
       <div className="dashboard-kpi">
-        <dt>Điểm tổng hợp toàn trường</dt>
-        <dd>{formatDecimalOrDash(data.overallScore, 3)}</dd>
+        <dt>Điểm trung bình toàn trường</dt>
+        <dd>
+          {data.overallScore !== null
+            ? `${formatDecimalOrDash(data.overallScore, 3)} / 5,0 điểm`
+            : '—'}
+        </dd>
       </div>
     </dl>
   </section>
@@ -595,11 +597,10 @@ const QuestionTooltip: React.FC<{ active?: boolean; payload?: ChartTooltipItem[]
       <strong>C{item.questionOrder}</strong>
       <span>{item.questionText}</span>
       <span style={{ color: barColor(item.averageScore) }}>
-        Điểm TB: {formatDecimal(item.averageScore, 3)} / 5,0
+        Điểm trung bình: {formatDecimal(item.averageScore, 3)} / 5,0 điểm
       </span>
       <span>
-        {item.sectionsBelowThreshold} lớp chấm câu này thấp hơn trung bình của chính câu đó từ 1
-        độ lệch chuẩn trở lên
+        Có {item.sectionsBelowThreshold.toLocaleString('vi-VN')} lớp học phần có điểm câu này thấp hơn rõ rệt so với mặt bằng toàn trường (cảnh báo).
       </span>
     </div>
   );
@@ -611,8 +612,11 @@ const QuestionChart: React.FC<{
 }> = ({ questions, overallScore }) => (
   <section className="dashboard-report-block">
     <h3 className="dashboard-report-title">
-      Điểm trung bình {questions.length} tiêu chí — toàn trường
+      Điểm trung bình {questions.length} tiêu chí của toàn trường (thang 5,0 điểm)
     </h3>
+    <p className="dashboard-report-note">
+      Đường nét đứt là điểm trung bình chung toàn trường. Di chuột vào từng cột để xem nội dung câu hỏi và số lớp học phần bị cảnh báo.
+    </p>
     {questions.length === 0 ? (
       <p className="dashboard-report-note">Chưa có phiếu hợp lệ nào để dựng biểu đồ.</p>
     ) : (
@@ -620,7 +624,7 @@ const QuestionChart: React.FC<{
       <ResponsiveContainer width="100%" height={300}>
         <BarChart
           data={questions.map((x) => ({ ...x, label: `C${x.questionOrder}` }))}
-          margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
+          margin={{ top: 16, right: 92, left: 0, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef2f6" />
           <XAxis
@@ -644,10 +648,11 @@ const QuestionChart: React.FC<{
               stroke="#68737d"
               strokeDasharray="4 4"
               label={{
-                value: `Toàn trường ${formatDecimal(overallScore, 3)}`,
-                position: 'insideTopRight',
-                fill: '#68737d',
-                fontSize: 13,
+                value: `TB: ${formatDecimal(overallScore, 3)}`,
+                position: 'right',
+                fill: '#475569',
+                fontSize: 12,
+                fontWeight: 600,
               }}
             />
           )}
@@ -690,8 +695,10 @@ const weakestQuestionRows = (
 
 const weakestQuestionsTitle = (threshold: number | null, direction: 'gte' | 'lte'): string =>
   threshold === null
-    ? '5 tiêu chí yếu nhất toàn trường'
-    : `Tiêu chí có số lớp cảnh báo ${direction === 'gte' ? 'từ' : 'đến'} ${threshold}`;
+    ? '5 tiêu chí có điểm trung bình thấp nhất toàn trường'
+    : direction === 'gte'
+      ? `Tiêu chí có từ ${threshold} lớp học phần cảnh báo trở lên`
+      : `Tiêu chí có tối đa ${threshold} lớp học phần cảnh báo`;
 
 interface WeakestQuestionsProps {
   rows: DashboardQuestionScore[];
@@ -718,45 +725,50 @@ const WeakestQuestions: React.FC<WeakestQuestionsProps> = ({
   return (
   <section className="dashboard-report-block">
     <div className="dashboard-report-heading">
-      <h3 className="dashboard-report-title">{weakestQuestionsTitle(threshold, direction)}</h3>
-      <div className="dashboard-warning-filter" aria-label="Lọc theo số lớp cảnh báo">
+      <div>
+        <h3 className="dashboard-report-title">{weakestQuestionsTitle(threshold, direction)}</h3>
+        <p className="dashboard-report-note">
+          Mặc định bảng hiển thị 5 câu hỏi có điểm thấp nhất toàn trường. Nhập số vào ô bên cạnh để lọc các câu có nhiều lớp học phần bị điểm thấp hơn rõ rệt so với mặt bằng chung (lớp cảnh báo).
+        </p>
+      </div>
+      <div className="dashboard-warning-filter" aria-label="Lọc theo số lớp học phần cảnh báo">
         <label>
-          <span>Số lớp cảnh báo</span>
+          <span>Số lớp học phần cảnh báo</span>
           <input
             type="number"
             min="0"
             step="1"
             inputMode="numeric"
-            placeholder="Để trống"
+            placeholder="VD: 5"
             value={classCount}
             onChange={(event) => onClassCountChange(event.target.value.replace(/[^0-9]/g, ''))}
           />
         </label>
         <label>
-          <span>Chiều lọc</span>
+          <span>Cách lọc</span>
           <select value={direction} onChange={(event) => onDirectionChange(event.target.value as 'gte' | 'lte')}>
-            <option value="gte">Từ số lượng này trở lên</option>
-            <option value="lte">Từ số lượng này trở xuống</option>
+            <option value="gte">Từ số lớp này trở lên</option>
+            <option value="lte">Từ số lớp này trở xuống</option>
           </select>
         </label>
       </div>
     </div>
     {visibleRows.length === 0 ? (
-      <p className="dashboard-report-note">Chưa có phiếu hợp lệ nào để xếp hạng tiêu chí.</p>
+      <p className="dashboard-report-note">Không có tiêu chí nào khớp với điều kiện lọc hoặc đợt khảo sát chưa có phiếu hợp lệ.</p>
     ) : (
-      <div className="catalog-table-scroll" tabIndex={0} aria-label="Tiêu chí yếu nhất">
+      <div className="catalog-table-scroll" tabIndex={0} aria-label="Tiêu chí có điểm thấp nhất">
         <table className="catalog-table dashboard-weakest-table">
           <thead>
             <tr>
               <th scope="col" style={{ width: '8%' }}>Câu</th>
-              <th scope="col" style={{ width: '62%' }}>Nội dung</th>
-              <th scope="col" style={{ width: '15%' }}>Điểm trung bình</th>
+              <th scope="col" style={{ width: '60%' }}>Nội dung câu hỏi</th>
+              <th scope="col" style={{ width: '16%' }}>Điểm trung bình (/ 5,0)</th>
               <th
                 scope="col"
-                style={{ width: '15%' }}
-                title="Lớp chấm câu này thấp hơn trung bình của chính câu đó từ 1 độ lệch chuẩn trở lên"
+                style={{ width: '16%' }}
+                title="Số lớp học phần có điểm trung bình của câu này thấp hơn rõ rệt so với mức trung bình toàn trường (từ 1 độ lệch chuẩn trở lên)"
               >
-                Lớp cảnh báo
+                Số lớp học phần cảnh báo
               </th>
             </tr>
           </thead>
@@ -769,7 +781,7 @@ const WeakestQuestions: React.FC<WeakestQuestionsProps> = ({
                 </td>
                 <td className="num" style={{ textAlign: 'right' }}>{formatDecimal(row.averageScore, 3)}</td>
                 <td className={row.sectionsBelowThreshold > 0 ? 'num is-flagged' : 'num'} style={{ textAlign: 'right' }}>
-                  {row.sectionsBelowThreshold}
+                  {row.sectionsBelowThreshold.toLocaleString('vi-VN')} lớp học phần
                 </td>
               </tr>
             ))}
@@ -783,23 +795,43 @@ const WeakestQuestions: React.FC<WeakestQuestionsProps> = ({
 
 // -------------------------------------- Học phần cần rà soát ở cấp học phần
 
-const CourseReview: React.FC<{ data: SemesterSurveyDashboard }> = ({ data }) => (
-  <section className="dashboard-report-block">
-    <h3 className="dashboard-report-title">Học phần cần rà soát ở cấp học phần</h3>
-    <dl className="dashboard-kpi-list dashboard-kpi-list--warning">
-      <div className="dashboard-kpi">
-        <dt>Số học phần mọi lớp đều dưới ngưỡng</dt>
-        <dd>{data.courseIssueCount}</dd>
-      </div>
-      <div className="dashboard-kpi">
-        <dt>Số học phần chênh lệch lớn giữa các lớp</dt>
-        <dd>{data.lecturerVarianceCount}</dd>
-      </div>
-    </dl>
-  </section>
-);
+const CourseReview: React.FC<{ data: SemesterSurveyDashboard }> = ({ data }) => {
+  const cutoffLabel = data.warningScoreCutoff != null
+    ? `${formatDecimal(data.warningScoreCutoff, 3)} điểm`
+    : 'mốc cảnh báo của đợt';
+  const spreadLabel = `${formatDecimal(data.wideSpreadThreshold ?? 0.8, 2)} điểm`;
 
-// ------------------------------------------- Biểu đồ điểm theo khoa/viện
+  return (
+    <section className="dashboard-report-block">
+      <h3 className="dashboard-report-title">Học phần cần rà soát</h3>
+      <p className="dashboard-report-note">
+        Thống kê nhanh hai nhóm học phần cần bộ môn kiểm tra. Để xem tên từng học phần, bạn mở mục Phân tích chuyên sâu → Phân tích theo học phần.
+      </p>
+      <dl className="dashboard-kpi-list dashboard-kpi-list--warning">
+        <div className="dashboard-kpi">
+          <dt>
+            <strong>Học phần có tất cả lớp học phần ≤ {cutoffLabel}</strong>
+            <span className="dashboard-kpi-sub">
+              Mốc {cutoffLabel} bằng điểm trung bình toàn đợt trừ 1 độ lệch chuẩn (Z-Score ≤ -1). Tất cả các lớp của học phần đều thấp nên cần rà lại nội dung, đề cương.
+            </span>
+          </dt>
+          <dd>{data.courseIssueCount.toLocaleString('vi-VN')} học phần</dd>
+        </div>
+        <div className="dashboard-kpi">
+          <dt>
+            <strong>Học phần có các lớp chênh nhau từ {spreadLabel} trở lên</strong>
+            <span className="dashboard-kpi-sub">
+              Hiệu số giữa lớp cao điểm nhất và thấp điểm nhất ≥ {spreadLabel} (khi lớp thấp nhất dưới 4,00 điểm), cần kiểm tra sự khác biệt khi giảng dạy.
+            </span>
+          </dt>
+          <dd>{data.lecturerVarianceCount.toLocaleString('vi-VN')} học phần</dd>
+        </div>
+      </dl>
+    </section>
+  );
+};
+
+// ------------------------------------------- Biểu đồ điểm theo khoa / viện
 
 interface FacultyTooltipItem {
   payload: DashboardFacultyScore;
@@ -815,9 +847,9 @@ const FacultyTooltip: React.FC<{ active?: boolean; payload?: FacultyTooltipItem[
     <div className="dashboard-chart-tooltip">
       <strong>{item.facultyName}</strong>
       <span style={{ color: barColor(item.averageScore) }}>
-        Điểm TB: {formatDecimal(item.averageScore, 3)} / 5,0
+        Điểm trung bình: {formatDecimal(item.averageScore, 3)} / 5,0 điểm
       </span>
-      <span>{item.sectionCount} lớp có phiếu hợp lệ</span>
+      <span>{item.sectionCount.toLocaleString('vi-VN')} lớp học phần đủ điều kiện tính điểm</span>
     </div>
   );
 };
@@ -827,9 +859,12 @@ const FacultyChart: React.FC<{
   overallScore: number | null;
 }> = ({ faculties, overallScore }) => (
   <section className="dashboard-report-block">
-    <h3 className="dashboard-report-title">Điểm tổng hợp theo khoa / viện</h3>
+    <h3 className="dashboard-report-title">Điểm trung bình theo khoa / viện (thang 5,0 điểm)</h3>
+    <p className="dashboard-report-note">
+      Chỉ thống kê các khoa / viện có lớp học phần đủ điều kiện tính điểm. Đường nét đứt là điểm trung bình toàn trường.
+    </p>
     {faculties.length === 0 ? (
-      <p className="dashboard-report-note">Chưa có khoa/viện nào thu được phiếu hợp lệ.</p>
+      <p className="dashboard-report-note">Chưa có khoa / viện nào có lớp học phần đủ điều kiện tính điểm.</p>
     ) : (
       <div className="dashboard-chart-frame">
       <ResponsiveContainer width="100%" height={Math.max(220, faculties.length * 34 + 40)}>

@@ -37,7 +37,7 @@ export interface ExportMetadata {
    * hơn thì nối thêm cấp dưới. Khai rồi thì dòng thứ hai là đường dẫn này, không
    * dùng `subInstitution` nữa.
    *
-   * Ví dụ: ['Thống kê & Báo cáo', 'Theo Khoa/Viện', 'Công ty IMET'].
+   * Ví dụ: ['Thống kê & Báo cáo', 'Theo Khoa / Viện', 'Công ty IMET'].
    */
   breadcrumb?: string[];
   /** Tiêu đề chính của báo cáo / danh mục */
@@ -56,7 +56,7 @@ export interface ExportMetadata {
  * Một bảng trong sheet.
  *
  * Sheet một bảng thì khai thẳng `columns` / `data`; sheet gom nhiều bảng — ví dụ
- * một sheet cho mỗi khoa/viện, trong đó có bảng điểm theo câu, bảng bộ môn, bảng
+ * một sheet cho mỗi khoa / viện, trong đó có bảng điểm theo câu, bảng bộ môn, bảng
  * lớp — thì khai ở `tables` để các bảng in nối tiếp trong cùng một tab.
  */
 export interface ExportTable<T = any> {
@@ -245,8 +245,11 @@ function breadcrumbLine(segments?: string[]): string | undefined {
 
 function formatCurrentDateTime(): string {
   return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date());
 }
 
@@ -309,7 +312,7 @@ async function buildExcelSheet(
     rows.push(new Array(colCount).fill({ value: '', type: String }));
 
     // Dòng tiêu đề Sheet
-    const sheetTitle = sheet.title || (sheetCount > 1 ? `${metadata.title} — ${sheet.sheetName}` : metadata.title);
+    const sheetTitle = sheet.title || (sheetCount > 1 ? `${metadata.title} - ${sheet.sheetName}` : metadata.title);
     const titleRow = new Array(colCount).fill({ value: '', type: String });
     titleRow[0] = {
       value: sheetTitle.toUpperCase(),
@@ -1479,15 +1482,15 @@ export async function exportData(
       0,
     );
 
-    toast.success(`Đã xuất thành công tệp ${formatLabels[format]}`, {
+    toast.success(`Đã xuất tệp ${formatLabels[format]}`, {
       id: toastId,
-      description: `Báo cáo: ${multi.metadata.title} (${multi.sheets.length} phân mục / ${totalRows} dòng dữ liệu)`,
+      description: `Báo cáo ${multi.metadata.title} gồm ${multi.sheets.length} trang tính và ${totalRows} dòng dữ liệu.`,
     });
   } catch (error) {
     console.error('Export error:', error);
-    toast.error(`Xuất tệp ${formatLabels[format]} thất bại`, {
+    toast.error(`Không xuất được tệp ${formatLabels[format]}`, {
       id: toastId,
-      description: error instanceof Error ? error.message : 'Vui lòng thử lại sau.',
+      description: error instanceof Error ? error.message : 'Hệ thống chưa tạo được tệp xuất dữ liệu. Hãy thử lại.',
     });
   }
 }

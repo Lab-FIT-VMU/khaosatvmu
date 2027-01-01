@@ -22,7 +22,7 @@ export type UnitSurveyType = Exclude<SurveyType, 'COURSE'>;
 
 /** Danh từ đơn vị, thay cho "lớp" / "lớp học phần" ở trang học phần. */
 export const unitNounOf: Record<UnitSurveyType, string> = {
-  PROGRAM: 'khoá ngành',
+  PROGRAM: 'khóa ngành',
   LECTURER: 'khoa / viện',
 };
 
